@@ -4017,7 +4017,7 @@ msgstr "A-Z"
 #: src/components/settings/CompanellaGroup.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "About"
 msgstr "Acerca de"
 
@@ -4207,8 +4207,8 @@ msgid "active days"
 msgstr "días activos"
 
 #: src/components/team/TeamProfilePage.tsx
+#: src/lib/player-tabs.ts
 #: src/lib/signature-shared.ts
-#: src/routes/player/$username.tsx
 msgid "Activity"
 msgstr "Actividad"
 
@@ -5906,7 +5906,7 @@ msgstr "Mejor pack"
 
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "Best Performance"
 msgstr "Mejor rendimiento"
 
@@ -16527,7 +16527,7 @@ msgstr "maniabot - Mania Tracker para Discord"
 #: src/components/packs/RevealStage.tsx
 #: src/components/player/maniacard3d/RatingExplainerModal.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "Maniacard"
 msgstr "Maniacard"
 
@@ -22341,6 +22341,10 @@ msgstr "Perfil encima"
 msgid "Profile stats"
 msgstr "Estadísticas del perfil"
 
+#: src/components/layout/Nav.tsx
+msgid "Profile tabs"
+msgstr "Pestañas del perfil"
+
 #: src/components/supporter/loadout.ts
 #: src/components/supporter/SupporterExtras.tsx
 msgid "Profile theme"
@@ -23210,7 +23214,7 @@ msgstr "Plays recientes"
 #: src/components/replay/ReplayBrowseView.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "Recent Plays"
 msgstr "Plays recientes"
 
@@ -26640,8 +26644,8 @@ msgstr "skillsets"
 #: src/components/settings/SkillMainKeymodeSetting.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
+#: src/lib/player-tabs.ts
 #: src/routes/dan-estimates.tsx
-#: src/routes/player/$username.tsx
 msgid "Skills"
 msgstr "Skills"
 

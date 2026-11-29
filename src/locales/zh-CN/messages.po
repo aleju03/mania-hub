@@ -4029,7 +4029,7 @@ msgstr "A-Z"
 #: src/components/settings/CompanellaGroup.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "About"
 msgstr "关于"
 
@@ -4219,8 +4219,8 @@ msgid "active days"
 msgstr "活跃天数"
 
 #: src/components/team/TeamProfilePage.tsx
+#: src/lib/player-tabs.ts
 #: src/lib/signature-shared.ts
-#: src/routes/player/$username.tsx
 msgid "Activity"
 msgstr "活跃度"
 
@@ -5918,7 +5918,7 @@ msgstr "最佳卡包"
 
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "Best Performance"
 msgstr "最佳成绩"
 
@@ -16539,7 +16539,7 @@ msgstr "maniabot，Discord 上的 Mania Tracker"
 #: src/components/packs/RevealStage.tsx
 #: src/components/player/maniacard3d/RatingExplainerModal.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "Maniacard"
 msgstr "Maniacard"
 
@@ -22353,6 +22353,10 @@ msgstr "叠加个人资料"
 msgid "Profile stats"
 msgstr "个人资料数据"
 
+#: src/components/layout/Nav.tsx
+msgid "Profile tabs"
+msgstr "个人资料标签页"
+
 #: src/components/supporter/loadout.ts
 #: src/components/supporter/SupporterExtras.tsx
 msgid "Profile theme"
@@ -23222,7 +23226,7 @@ msgstr "最近游玩"
 #: src/components/replay/ReplayBrowseView.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
-#: src/routes/player/$username.tsx
+#: src/lib/player-tabs.ts
 msgid "Recent Plays"
 msgstr "最近成绩"
 
@@ -26652,8 +26656,8 @@ msgstr "技能"
 #: src/components/settings/SkillMainKeymodeSetting.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 #: src/components/team/TeamProfilePage.tsx
+#: src/lib/player-tabs.ts
 #: src/routes/dan-estimates.tsx
-#: src/routes/player/$username.tsx
 msgid "Skills"
 msgstr "技能"
 

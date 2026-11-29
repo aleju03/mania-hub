@@ -1785,6 +1785,23 @@ export async function fetchLivePlayerCachedProfileSnapshotDirect(key: string): P
   return snapshot;
 }
 
+export interface LiveProfileFreshness {
+  fetchedAt: string;
+  userFetchedAt: string;
+}
+
+/* When the stored profile was last refreshed (cached-snapshot?view=freshness).
+   The open page polls it, and downloads the profile again only once it moved. */
+export async function fetchLivePlayerProfileFreshnessDirect(key: string): Promise<LiveProfileFreshness | null> {
+  const trimmed = key.trim().slice(0, 120);
+  const base = getLiveBackendUrl();
+  if (!trimmed || !base) return null;
+  const response = await fetch(`${base}/api/profiles/${encodeURIComponent(trimmed)}/cached-snapshot?view=freshness`, { credentials: "omit", cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Server ${response.status}`);
+  return await response.json() as LiveProfileFreshness;
+}
+
 /* The stored identity and headline stats only (cached-snapshot?view=user),
    for the replay viewer's player info overlay. Never mints or refreshes. */
 export interface LivePlayerSummary {

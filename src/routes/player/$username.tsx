@@ -7,8 +7,6 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Pencil, Plus, RefreshCw } from "lucide-react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { msg } from "@lingui/core/macro";
-import type { MessageDescriptor } from "@lingui/core";
 import {
   getUser,
   getUserScoresBestWindow,
@@ -18,6 +16,7 @@ import {
   fetchLivePlayerAboutDirect,
   fetchLivePlayerKeymodePpDirect,
   fetchLivePlayerKeymodePpKeysDirect,
+  fetchLivePlayerProfileFreshnessDirect,
   fetchLivePlayerProfileSnapshotDirect,
   fetchLivePlayerRecentScoresDirect,
   fetchLivePlayerSkillsDirect,
@@ -138,6 +137,8 @@ import {
 // the mod-filter tests import them from here.
 export { cycleModFilterMode, matchesModAcronymFilter, reverseCycleModFilterMode, type ModFilterMode };
 import { preservePlayerCountryFlagState } from "../../lib/player-profile-navigation";
+import { isPlayerTabScrollPending, usePlayerTabScroll } from "../../lib/player-tab-scroll";
+import { getPlayerTabLabelMsg, PLAYER_TABS, type PlayerTab } from "../../lib/player-tabs";
 import { getTrackedPlayRank } from "../../lib/tracked-play-score";
 import { ScoreDetailModal, ScoreRow, TrackedScoreRow, getScoreRowLayout, type BestListRow } from "../../components/player/ScoreRows";
 import { ScorePlayDetailModal } from "../../components/player/ScorePlayDetailModal";
@@ -255,10 +256,11 @@ const PROFILE_USER_METADATA_STALE_CACHE_TTL = 60_000;
 // skeleton. Beyond this window the data is old enough to be worth waiting for.
 const PLAYER_SNAPSHOT_STALE_WHILE_REVALIDATE_MS = 30 * 60_000;
 const PROFILE_USER_METADATA_RETRY_DELAYS_MS = [1200, 3500, 8000, 15000] as const;
-// Each ladder rung refetches the whole snapshot, and the ladder re-arms on every
-// mount. Without this, bouncing in and out of a profile multiplies the ladder by
-// the number of visits; one run per profile per cooldown is plenty given the
-// median refresh lands at ~22s.
+// Each ladder rung asks only when the profile was last refreshed and downloads
+// the snapshot again once that moved, but the ladder re-arms on every mount.
+// Without this, bouncing in and out of a profile multiplies the ladder by the
+// number of visits; one run per profile per cooldown is plenty given the median
+// refresh lands at ~22s.
 const PROFILE_USER_METADATA_RETRY_COOLDOWN_MS = 30_000;
 const playerSnapshotMetadataRetryStartedAt = new Map<string, number>();
 // With SSR pinned next to the backend (fra1 <-> Nuremberg, ~5ms RTT) the happy
@@ -276,9 +278,6 @@ const INITIAL_SCORE_BATCH_SIZE = 5;
 const SHOW_MORE_BATCH_SIZE = 50;
 const BEST_SCORES_WINDOW_SIZE = 200;
 const RECENT_PRIORITY_DEFER_MS = 1200;
-export type PlayerTab = "best" | "recent" | "card" | "about" | "activity" | "skills";
-const PLAYER_TABS: PlayerTab[] = ["best", "recent", "skills", "about", "card", "activity"];
-
 function normalizePlayerTab(tab: PlayerTab): PlayerTab {
   return tab;
 }
@@ -290,15 +289,6 @@ function getPlayerTabLabel(tab: PlayerTab): string {
   if (tab === "activity") return "Activity";
   if (tab === "skills") return "Skills";
   return "About";
-}
-
-function getPlayerTabLabelMsg(tab: PlayerTab): MessageDescriptor {
-  if (tab === "best") return msg`Best Performance`;
-  if (tab === "recent") return msg`Recent Plays`;
-  if (tab === "card") return msg`Maniacard`;
-  if (tab === "activity") return msg`Activity`;
-  if (tab === "skills") return msg`Skills`;
-  return msg`About`;
 }
 
 function getPlayerTabSlug(tab: PlayerTab): string | null {
@@ -789,6 +779,18 @@ export function loadPlayerSnapshotCached(
   return fetchPlayerSnapshot(cacheKey, username);
 }
 
+/* The stored profile again, but only once the backend has refreshed it since
+   `held` was served; null while the queued refresh is still on its way. */
+export async function loadPlayerSnapshotIfRefreshed(
+  username: string,
+  held: Pick<PlayerSnapshotData, "fetchedAt" | "userFetchedAt">,
+): Promise<PlayerSnapshotData | null> {
+  const freshness = await fetchLivePlayerProfileFreshnessDirect(username);
+  if (!freshness) return null;
+  if (freshness.userFetchedAt === held.userFetchedAt && freshness.fetchedAt === held.fetchedAt) return null;
+  return loadPlayerSnapshotCached(username, { bypassDataCache: true });
+}
+
 function fetchPlayerSnapshot(cacheKey: string, username: string): Promise<PlayerSnapshotData | null> {
   const cached = playerSnapshotRequestCache.get(cacheKey);
   if (cached) return cached;
@@ -1148,6 +1150,7 @@ export function PlayerProfilePage({
   const [bestVisibleCount, setBestVisibleCount] = useState(INITIAL_SCORE_BATCH_SIZE);
   const [recentVisibleCount, setRecentVisibleCount] = useState(INITIAL_SCORE_BATCH_SIZE);
   const tabsRailRef = useRef<HTMLDivElement | null>(null);
+  const tabScrollPending = useLocation({ select: (location) => isPlayerTabScrollPending(location.state.playerTabScroll) });
   const loadedProfileKeyRef = useRef<string | null>(null);
   const keyPpTailRequestedRef = useRef<number | null>(null);
   /* Mirrors keyPpTail for the two callbacks that rebuild insights off their own
@@ -1403,6 +1406,7 @@ export function PlayerProfilePage({
   }, [username]);
 
   useLayoutEffect(() => {
+    if (tabScrollPending) return;
     const resetScroll = () => window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     resetScroll();
 
@@ -1410,7 +1414,9 @@ export function PlayerProfilePage({
     // happen around this same frame, so repeat once after layout has committed.
     const frame = window.requestAnimationFrame(resetScroll);
     return () => window.cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
+  usePlayerTabScroll();
 
   useEffect(() => {
     if (!avatarOpen && !modModalOpen && !bpmModalOpen && !ppModalOpen && !keyPpModalOpen && !detailScore) return;
@@ -1670,11 +1676,11 @@ export function PlayerProfilePage({
       clearMetadataRetry();
       metadataRetryTimer = window.setTimeout(() => {
         metadataRetryTimer = null;
-        loadPlayerSnapshotCached(username, { bypassDataCache: true })
+        loadPlayerSnapshotIfRefreshed(username, snapshot)
           .then((result) => {
             if (cancelled) return;
-            applySnapshot(result);
-            scheduleMetadataRetry(result);
+            if (result) applySnapshot(result);
+            scheduleMetadataRetry(result ?? snapshot);
           })
           .catch(() => {
             if (!cancelled) scheduleMetadataRetry(snapshot);
@@ -3044,7 +3050,7 @@ export function PlayerProfilePage({
           </div>
 
           {/* Player tabs */}
-          <div className="flex flex-col gap-3 border-t border-osu-b3/25 pt-1 lg:flex-row lg:items-center lg:justify-between">
+          <div data-player-tabs className="flex flex-col gap-3 border-t border-osu-b3/25 pt-1 lg:flex-row lg:items-center lg:justify-between">
             <div ref={tabsRailRef} className="-mx-4 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:px-0">
               <div className="flex min-w-max">
                 {playerTabs.map((playerTab) => (
@@ -3407,7 +3413,7 @@ function PlayerPageSkeleton({
           <InsightsSkeleton />
         </div>
 
-        <div className="border-t border-osu-b3/25 pt-1">
+        <div data-player-tabs className="border-t border-osu-b3/25 pt-1">
           <div className="-mx-4 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:px-0">
             <div className="flex min-w-max">
               {playerTabs.map((playerTab) => (

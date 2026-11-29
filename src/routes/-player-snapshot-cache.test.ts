@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LivePlayerProfileSnapshot } from "../lib/live-backend";
+import type { LivePlayerProfileSnapshot, LiveProfileFreshness } from "../lib/live-backend";
 
 const fetchLivePlayerProfileSnapshotDirect = vi.fn<
   (username: string) => Promise<LivePlayerProfileSnapshot | null>
+>();
+
+const fetchLivePlayerProfileFreshnessDirect = vi.fn<
+  (username: string) => Promise<LiveProfileFreshness | null>
 >();
 
 vi.mock("../lib/live-backend", async () => {
@@ -12,10 +16,12 @@ vi.mock("../lib/live-backend", async () => {
     ...actual,
     fetchLivePlayerProfileSnapshotDirect: (username: string) =>
       fetchLivePlayerProfileSnapshotDirect(username),
+    fetchLivePlayerProfileFreshnessDirect: (username: string) =>
+      fetchLivePlayerProfileFreshnessDirect(username),
   };
 });
 
-const { loadPlayerSnapshotCached, resetPlayerSnapshotCachesForTests } = await import(
+const { loadPlayerSnapshotCached, loadPlayerSnapshotIfRefreshed, resetPlayerSnapshotCachesForTests } = await import(
   "./player/$username"
 );
 
@@ -47,6 +53,7 @@ describe("player snapshot client cache", () => {
     vi.useFakeTimers();
     resetPlayerSnapshotCachesForTests();
     fetchLivePlayerProfileSnapshotDirect.mockReset();
+    fetchLivePlayerProfileFreshnessDirect.mockReset();
   });
 
   afterEach(() => {
@@ -114,6 +121,26 @@ describe("player snapshot client cache", () => {
     await vi.runAllTimersAsync();
     expect(fetchLivePlayerProfileSnapshotDirect).toHaveBeenCalledTimes(1);
     expect(onRevalidated).not.toHaveBeenCalled();
+  });
+
+  it("downloads the snapshot again only once the stored profile was refreshed", async () => {
+    const held = staleSnapshot(5_000);
+    fetchLivePlayerProfileSnapshotDirect.mockResolvedValue(held);
+    await loadPlayerSnapshotCached("tester");
+
+    fetchLivePlayerProfileFreshnessDirect.mockResolvedValue({ fetchedAt: held.fetchedAt, userFetchedAt: held.userFetchedAt });
+    expect(await loadPlayerSnapshotIfRefreshed("tester", held)).toBeNull();
+    fetchLivePlayerProfileFreshnessDirect.mockResolvedValue(null);
+    expect(await loadPlayerSnapshotIfRefreshed("tester", held)).toBeNull();
+    expect(fetchLivePlayerProfileSnapshotDirect).toHaveBeenCalledTimes(1);
+
+    const refreshedAt = new Date().toISOString();
+    fetchLivePlayerProfileFreshnessDirect.mockResolvedValue({ fetchedAt: held.fetchedAt, userFetchedAt: refreshedAt });
+    fetchLivePlayerProfileSnapshotDirect.mockResolvedValue(snapshot(refreshedAt, 6_000));
+    const fresh = await loadPlayerSnapshotIfRefreshed("tester", held);
+
+    expect(fresh?.user.statistics?.pp).toBe(6_000);
+    expect(fetchLivePlayerProfileSnapshotDirect).toHaveBeenCalledTimes(2);
   });
 
   it("still bypasses the cache for the metadata retry ladder", async () => {

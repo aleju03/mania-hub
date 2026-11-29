@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { BarChart3, Brush, Bug, ChevronDown, ChevronRight, Globe, Heart, Image as ImageIcon, LogIn, LogOut, Settings, Target, UserRound } from "lucide-react";
+import { BarChart3, Brush, Bug, ChevronDown, ChevronLeft, ChevronRight, Globe, Heart, Image as ImageIcon, LogIn, LogOut, Settings, Target, UserRound } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { GuestAvatar } from "../ui/GuestAvatar";
 import { Avatar } from "../ui/Avatar";
@@ -22,6 +22,9 @@ import { displayCountryName, getCountryFlagGradient, getCountryFlagLargeUrl, isG
 import { isRegionScope } from "../../lib/regions";
 import { isLiveBackendConfigured } from "../../lib/live-backend";
 import { showPlayerCountryFlagState } from "../../lib/player-profile-navigation";
+import { playerTabScrollState } from "../../lib/player-tab-scroll";
+import { getPlayerTabLabelMsg, PLAYER_TAB_ROUTES, PLAYER_TABS } from "../../lib/player-tabs";
+import { PlayerTabIcon } from "./PlayerTabIcon";
 import { getCachedCountryTier, useCountryWarming } from "../../lib/use-country-warming";
 import { useDynamicFavicon } from "../../lib/favicon";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -222,6 +225,125 @@ function UnreadBadge({ count, className = "" }: { count: number; className?: str
     >
       {count > 99 ? "99+" : count}
     </span>
+  );
+}
+
+/* The account menu's Profile row, with the profile's tabs branching off its
+   left side. A mouse opens them by hovering; the arrow is there for touch. */
+function ProfileMenuRow({ username, onNavigate }: { username: string; onNavigate: () => void }) {
+  const { t, i18n } = useLingui();
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="group/profile relative"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setOpen(false);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <div className="flex items-stretch text-osu-l2 transition-colors group-hover/profile:bg-osu-b4 group-hover/profile:text-white">
+        <Link
+          to="/player/$username"
+          params={{ username }}
+          onClick={onNavigate}
+          className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-3 text-[11px] font-semibold"
+          role="menuitem"
+        >
+          <UserRound className="h-3.5 w-3.5" />
+          <Trans>Profile</Trans>
+        </Link>
+        <button
+          type="button"
+          /* A mouse already has the tabs open by the time it gets here. */
+          onPointerUp={(event) => {
+            if (event.pointerType !== "mouse") setOpen((current) => !current);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            setOpen((current) => !current);
+          }}
+          className="flex w-9 shrink-0 cursor-pointer items-center justify-center"
+          aria-label={t`Profile tabs`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <ChevronLeft className="h-3.5 w-3.5 opacity-70" strokeWidth={2.5} />
+        </button>
+      </div>
+      {open ? (
+        <div className="absolute right-full top-0 -mt-px pr-1" role="menu" aria-label={t`Profile tabs`}>
+          <div className="w-40 overflow-hidden rounded-lg border border-osu-b3/50 bg-osu-b5 shadow-xl">
+            {PLAYER_TABS.map((tab) => (
+              <Link
+                key={tab}
+                to={PLAYER_TAB_ROUTES[tab]}
+                params={{ username }}
+                state={playerTabScrollState}
+                resetScroll={false}
+                onClick={onNavigate}
+                className="flex items-center gap-2 px-3 py-2 text-[11px] font-semibold text-osu-l2 transition-colors hover:bg-osu-b4 hover:text-white"
+                role="menuitem"
+              >
+                <PlayerTabIcon tab={tab} className="h-3.5 w-3.5 shrink-0" />
+                {i18n._(getPlayerTabLabelMsg(tab))}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* Its drawer counterpart: the tabs unfold underneath. */
+function MobileProfileMenuRow({ username, onNavigate }: { username: string; onNavigate: () => void }) {
+  const { t, i18n } = useLingui();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="flex items-stretch">
+        <Link
+          to="/player/$username"
+          params={{ username }}
+          onClick={onNavigate}
+          className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-[11px] font-medium text-osu-l2 transition-colors duration-[80ms] hover:bg-osu-b3/50 hover:text-white"
+        >
+          <UserRound className="h-3.5 w-3.5 shrink-0 opacity-75" />
+          <Trans>Profile</Trans>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          className="flex w-10 shrink-0 cursor-pointer items-center justify-center text-osu-f1 transition-colors duration-[80ms] hover:bg-osu-b3/50 hover:text-white"
+          aria-label={t`Profile tabs`}
+          aria-expanded={open}
+        >
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${open ? "rotate-180" : ""}`} strokeWidth={2.2} />
+        </button>
+      </div>
+      {open
+        ? PLAYER_TABS.map((tab) => (
+            <Link
+              key={tab}
+              to={PLAYER_TAB_ROUTES[tab]}
+              params={{ username }}
+              state={playerTabScrollState}
+              resetScroll={false}
+              onClick={onNavigate}
+              className="flex items-center gap-2.5 py-2 pl-9 pr-3 text-left text-[11px] font-medium text-osu-l2 transition-colors duration-[80ms] hover:bg-osu-b3/50 hover:text-white"
+            >
+              <PlayerTabIcon tab={tab} className="h-3.5 w-3.5 shrink-0 opacity-75" />
+              {i18n._(getPlayerTabLabelMsg(tab))}
+            </Link>
+          ))
+        : null}
+    </>
   );
 }
 
@@ -997,7 +1119,7 @@ export function Nav() {
               ) : null}
               {userMenuOpen && (
                 <div
-                  className="absolute right-0 top-full mt-2 w-44 rounded-lg bg-osu-b5 border border-osu-b3/50 shadow-xl overflow-hidden z-[80]"
+                  className="absolute right-0 top-full mt-2 w-44 rounded-lg bg-osu-b5 border border-osu-b3/50 shadow-xl z-[80]"
                   role="menu"
                 >
                   {auth.viewer ? (
@@ -1022,16 +1144,7 @@ export function Nav() {
                           ) : null}
                         </div>
                       </div>
-                      <Link
-                        to="/player/$username"
-                        params={{ username: auth.viewer.username }}
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-3 py-2 text-[11px] font-semibold text-osu-l2 hover:bg-osu-b4 hover:text-white transition-colors"
-                        role="menuitem"
-                      >
-                        <UserRound className="h-3.5 w-3.5" />
-                        <Trans>Profile</Trans>
-                      </Link>
+                      <ProfileMenuRow username={auth.viewer.username} onNavigate={() => setUserMenuOpen(false)} />
                       <Link
                         to="/my-stats"
                         onClick={() => setUserMenuOpen(false)}
@@ -1113,7 +1226,7 @@ export function Nav() {
                     to="/report"
                     search={{ from: location.pathname === "/report" ? undefined : location.pathname }}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 border-t border-osu-b3/30 px-3 py-2 text-[11px] font-semibold text-osu-l2 hover:bg-osu-b4 hover:text-white transition-colors"
+                    className="flex items-center gap-2 rounded-b-[7px] border-t border-osu-b3/30 px-3 py-2 text-[11px] font-semibold text-osu-l2 hover:bg-osu-b4 hover:text-white transition-colors"
                     role="menuitem"
                   >
                     <Bug className="h-3.5 w-3.5" />
@@ -1356,18 +1469,13 @@ export function Nav() {
                         ref={mobileAccountMenuRef}
                         className="mt-1 overflow-hidden rounded-lg border border-osu-b3/50 bg-osu-b5 shadow-[0_10px_25px_rgba(0,0,0,0.5)]"
                       >
-                        <Link
-                          to="/player/$username"
-                          params={{ username: auth.viewer.username }}
-                          onClick={() => {
+                        <MobileProfileMenuRow
+                          username={auth.viewer.username}
+                          onNavigate={() => {
                             setMobileAccountOpen(false);
                             setMenuOpen(false);
                           }}
-                          className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[11px] font-medium text-osu-l2 transition-colors duration-[80ms] hover:bg-osu-b3/50 hover:text-white"
-                        >
-                          <UserRound className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                          <Trans>Profile</Trans>
-                        </Link>
+                        />
                         <Link
                           to="/my-stats"
                           onClick={() => {
