@@ -980,6 +980,21 @@ function PendingRow({
   );
 }
 
+// What a row was credited: the dan and its exact number, which sits under the
+// dan on a phone, where a column of its own leaves the title no room. Whole
+// dans hides the number.
+function CreditCell({ rawDan, label, color, struck = false }: { rawDan: number; label: string; color: string; struck?: boolean }) {
+  const wholeDans = useWholeDans();
+  return (
+    <span className={`flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-baseline sm:gap-2 ${struck ? "line-through" : ""}`}>
+      {wholeDans ? null : (
+        <span className="text-right text-[11px] font-semibold tabular-nums text-osu-l1 sm:w-9 sm:text-[12px]">{formatDanValue(rawDan)}</span>
+      )}
+      <span className="w-16 text-right text-[11px] font-black sm:w-20" style={{ color }}>{label}</span>
+    </span>
+  );
+}
+
 // The practice-chart credential, in the same row grammar as the clears under
 // it: the skillset header already says "Verified clear", so the row only has to
 // name the chart and show what it granted. Everything the old panel spelled out
@@ -1033,9 +1048,7 @@ function CredentialRow({
       {passed ? null : (
         <span className="shrink-0 text-right text-[10px] tabular-nums text-osu-f1">{level}</span>
       )}
-      <span className="w-16 shrink-0 text-right text-[11px] font-black sm:w-20" style={{ color }}>
-        {formatDan(credential.label)}
-      </span>
+      <CreditCell rawDan={credential.rawDan} label={formatDan(credential.label)} color={color} />
     </button>
   );
 }
@@ -1061,7 +1074,7 @@ function ClearRow({
   const play = clear.play;
   // One line per clear, deliberately unlike the top-plays rows this modal used
   // to borrow: a breakdown row is read as a column of dan credits, so artist,
-  // cover art and the played-at line move into the tooltip and only the three
+  // cover art and the played-at line move into the tooltip and only the
   // numbers that set the estimate keep their own column.
   const played = play.playedAt ? formatTimeAgo(play.playedAt, locale) : null;
   const reduced = clear.creditedDan < clear.chartDan;
@@ -1124,12 +1137,7 @@ function ClearRow({
               : t`${Math.round(clear.averagingWeight * 100)}% weight`}
         </span>
       ) : null}
-      <span
-        className={`w-16 shrink-0 text-right text-[11px] font-black sm:w-20 ${clear.ignoredAsStray ? "line-through" : ""}`}
-        style={{ color }}
-      >
-        {formatDan(clear.creditedDanLabel)}
-      </span>
+      <CreditCell rawDan={clear.creditedDan} label={formatDan(clear.creditedDanLabel)} color={color} struck={clear.ignoredAsStray} />
     </button>
   );
 }

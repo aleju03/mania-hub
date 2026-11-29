@@ -18,7 +18,7 @@ import { parseCachedManiaBeatmap } from "../../lib/parsed-beatmap-cache";
 import type { ManiaBeatmap } from "../../lib/beatmap-parser";
 import { calculateManiaStarRating } from "../../lib/mania-star-rating";
 import { PatternRadar } from "./PatternRadar";
-import { danScaleContextFor, getDanTierImageSrc } from "../../lib/dan-images";
+import { danScaleContextFor, formatDanValue, getDanTierImageSrc } from "../../lib/dan-images";
 import { DanProgressRail } from "./DanProgressRail";
 import { PlayResults } from "./PlayResults";
 import { Skeleton } from "../ui/LoadingSkeleton";
@@ -29,7 +29,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import type { VibroAnalysis } from "#dan/vibro-sections";
 import { hasLnAxis } from "#dan/ln-axis-keymodes";
 import { usesPrism } from "#dan/prism/switch";
-import { useNoDans } from "../../store";
+import { useNoDans, useWholeMapDans } from "../../store";
 import { useMapDanLabel } from "../../lib/use-map-dan-label";
 import { DAN_SKILLSET_META, msdSkillsetMeta } from "../../lib/skill-axes";
 import { FamilyPatternChip, PATTERN_COLOR, SubPatternChip, entryDiffs, osuBeatmapUrl, osuDirectUrl, oszDownloadUrl, patternLabel, subPatternTags, isLnSkillsetTag, lnSkillTiles, skillTiles, mapBannerUrl } from "./SearchCard";
@@ -514,7 +514,7 @@ function groupDetectedSections(sections: VibroAnalysis["sections"], rate: number
 // Sorted by value with the top skillset tinted; no bars, the numbers carry it.
 // The skillset names are MinaCalc's 4K taxonomy for every keymode; the
 // ClustersBlock below is where charts speak their own keymode's language.
-type DanBadgeVerdict = { label: string; family: string };
+type DanBadgeVerdict = { label: string; family: string; rawDan: number };
 
 // isUnrateableExclusion in #dan/vibro-sections, kept here so the modal does not
 // pull the detector into the client bundle.
@@ -532,6 +532,8 @@ function isUnrateableExclusion(analysis: VibroAnalysis): boolean {
 function DanEstimateBadge({ dan: rawDan, other: rawOther = null, keyCount }: { dan: DanBadgeVerdict; other?: DanBadgeVerdict | null; keyCount: number }) {
   const { t } = useLingui();
   const shownDanLabel = useMapDanLabel();
+  // A whole dan can be rounded down a level, so its exact number would disagree with it.
+  const wholeDans = useWholeMapDans();
   const dan = { ...rawDan, label: shownDanLabel(rawDan.label, keyCount, rawDan.family) };
   const other = rawOther ? { ...rawOther, label: shownDanLabel(rawOther.label, keyCount, rawOther.family) } : null;
   const image = getDanTierImageSrc(dan.label, dan.family === "ln" ? "ln" : undefined, keyCount);
@@ -561,6 +563,9 @@ function DanEstimateBadge({ dan: rawDan, other: rawOther = null, keyCount }: { d
       <span className="mt-1 text-[9px] uppercase tracking-wide text-osu-f1/70">
         {other ? t`hybrid` : dan.family === "ln" ? t`LN dan est.` : t`dan est.`}
       </span>
+      {wholeDans ? null : (
+        <span className="mt-0.5 text-[12px] font-semibold leading-none tabular-nums text-osu-l1">{formatDanValue(dan.rawDan)}</span>
+      )}
     </div>
   );
 }
