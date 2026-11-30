@@ -59,7 +59,7 @@ export function parseBeatmapIdInput(text: string): number | null {
   const match = /^(\d+)$/.exec(value)
     ?? /#[a-z]+\/(\d+)/i.exec(value)
     ?? /\/(?:b|beatmaps)\/(\d+)/i.exec(value)
-    ?? /[?&](?:b|beatmap|beatmapId)=(\d+)/i.exec(value);
+    ?? /[?&](?:b|beatmap|beatmapId|map)=(\d+)/i.exec(value);
   const id = match ? Number(match[1]) : NaN;
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }

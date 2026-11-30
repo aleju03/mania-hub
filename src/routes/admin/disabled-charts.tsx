@@ -187,22 +187,6 @@ function DisabledChartsPage() {
     return () => clearInterval(timer);
   }, [walking, refresh]);
 
-  // Names search as you type; an id or a difficulty link opens that chart.
-  useEffect(() => {
-    const q = input.trim();
-    if (q.length < 2 || parseBeatmapIdInput(q) != null) {
-      setResults(null);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void searchRatingDisabledCharts({ data: { q } })
-        .then((next) => { if (!cancelled) setResults(next); })
-        .catch(() => { if (!cancelled) setResults([]); });
-    }, 250);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [input]);
-
   const open = async (beatmapId: number) => {
     setError(null);
     setBusy(true);
@@ -214,6 +198,25 @@ function DisabledChartsPage() {
       setBusy(false);
     }
   };
+
+  // Names search as you type; an id or a difficulty link opens that chart.
+  useEffect(() => {
+    const q = input.trim();
+    const linked = parseBeatmapIdInput(q);
+    if (q.length < 2 || linked != null) {
+      setResults(null);
+      // A pasted link opens at once; a typed id waits for Enter, as it may not be finished.
+      if (linked != null && !/^\d+$/.test(q)) void open(linked);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void searchRatingDisabledCharts({ data: { q } })
+        .then((next) => { if (!cancelled) setResults(next); })
+        .catch(() => { if (!cancelled) setResults([]); });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [input]);
 
   const find = () => {
     const beatmapId = parseBeatmapIdInput(input);
