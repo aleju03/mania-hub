@@ -99,8 +99,8 @@ function ogImageResponse(buffer: Buffer): Response {
    header; renderAndStoreOg strips it and serves the image uncached. */
 const OG_NO_STORE_HEADER = "x-og-no-store";
 
-function scheduleOgStore(cacheKey: string, buffer: Buffer): void {
-  scheduleDetached(putOgImage(cacheKey, buffer));
+function scheduleOgStore(cacheKey: string, buffer: Buffer, ttlMs?: number): void {
+  scheduleDetached(putOgImage(cacheKey, buffer, ttlMs));
 }
 
 const inFlightOgRenders = new Map<string, Promise<Response>>();
@@ -124,7 +124,7 @@ export function ogUsernameKey(raw: string | null | undefined): string | null {
   return trimmed.toLowerCase();
 }
 
-async function renderAndStoreOg(cacheKey: string, render: () => Promise<Response>): Promise<Response> {
+async function renderAndStoreOg(cacheKey: string, render: () => Promise<Response>, ttlMs?: number): Promise<Response> {
   const inFlight = inFlightOgRenders.get(cacheKey);
   // Every joiner needs its own Response: a body can only be read once.
   if (inFlight) return (await inFlight).clone();
@@ -134,7 +134,7 @@ async function renderAndStoreOg(cacheKey: string, render: () => Promise<Response
     if (!response.ok) return response;
     const buffer = Buffer.from(await response.arrayBuffer());
     if (response.headers.has(OG_NO_STORE_HEADER)) return pngResponse(buffer, "public, max-age=300");
-    scheduleOgStore(cacheKey, buffer);
+    scheduleOgStore(cacheKey, buffer, ttlMs);
     return ogImageResponse(buffer);
   }).finally(() => {
     inFlightOgRenders.delete(cacheKey);
@@ -162,7 +162,7 @@ async function serveOg(
     return renderAndStoreOg(defaultKey, () => renderDefaultBrandOg(request));
   }
 
-  return renderAndStoreOg(cacheKey, render);
+  return renderAndStoreOg(cacheKey, render, options.ttlMs);
 }
 
 /* The `tier` query param, honoured only for dev users. Anyone else gets the

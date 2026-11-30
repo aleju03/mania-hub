@@ -176,3 +176,39 @@ describe("uploaded replay filenames", () => {
     expect((await headUploadedReplayOwner(uploadId))?.originalFilename).toBe("replay.osr");
   });
 });
+
+describe("OG image prefixes", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("R2_ENDPOINT", "https://storage.example.invalid");
+    vi.stubEnv("R2_BUCKET", "mania-hub-replay-cache");
+    vi.stubEnv("R2_ACCESS_KEY_ID", "test-key");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret");
+    sendMock.mockReset();
+    sendMock.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const lastKey = () => (sendMock.mock.calls.at(-1)![0] as PutObjectCommand).input.Key;
+
+  it("stores and reads each card under the same prefix, split by whether it has a ttl", async () => {
+    const { getCachedOgImage, putOgImage } = await import("./r2-cache");
+    const png = Buffer.from("png");
+
+    await putOgImage("home:CR:v1", png);
+    const dailyKey = lastKey();
+    await getCachedOgImage("home:CR:v1");
+    expect(lastKey()).toBe(dailyKey);
+    expect(dailyKey).toMatch(/^replay-cache\/og-daily\/[a-f0-9]{32}\.png$/);
+
+    await putOgImage("maniacard:a:pp1:v1", png, 1000);
+    const stampedKey = lastKey();
+    await getCachedOgImage("maniacard:a:pp1:v1", 1000);
+    expect(lastKey()).toBe(stampedKey);
+    expect(stampedKey).toMatch(/^replay-cache\/og\/[a-f0-9]{32}\.png$/);
+  });
+});

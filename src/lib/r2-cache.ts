@@ -26,7 +26,7 @@ import {
 // dashboard or the S3 lifecycle API). As of 2026-09-17 the rules are: parsed/ 90d,
 // uploaded-replay-desc/ 90d, maniacards/ 90d, blob/ 30d (was 90d until
 // 2026-09-17; the bucket is nearly all blobs and the bill is storage only),
-// og/ 30d, signature/ 30d, and the default multipart-abort (7d).
+// og/ 30d, og-daily/ 2d, signature/ 30d, and the default multipart-abort (7d).
 // signature/ needs one because its keys carry a data version: every stat change
 // writes a new object and orphans the old one permanently, so without a rule the
 // dead versions accumulate forever.
@@ -1216,7 +1216,12 @@ export async function getCachedReplayEndpointKind(scoreId: number): Promise<Repl
 // version so a miss becomes a cheap object read instead of a full re-render.
 // These objects are deliberately kept out of the LRU/size accounting used for
 // beatmap assets and replays.
+// Cards whose key names their data's version (read with a ttlMs) live under og/
+// (30d rule). The rest are dead once the default TTL passes, so they sit under
+// og-daily/ with a 2d rule; that prefix must not start with "og/", or the 30d
+// rule would match it too.
 const OG_IMAGE_CACHE_PREFIX = `${REPLAY_CACHE_PREFIX}og/`;
+const OG_DAILY_IMAGE_CACHE_PREFIX = `${REPLAY_CACHE_PREFIX}og-daily/`;
 const OG_IMAGE_CONTENT_TYPE = "image/png";
 const DEFAULT_OG_IMAGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -1227,16 +1232,16 @@ function getOgImageCacheTtlMs(): number {
   return Math.floor(parsed);
 }
 
-function getOgImageStorageKey(cacheKey: string): string {
+function getOgImageStorageKey(cacheKey: string, ttlMs?: number): string {
   const hash = crypto.createHash("sha256").update(cacheKey).digest("hex").slice(0, 32);
-  return `${OG_IMAGE_CACHE_PREFIX}${hash}.png`;
+  return `${ttlMs == null ? OG_DAILY_IMAGE_CACHE_PREFIX : OG_IMAGE_CACHE_PREFIX}${hash}.png`;
 }
 
 export async function getCachedOgImage(cacheKey: string, ttlMs?: number): Promise<Buffer | null> {
   const r2 = getClient();
   if (!r2) return null;
 
-  const storageKey = getOgImageStorageKey(cacheKey);
+  const storageKey = getOgImageStorageKey(cacheKey, ttlMs);
   assertReplayCacheKey(storageKey);
 
   try {
@@ -1263,11 +1268,12 @@ export async function getCachedOgImage(cacheKey: string, ttlMs?: number): Promis
   }
 }
 
-export async function putOgImage(cacheKey: string, buffer: Buffer): Promise<void> {
+/** `ttlMs` must match the one the card is read with: it picks the prefix. */
+export async function putOgImage(cacheKey: string, buffer: Buffer, ttlMs?: number): Promise<void> {
   const r2 = getClient();
   if (!r2 || buffer.length === 0) return;
 
-  const storageKey = getOgImageStorageKey(cacheKey);
+  const storageKey = getOgImageStorageKey(cacheKey, ttlMs);
   assertReplayCacheKey(storageKey);
 
   try {
