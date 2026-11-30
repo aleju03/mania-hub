@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { BarChart3, Brush, Bug, ChevronDown, ChevronLeft, ChevronRight, Globe, Heart, Image as ImageIcon, LogIn, LogOut, Settings, Target, UserRound } from "lucide-react";
+import { BarChart3, Brush, Bug, ChevronDown, ChevronRight, Globe, Heart, Image as ImageIcon, LogIn, LogOut, Settings, Target, UserRound } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { GuestAvatar } from "../ui/GuestAvatar";
 import { Avatar } from "../ui/Avatar";
@@ -229,13 +229,13 @@ function UnreadBadge({ count, className = "" }: { count: number; className?: str
 }
 
 /* The account menu's Profile row, with the profile's tabs branching off its
-   left side. A mouse opens them by hovering; the arrow is there for touch. */
+   right side. A mouse opens them by hovering; the arrow is there for touch. */
 function ProfileMenuRow({ username, onNavigate }: { username: string; onNavigate: () => void }) {
   const { t, i18n } = useLingui();
   const [open, setOpen] = useState(false);
   return (
     <div
-      className="group/profile relative"
+      className="relative"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setOpen(true);
       }}
@@ -246,7 +246,7 @@ function ProfileMenuRow({ username, onNavigate }: { username: string; onNavigate
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
-      <div className="flex items-stretch text-osu-l2 transition-colors group-hover/profile:bg-osu-b4 group-hover/profile:text-white">
+      <div className={`flex items-stretch transition-colors hover:bg-osu-b4 hover:text-white ${open ? "bg-osu-b4 text-white" : "text-osu-l2"}`}>
         <Link
           to="/player/$username"
           params={{ username }}
@@ -273,11 +273,11 @@ function ProfileMenuRow({ username, onNavigate }: { username: string; onNavigate
           aria-haspopup="menu"
           aria-expanded={open}
         >
-          <ChevronLeft className="h-3.5 w-3.5 opacity-70" strokeWidth={2.5} />
+          <ChevronRight className="h-3.5 w-3.5 opacity-70" strokeWidth={2.5} />
         </button>
       </div>
       {open ? (
-        <div className="absolute right-full top-0 -mt-px pr-1" role="menu" aria-label={t`Profile tabs`}>
+        <div className="absolute left-full top-0 -mt-px pl-1" role="menu" aria-label={t`Profile tabs`}>
           <div className="w-40 overflow-hidden rounded-lg border border-osu-b3/50 bg-osu-b5 shadow-xl">
             {PLAYER_TABS.map((tab) => (
               <Link
