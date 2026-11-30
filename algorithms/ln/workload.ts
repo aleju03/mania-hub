@@ -21,6 +21,8 @@ const JACK_WINDOW_MS = 200;
 // An action under another held lane costs up to OVERLAP_UNITS, none once the hand's strain reaches OVERLAP_LOAD_CAP.
 const OVERLAP_UNITS = 2;
 const OVERLAP_LOAD_CAP = 16;
+// Doubled for a hand that lets go of one finger and presses its other in the same row while the other hand is inside a hold.
+const OVERLAP_SWAP = 2;
 
 const IDENTITY_RELEASE_WORK = 1 / 1.5;
 const TOLERANCE = LN_SAME_MOTION_TOLERANCE_MS;
@@ -163,6 +165,9 @@ export function buildLnWorkload(
       }
       const releases = tailMask & handMask, moves = presses | releases;
       if (!moves) continue;
+      const pressOnly = presses & ~releases;
+      const partners = ((pressOnly & 5) << 1) | ((pressOnly & 10) >> 1);
+      const swap = (partners & releases & ~presses) !== 0;
       add(bits(presses));
       const otherHandPresses = (row.headMask | row.tapMask) & HANDS[hand ^ 1];
       add(identityPricing ? IDENTITY_RELEASE_WORK * bits(releases)
@@ -170,15 +175,13 @@ export function buildLnWorkload(
       for (let l = hand * 2; l < hand * 2 + 2; l += 1) {
         const bit = 1 << l;
         if (!(moves & bit)) continue;
-        add(overlapUnits * Math.max(insideWeight[l ^ 1], otherHandInside));
+        add(overlapUnits * (swap ? OVERLAP_SWAP : 1) * Math.max(insideWeight[l ^ 1], otherHandInside));
         add(insideWeight[l ^ 1]);
         if (!(presses & bit)) continue;
         add(tailMask & bit ? 1 : clamp(1 - (time - releaseAt[l]) / tailWindow));
         if (previous[l] >= 0 && !isHold[previous[l]] && headMask & bit) add(clamp(1 - (time - start[previous[l]]) / (headWindow * 2)));
       }
-      const pressOnly = presses & ~releases;
-      const partners = ((pressOnly & 5) << 1) | ((pressOnly & 10) >> 1);
-      if (partners & releases & ~presses) add(1);
+      if (swap) add(1);
       if (!releases) continue;
       const times = handPressTimes[hand];
       while (handPressCursor[hand] < times.length && times[handPressCursor[hand]] < time) handPressCursor[hand] += 1;

@@ -1,8 +1,7 @@
 use dan_core::ManiaNote;
 use ln_skill::{analyze_ln_skill, LnMap, LnSkillOptions};
 
-pub const LN_LOW_END_RATING_AT_FIRST: f64 = 14.35;
-pub const LN_LOW_END_RATING_PER_LEVEL: f64 = 1.486;
+pub const LN_LOW_END_POINTS: [(f64, f64); 4] = [(14.29, 1.0), (17.58, 2.2), (19.8, 4.5), (21.33, 5.6)];
 pub const LN_LOW_END_TABLE_TAKEOVER: f64 = 5.6;
 pub const LN_LOW_END_BEND_FROM: f64 = 5.0;
 
@@ -10,10 +9,17 @@ pub fn ln_low_end_dan_for_rating(rating: f64) -> f64 {
     if !(rating > 0.0) {
         return 0.0;
     }
-    if rating < LN_LOW_END_RATING_AT_FIRST {
-        return rating / LN_LOW_END_RATING_AT_FIRST;
+    let points = &LN_LOW_END_POINTS;
+    if rating <= points[0].0 {
+        return points[0].1 * (rating / points[0].0);
     }
-    1.0 + (rating - LN_LOW_END_RATING_AT_FIRST) / LN_LOW_END_RATING_PER_LEVEL
+    let mut upper = 1;
+    while upper < points.len() - 1 && rating > points[upper].0 {
+        upper += 1;
+    }
+    let (from_rating, from_level) = points[upper - 1];
+    let (to_rating, to_level) = points[upper];
+    from_level + (to_level - from_level) * ((rating - from_rating) / (to_rating - from_rating))
 }
 
 pub fn ln_low_end_bounded(level: f64) -> f64 {

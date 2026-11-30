@@ -1,15 +1,21 @@
 import type { ManiaBeatmap } from "../chart/beatmap";
 import { analyzeLnSkill } from "./skill";
 
-export const LN_LOW_END_RATING_AT_FIRST = 14.35;
-export const LN_LOW_END_RATING_PER_LEVEL = 1.486;
+// LN skill ratings and the levels they read, straight between them.
+export const LN_LOW_END_POINTS: ReadonlyArray<readonly [rating: number, level: number]> = [
+  [14.29, 1], [17.58, 2.2], [19.8, 4.5], [21.33, 5.6],
+];
 export const LN_LOW_END_TABLE_TAKEOVER = 5.6;
 export const LN_LOW_END_BEND_FROM = 5;
 
 export function lnLowEndDanForRating(rating: number): number {
   if (!(rating > 0)) return 0;
-  if (rating < LN_LOW_END_RATING_AT_FIRST) return rating / LN_LOW_END_RATING_AT_FIRST;
-  return 1 + (rating - LN_LOW_END_RATING_AT_FIRST) / LN_LOW_END_RATING_PER_LEVEL;
+  const points = LN_LOW_END_POINTS;
+  if (rating <= points[0][0]) return points[0][1] * (rating / points[0][0]);
+  let upper = 1;
+  while (upper < points.length - 1 && rating > points[upper][0]) upper += 1;
+  const [fromRating, fromLevel] = points[upper - 1], [toRating, toLevel] = points[upper];
+  return fromLevel + (toLevel - fromLevel) * ((rating - fromRating) / (toRating - fromRating));
 }
 
 export function lnLowEndBounded(level: number): number {
