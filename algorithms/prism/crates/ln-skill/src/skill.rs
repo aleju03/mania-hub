@@ -6,7 +6,7 @@ use crate::classifier::classify_ln_skillsets;
 use crate::workload::{build_ln_workload, empty_ln_family_vector, LnFamilyVector, LnWorkSection, LnWorkload, LnWorkloadOptions};
 use crate::{LnMap, LnSkillOptions};
 
-pub const LN_SKILL_VERSION: u32 = 15;
+pub const LN_SKILL_VERSION: u32 = 16;
 pub const LN_SKILL_SCORE_GOAL: f64 = 0.93;
 pub const LN_SKILL_SCALE: f64 = 3.6427;
 pub const LN_SKILL_EXPONENT: f64 = 0.57;

@@ -17,8 +17,12 @@ const RELEASE_WORK: f64 = 1.0 / 3.0;
 const CROSS_HAND_RELEASE: f64 = 0.5;
 const JACK_UNITS: f64 = 8.0;
 const JACK_WINDOW_MS: f64 = 200.0;
+const OVERLAP_UNITS: f64 = 2.0;
+const OVERLAP_LOAD_CAP: f64 = 16.0;
+const OVERLAP_SWAP: f64 = 2.0;
 const IDENTITY_RELEASE_WORK: f64 = 1.0 / 1.5;
 const TOLERANCE: f64 = LN_SAME_MOTION_TOLERANCE_MS;
+const BODY_EDGE_MS: f64 = 10.0;
 const HANDS: [i32; 2] = [3, 12];
 
 pub fn combine_ln_demand(left_fast: f64, left_sustain: f64, right_fast: f64, right_sustain: f64) -> f64 {
@@ -203,6 +207,14 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
     let mut hand_press_cursor = [0usize; 2];
     let mut held = [-1i64; 4];
     let mut previous = [-1i64; 4];
+    let mut inside_weight = [0.0f64; 4];
+    let body_weight = |depth: f64| -> f64 {
+        if identity_pricing {
+            if depth > TOLERANCE { 1.0 } else { 0.0 }
+        } else {
+            clamp((depth - (TOLERANCE - BODY_EDGE_MS)) / (2.0 * BODY_EDGE_MS))
+        }
+    };
     let mut release_at = [f64::NEG_INFINITY; 4];
     let mut fast = [0.0f64; 2];
     let mut sustain = [0.0f64; 2];
@@ -221,11 +233,14 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
         let mut inside = 0i32;
         for l in 0..4 {
             let id = held[l];
-            if id >= 0 {
+            inside_weight[l] = if id >= 0 {
                 let id = id as usize;
-                if end[id] > time && time - start[id] > TOLERANCE && end[id] - time > TOLERANCE {
-                    inside |= 1 << l;
-                }
+                body_weight(min(time - start[id], end[id] - time))
+            } else {
+                0.0
+            };
+            if inside_weight[l] > 0.0 {
+                inside |= 1 << l;
             }
         }
 
@@ -234,6 +249,9 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
             fast[hand] *= decay;
             sustain[hand] *= slow_decay;
             let hand_mask = HANDS[hand];
+            let overlap_units =
+                if identity_pricing { 0.0 } else { OVERLAP_UNITS * max(0.0, 1.0 - fast[hand] / OVERLAP_LOAD_CAP) };
+            let other_hand_inside = max(inside_weight[(hand ^ 1) * 2], inside_weight[(hand ^ 1) * 2 + 1]);
             let add = |units: f64, fast: &mut [f64; 2], sustain: &mut [f64; 2], work: &mut f64| {
                 if !(units > 0.0) {
                     return;
@@ -275,6 +293,9 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
             if moves == 0 {
                 continue;
             }
+            let press_only = presses & !releases;
+            let partners = ((press_only & 5) << 1) | ((press_only & 10) >> 1);
+            let swap = partners & releases & !presses != 0;
             add(bits(presses) as f64, &mut fast, &mut sustain, &mut work);
             let other_hand_presses = (row.head_mask | row.tap_mask) & HANDS[hand ^ 1];
             add(
@@ -294,9 +315,13 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
                 if moves & bit == 0 {
                     continue;
                 }
-                if held[l ^ 1] >= 0 && (inside & (1 << (l ^ 1))) != 0 {
-                    add(1.0, &mut fast, &mut sustain, &mut work);
-                }
+                add(
+                    overlap_units * (if swap { OVERLAP_SWAP } else { 1.0 }) * max(inside_weight[l ^ 1], other_hand_inside),
+                    &mut fast,
+                    &mut sustain,
+                    &mut work,
+                );
+                add(inside_weight[l ^ 1], &mut fast, &mut sustain, &mut work);
                 if presses & bit == 0 {
                     continue;
                 }
@@ -315,9 +340,7 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
                     );
                 }
             }
-            let press_only = presses & !releases;
-            let partners = ((press_only & 5) << 1) | ((press_only & 10) >> 1);
-            if partners & releases & !presses != 0 {
+            if swap {
                 add(1.0, &mut fast, &mut sustain, &mut work);
             }
             if releases == 0 {
@@ -332,20 +355,23 @@ pub fn build_ln_workload(map: &LnMap, options: &LnWorkloadOptions) -> Option<LnW
             let after = if cursor < times.len() { times[cursor] } else { f64::INFINITY };
             let gap = min(time - before, (after - time).abs());
             add(timing_conflict(gap, head_window, tail_window), &mut fast, &mut sustain, &mut work);
-            let split = row.tails.iter().any(|&id| {
-                hand_mask & (1 << lane[id]) != 0
-                    && held.iter().any(|&other| {
-                        other >= 0 && {
-                            let o = other as usize;
-                            hand_mask & (1 << lane[o]) == 0
-                                && (start[o] - start[id]).abs() <= TOLERANCE
-                                && end[o] - time > TOLERANCE
-                        }
-                    })
-            });
-            if split {
-                add(1.0 / 2.0, &mut fast, &mut sustain, &mut work);
+            let mut split = 0.0f64;
+            for &id in row.tails {
+                if hand_mask & (1 << lane[id]) == 0 {
+                    continue;
+                }
+                for &other in &held {
+                    if other < 0 {
+                        continue;
+                    }
+                    let o = other as usize;
+                    if hand_mask & (1 << lane[o]) != 0 || (start[o] - start[id]).abs() > TOLERANCE {
+                        continue;
+                    }
+                    split = max(split, body_weight(end[o] - time));
+                }
             }
+            add(split / 2.0, &mut fast, &mut sustain, &mut work);
         }
         if work > 0.0 {
             let slot = ((time - origin) / LN_SECTION_MS).floor();
