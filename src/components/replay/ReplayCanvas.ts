@@ -75,10 +75,14 @@ const LEADERBOARD_EXPLOSION_ASSETS: ReplaySkinImageAsset[] = [1, 2].map((part) =
 // reaching for, so the bottom chrome may reveal there (CSS px).
 const OVERLAY_APPROACH_EDGE_PX = 12;
 const OVERLAY_TOUCH_TARGET_PX = 44;
-// A finger rests this long on an overlay before it picks it up, and moving
-// further than the slop first leaves the overlay where it is.
+// A finger picks an overlay up by dragging it past the slop. One that is easy
+// to grab by accident (canDragOverlayAtOnce) needs the finger to rest on it
+// this long first, and moving past the slop before then leaves it in place.
 const OVERLAY_TOUCH_HOLD_MS = 300;
 const OVERLAY_TOUCH_HOLD_SLOP_PX = 10;
+// Thinner than this on screen (the health bar), a finger only reaches
+// an overlay through the padding around it.
+const OVERLAY_TOUCH_DRAG_MIN_PX = 16;
 // Set on the stage canvas so a held finger never starts an iOS text
 // selection or callout.
 const CANVAS_NO_SELECT_STYLES = ["user-select", "-webkit-user-select", "-webkit-touch-callout"];
@@ -897,7 +901,7 @@ export class ManiaReplayRenderer {
   private overlaySettingsInputSignature = "";
   private overlayReferenceLayout: ReplayOverlayReference | null = null;
   private overlayLayoutPrepared = false;
-  private touchOverlayHold: { pointerId: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  private touchOverlayHold: { pointerId: number; x: number; y: number; id: ReplayOverlayId; atOnce: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
   private onOverlaySettingsChange: ((settings: ReplayOverlaySettings) => void) | null = null;
   private onMissThumbHandChange: ((hand: ReplayThumbHand) => void) | null = null;
   private onContextLost: ((wasPlaying: boolean) => void) | null = null;
@@ -3543,21 +3547,23 @@ export class ManiaReplayRenderer {
 
     // An instant grab moved the thin health bar beside the lanes, or the miss
     // counter a phone draws over them, whenever a tap or swipe started near
-    // it. A second finger on an overlay already held still pinches at once.
+    // it. A second finger on an overlay already held, or on one a finger can
+    // drag at once, pinches right away.
+    const waiting = this.touchOverlayHold;
+    if (event.pointerType === "touch" && waiting?.atOnce && waiting.id === hitbox.id && waiting.pointerId !== event.pointerId) {
+      this.startTouchOverlayGesture(waiting);
+    }
     const pinching = Array.from(this.activeOverlayPointers.values()).some((pointer) => pointer.id === hitbox.id);
     if (event.pointerType === "touch" && !pinching) {
       this.clearTouchOverlayHold();
       const { pointerId } = event;
       const hold = {
         pointerId, ...point,
+        id: hitbox.id,
+        atOnce: this.canDragOverlayAtOnce(hitbox, point),
         timer: setTimeout(() => {
           if (this.touchOverlayHold !== hold) return;
-          this.touchOverlayHold = null;
-          if (this.destroyed) return;
-          const current = this.overlayHitboxes.find((box) => box.id === hitbox.id);
-          if (!current) return;
-          this.beginOverlayPointerGesture(pointerId, "touch", { x: hold.x, y: hold.y }, current);
-          if (typeof navigator !== "undefined") navigator.vibrate?.(8);
+          if (this.startTouchOverlayGesture(hold) && typeof navigator !== "undefined") navigator.vibrate?.(8);
         }, OVERLAY_TOUCH_HOLD_MS),
       };
       this.touchOverlayHold = hold;
@@ -3567,6 +3573,26 @@ export class ManiaReplayRenderer {
     this.beginOverlayPointerGesture(event.pointerId, event.pointerType, point, hitbox);
     event.preventDefault();
   };
+
+  // The finger is on the overlay itself, which is thick enough to aim at, and
+  // is not skin art or, while the replay plays, drawn over the lanes.
+  private canDragOverlayAtOnce(box: ReplayOverlayHitbox, point: { x: number; y: number }): boolean {
+    if (isReplayStageArtOverlay(box.id)) return false;
+    if (point.x < box.x || point.x > box.x + box.width || point.y < box.y || point.y > box.y + box.height) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    const shownWidth = box.width * rect.width / Math.max(1, this.cssWidth);
+    const shownHeight = box.height * rect.height / Math.max(1, this.cssHeight);
+    if (Math.min(shownWidth, shownHeight) < OVERLAY_TOUCH_DRAG_MIN_PX) return false;
+    return !this._isPlaying || replayOverlayRegion(box, this.cachedLayout ?? this.getLayout()) !== "playfield";
+  }
+
+  private startTouchOverlayGesture(hold: NonNullable<ManiaReplayRenderer["touchOverlayHold"]>): boolean {
+    this.clearTouchOverlayHold();
+    const current = this.destroyed ? null : this.overlayHitboxes.find((box) => box.id === hold.id);
+    if (!current) return false;
+    this.beginOverlayPointerGesture(hold.pointerId, "touch", { x: hold.x, y: hold.y }, current);
+    return true;
+  }
 
   private clearTouchOverlayHold() {
     if (this.touchOverlayHold) clearTimeout(this.touchOverlayHold.timer);
@@ -3641,9 +3667,12 @@ export class ManiaReplayRenderer {
     ));
     const hold = this.touchOverlayHold;
     if (hold?.pointerId === event.pointerId) {
-      if (Math.hypot(point.x - hold.x, point.y - hold.y) > OVERLAY_TOUCH_HOLD_SLOP_PX) this.clearTouchOverlayHold();
-      event.preventDefault();
-      return;
+      const started = Math.hypot(point.x - hold.x, point.y - hold.y) > OVERLAY_TOUCH_HOLD_SLOP_PX;
+      if (started && !hold.atOnce) this.clearTouchOverlayHold();
+      if (!started || !hold.atOnce || !this.startTouchOverlayGesture(hold)) {
+        event.preventDefault();
+        return;
+      }
     }
     const activePointer = this.activeOverlayPointers.get(event.pointerId);
     if (activePointer) {

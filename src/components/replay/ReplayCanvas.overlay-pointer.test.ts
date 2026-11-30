@@ -91,6 +91,38 @@ describe("thin replay overlay gestures", () => {
     expect(renderer.getOverlaySettingsSnapshot().healthBar.x).toBe(DEFAULT_REPLAY_OVERLAY_SETTINGS.healthBar.x);
   });
 
+  it("drags an overlay beside the lanes at once, and one over them only once paused", () => {
+    vi.useFakeTimers();
+    const drag = (box: Box, playing: boolean) => {
+      const { canvas, internal, save } = viewer();
+      internal.overlayHitboxes = [box];
+      internal._isPlaying = playing;
+      pointer(canvas, "pointerdown", box.x + 10, box.y + 10);
+      pointer(canvas, "pointermove", box.x + 14, box.y + 10);
+      expect(save).not.toHaveBeenCalled();
+      pointer(canvas, "pointermove", box.x + 40, box.y + 30);
+      pointer(canvas, "pointerup", box.x + 40, box.y + 30);
+      return save.mock.calls.length > 0;
+    };
+    const beside: Box = { id: "misses", x: 0, y: 100, width: 40, height: 40 };
+    const over: Box = { id: "misses", x: 160, y: 100, width: 40, height: 40 };
+    const stage = { w: 360, h: 508, playfieldX: 80, playfieldWidth: 200 };
+    vi.spyOn(ManiaReplayRenderer.prototype as unknown as { getLayout(): object }, "getLayout").mockReturnValue(stage);
+    expect(drag({ ...beside }, true)).toBe(true);
+    expect(drag({ ...over }, true)).toBe(false);
+    expect(drag({ ...over }, false)).toBe(true);
+  });
+
+  it("pinches an overlay beside the lanes without a hold", () => {
+    const { canvas, renderer, internal } = viewer();
+    internal.overlayHitboxes = [{ id: "misses", x: 20, y: 100, width: 60, height: 60 }];
+    const before = renderer.getOverlaySettingsSnapshot().misses.scale;
+    pointer(canvas, "pointerdown", 30, 130);
+    pointer(canvas, "pointerdown", 60, 130, 2);
+    pointer(canvas, "pointermove", 75, 130, 2);
+    expect(renderer.getOverlaySettingsSnapshot().misses.scale).toBeGreaterThan(before);
+  });
+
   it("uses two fingers to resize instead of turning a one-finger drag into a resize", () => {
     vi.useFakeTimers();
     const { canvas, renderer } = viewer();
