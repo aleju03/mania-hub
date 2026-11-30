@@ -4,6 +4,7 @@ import path from "node:path";
 import lzma from "lzma-purejs";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthCookieHeader } from "./auth-server";
+import { describeUploadedReplayById } from "./uploaded-replay-describe";
 import {
   handleReplayUploadGet,
   handleReplayUploadPost,
@@ -311,6 +312,46 @@ describe("replay upload POST", () => {
     expect(response.status).toBe(200);
     const { id } = await response.json() as { id: string };
     expect(await readdir(uploadDir)).toContain(`${id}.osr`);
+  });
+
+  it("hands an uploader their existing upload when they send the same file again", async () => {
+    process.env.LIVE_BACKEND_URL = "https://backend.test";
+    process.env.LIVE_ADMIN_TOKEN = "index-token";
+    const viewerId = nextViewerId++;
+    const rows: Array<{ id: string; ownerUserId: number; uploadedAt: string }> = [];
+    vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/uploaded-replays/record")) {
+        const body = JSON.parse(String(init?.body)) as { id: string; userId: number; uploadedAt: string };
+        rows.push({ id: body.id, ownerUserId: body.userId, uploadedAt: body.uploadedAt });
+        return Response.json({ ok: true });
+      }
+      if (url.includes("/api/uploaded-replays/list")) return Response.json({ uploads: rows });
+      if (url.includes("/api/uploaded-replays/get")) {
+        return Response.json({ upload: rows.find((row) => url.endsWith(row.id)) });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    const post = async (id: number, body = buildOsr()) => {
+      const response = await handleReplayUploadPost(postRequest(body, {
+        cookie: await authCookie(id), filenameHeader: "first.osr",
+      }));
+      const saved = await response.json() as { id: string; filename: string };
+      // Local storage writes no description; stand in for the catalog having it.
+      if (rows.length > 0) await describeUploadedReplayById(saved.id);
+      return saved;
+    };
+
+    const first = await post(viewerId);
+    const again = await post(viewerId);
+    expect(again.id).toBe(first.id);
+    expect(again.filename).toBe("first.osr");
+    expect(rows).toHaveLength(1);
+
+    // Someone else sending it gets an upload of their own.
+    const other = await post(nextViewerId++);
+    expect(other.id).not.toBe(first.id);
+    expect((await readdir(uploadDir)).filter((name) => name.endsWith(".osr"))).toHaveLength(2);
   });
 
   it("keeps share links publicly readable with download-safe headers", async () => {

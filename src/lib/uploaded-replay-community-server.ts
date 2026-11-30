@@ -5,7 +5,7 @@ import { waitUntil } from "@vercel/functions";
 import { resolveUnknownMapCover } from "./community-beatmap-stand-in";
 import { DESCRIPTION_VERSION, describeUploadedReplayById, needsStarRatingAtRate, readUploadedReplayDescription } from "./uploaded-replay-describe";
 import { fetchUploadedReplayIndexRows } from "./uploaded-replay-index";
-import { queryCommunityUploads, type CommunityUploadsQuery } from "./uploaded-replay-feed";
+import { collapseRepeatUploads, queryCommunityUploads, type CommunityUploadsQuery } from "./uploaded-replay-feed";
 import type { CommunityUploadEntry } from "./uploaded-replay-payload";
 import { listRecentUploadedReplays, normalizeUploadedReplayId, uploadedReplaysUseR2 } from "./uploaded-replay-store";
 
@@ -170,7 +170,7 @@ async function snapshot() {
     try { waitUntil(refresh); } catch { /* No request context in tests/tools. */ }
   }
   if (failed && catalog.size === 0) throw new Error("Uploads are temporarily unavailable.");
-  return { entries: [...catalog.values()].map((entry) => entry.upload), indexing: !failed && (!listed && catalog.size === 0 || pending > 0) };
+  return { entries: collapseRepeatUploads([...catalog.values()].map((entry) => entry.upload)), indexing: !failed && (!listed && catalog.size === 0 || pending > 0) };
 }
 
 export async function getUploadsSlice(offset: number, limit: number) {
@@ -182,4 +182,10 @@ export async function getUploadsSlice(offset: number, limit: number) {
 export async function getUploadsFeed(query: CommunityUploadsQuery) {
   const { entries, indexing } = await snapshot();
   return queryCommunityUploads(entries, query, indexing);
+}
+
+/** Every catalogued upload by one uploader, repeats included. Never refreshes. */
+export async function listCatalogUploadsBy(userId: number): Promise<CommunityUploadEntry[]> {
+  await loadCatalog();
+  return [...catalog.values()].map((entry) => entry.upload).filter((upload) => upload.uploadedBy?.userId === userId);
 }

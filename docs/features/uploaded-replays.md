@@ -9,6 +9,7 @@ Replays players upload as `.osr` files on `/replay`'s Upload tab. Uploads are **
 - **Owner index** (backend): `uploaded_replays` (id, `owner_user_id`, `owner_username`, `original_filename`, `uploaded_at`). It lists "Your uploads" (`/replay/uploads`) and authorizes deletes. Routes `/api/uploaded-replays/{list,get,record,delete}` take the admin-token bridge with the osu!-verified viewer id; `asAdmin=1&all=1` is the admin's every-uploader view. Never pruned by retention.
 - **Delete** removes the row first, then the R2 objects, so a half-failure leaves an orphan file `/admin/r2` can see rather than a live share link.
 - `backfillUploadedReplayOwners` (admin button on `/replay/uploads`) rebuilds rows for uploads older than the index from the `uploaderid` metadata on each object.
+- **Repeats**: an uploader sending a file they already uploaded gets that upload back (`uploaded-replay-duplicate-server.ts`). Summaries from the gallery catalog and the newest owner-index rows pick the candidates; only a byte match whose index row is still theirs counts. Best-effort, capped at 2.5 s, and the same file from the same uploader is handled one request at a time.
 - **Development** never writes uploads to R2 (`uploadedReplaysUseR2()` in `src/lib/uploaded-replay-store.ts`), because the local `.env` points at the production bucket and the community list is an R2 listing. Dev saves to `data/replay-uploads/` (gitignored), still reads through to R2 so prod share links open, and merges a read-only listing of the prod bucket into the community lists. `REPLAY_UPLOADS_TO_R2=1` opts back in.
 
 ## Community gallery
@@ -16,6 +17,7 @@ Replays players upload as `.osr` files on `/replay`'s Upload tab. Uploads are **
 `/replay/community`, previewed by the nine newest on the Upload tab. Each card names its uploader from the owner index (`uploadedBy`, batched through `/api/uploaded-replays/rows`), because the uploader and the player in the replay are not always the same person.
 
 - Search across map/player/uploader/mod metadata, key and grade filters, a star range, newest/oldest sort; all controls live in the URL. Rate-changing plays use a star rating computed at their rate when available; a mismatched chart revision is never used for it.
+- One card per play per uploader, the oldest (`collapseRepeatUploads`); the hidden copies keep their links and stay on "Your uploads".
 - 24-card cursor pages, prefetched one ahead. Covers missing artwork draw `ReplayCoverFallback` with no image request.
 - The metadata catalog (`uploaded-replay-community-server.ts`) is a best-effort JSON cache under `data/replay-uploads/`. R2 stays authoritative: a background listing reconciles every two minutes or after an upload/delete, a failed listing keeps the previous catalog, and a generation guard stops an in-flight hydration from resurrecting a deleted upload. Gallery requests never wait on replay decoding or osu! lookups.
 

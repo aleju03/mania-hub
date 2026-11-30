@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeCommunityUploadsQuery, queryCommunityUploads } from "./uploaded-replay-feed";
+import { collapseRepeatUploads, normalizeCommunityUploadsQuery, queryCommunityUploads } from "./uploaded-replay-feed";
 import type { CommunityUploadEntry } from "./uploaded-replay-payload";
 
 function upload(id: number, extra: Partial<CommunityUploadEntry> = {}): CommunityUploadEntry {
@@ -60,5 +60,22 @@ describe("community replay browsing", () => {
       .toEqual({ q: "a", keys: "all", grade: "all", starMin: 0, starMax: 15, sort: "newest" });
     expect(queryCommunityUploads([upload(1)], { ...query, cursor: "broken" }).uploads).toHaveLength(1);
     expect(queryCommunityUploads([], query, true)).toMatchObject({ uploads: [], total: 0, nextCursor: null, indexing: true });
+  });
+});
+
+describe("repeat uploads", () => {
+  const play = { beatmapHash: "a".repeat(32), uploadedBy: { userId: 7, username: "Alice" } };
+
+  it("shows the oldest upload of a play per uploader", () => {
+    const entries = [upload(3, play), upload(1, play), upload(2, play)];
+    expect(collapseRepeatUploads(entries).map((entry) => entry.uploadedAt)).toEqual([1]);
+  });
+
+  it("keeps anything that differs, and the same play from another or an unknown uploader", () => {
+    const entries = [upload(1, play), upload(2, { ...play, totalScore: 2 }), upload(3, { ...play, mods: ["DT"] }),
+      upload(4, { ...play, scoreId: 5 }), upload(5, { ...play, beatmapHash: "b".repeat(32) }), upload(9, { ...play, maxCombo: 7 }),
+      upload(6, { ...play, uploadedBy: { userId: 8, username: "Bob" } }),
+      upload(7, { ...play, uploadedBy: null }), upload(8, { ...play, uploadedBy: null })];
+    expect(collapseRepeatUploads(entries)).toHaveLength(entries.length);
   });
 });

@@ -9,12 +9,14 @@
 // cannot expand without limit), then a full decode through the same parser the
 // viewer uses.
 
+import { createHash } from "node:crypto";
 import { isLocalDevAccessGranted } from "./auth-local-dev";
 import { readViewerFromRequest } from "./auth-server";
 import { buildAttachmentContentDisposition } from "./content-disposition";
 import { parseUploadedReplayBuffer, type UploadedReplayParseResult } from "./replay-upload";
 import { invalidateCommunityUploads } from "./uploaded-replay-community-server";
 import { persistUploadedReplayDescription } from "./uploaded-replay-describe";
+import { findDuplicateUpload, withUploadLock } from "./uploaded-replay-duplicate-server";
 import { recordUploadedReplayOwner } from "./uploaded-replay-index";
 import { packUploadedReplay, persistUploadedReplayPacked, resolveUploadedReplayBeatmap } from "./uploaded-replay-open-server";
 import {
@@ -299,25 +301,43 @@ export async function handleReplayUploadPost(request: Request): Promise<Response
     return Response.json({ error: "This is not a valid .osr replay file." }, { status: 422 });
   }
 
+  const store = () => storeReplayUpload(request, uploader, buffer, validated);
+  if (!uploader.viewer) return store();
+  const digest = createHash("sha256").update(buffer).digest("hex");
+  return withUploadLock(`${uploader.viewer.id}:${digest}`, store);
+}
+
+async function storeReplayUpload(
+  request: Request,
+  uploader: AuthorizedUploader,
+  buffer: Buffer,
+  validated: ValidatedReplayUpload,
+): Promise<Response> {
   const originalFilename = readUploadFilename(request);
   const uploaderId = uploader.viewer?.id ?? null;
   const uploadedAt = new Date().toISOString();
+  const findOrSaveUpload = async () => {
+    const duplicate = uploader.viewer
+      ? await findDuplicateUpload(uploader.viewer.id, buffer, validated.parsed)
+      : null;
+    if (duplicate) return { saved: duplicate, duplicate };
+    return { saved: await saveUploadedReplay(buffer, { originalFilename, uploaderId, uploadedAt }), duplicate: null };
+  };
   try {
     // The chart is resolved while the file is being stored, not after: the
     // response carries it, so the viewer opens straight off this POST instead
     // of looking the map up and fetching the .osu in two more round trips.
     // Null when osu! hiccups; the client retries just that part.
-    const [saved, beatmap] = await Promise.all([
-      saveUploadedReplay(buffer, {
-        originalFilename,
-        uploaderId,
-        uploadedAt,
-      }),
+    const [{ saved, duplicate }, beatmap] = await Promise.all([
+      findOrSaveUpload(),
       resolveUploadedReplayBeatmap(validated.beatmapHash).catch(() => null),
     ]);
     const replay = packUploadedReplay(validated.parsed);
-    const filename = normalizeUploadedReplayFilename(originalFilename) ?? null;
-    await Promise.all([
+    const filename = duplicate
+      ? duplicate.originalFilename ?? null
+      : normalizeUploadedReplayFilename(originalFilename) ?? null;
+    // Everything below is already in place for a file they uploaded before.
+    if (!duplicate) await Promise.all([
       // Index the uploader so the file turns up on their own "your uploads"
       // shelf and they can delete it later. Awaited, not fired off: the viewer
       // asks whether it may delete this upload as soon as the response lands, and
@@ -345,7 +365,7 @@ export async function handleReplayUploadPost(request: Request): Promise<Response
     ]);
     // The community list on this instance shows the new upload right away;
     // the other instances pick it up on their next listing.
-    invalidateCommunityUploads();
+    if (!duplicate) invalidateCommunityUploads();
     return Response.json({
       id: saved.id,
       url: getShareUrl(request, saved.id),

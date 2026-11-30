@@ -58,6 +58,24 @@ export function uploadStarRating(upload: Pick<CommunityUploadEntry, "starRatingA
   return upload.starRatingAtRate ?? upload.beatmap?.starRating ?? null;
 }
 
+/** One card per play per uploader: the same file uploaded again is a separate
+ *  upload with its own link, but the gallery shows only the oldest, so a resend
+ *  doesn't move it. Uploads nobody is on record for are left alone. */
+export function collapseRepeatUploads(entries: CommunityUploadEntry[]): CommunityUploadEntry[] {
+  const shown = new Map<string, CommunityUploadEntry>();
+  for (const entry of entries) {
+    const key = entry.uploadedBy && entry.beatmapHash
+      ? JSON.stringify([entry.uploadedBy.userId, entry.playerName, entry.beatmapHash, entry.scoreId, entry.totalScore,
+        entry.maxCombo, entry.judgements.max, entry.judgements.count300, entry.judgements.count200, entry.judgements.count100,
+        entry.judgements.count50, entry.judgements.miss, entry.mods, entry.modRate ?? null])
+      : entry.id;
+    const other = shown.get(key);
+    if (!other || entry.uploadedAt < other.uploadedAt
+      || (entry.uploadedAt === other.uploadedAt && entry.id < other.id)) shown.set(key, entry);
+  }
+  return [...shown.values()];
+}
+
 function searchText(value: string): string {
   return value.normalize("NFKC").toLocaleLowerCase("en-US");
 }
