@@ -407,7 +407,7 @@ export function SettingsPanel({ variant = "page", onClose, initialTab = "skin" }
         </div>
         <PageTabs items={tabs} value={activeTab} onChange={setActiveTab} dense />
         <div className="flex-1 overflow-y-auto">
-          <div className="px-3 py-5 sm:px-5 sm:py-6 space-y-6">{body}</div>
+          <div data-settings-content="" className="px-3 py-5 sm:px-5 sm:py-6 space-y-6">{body}</div>
         </div>
         {skinModal}
       </div>
@@ -415,7 +415,7 @@ export function SettingsPanel({ variant = "page", onClose, initialTab = "skin" }
   }
 
   return (
-    <div className="flex-1">
+    <div data-settings-content="" className="flex-1">
       <PageHeader iconSrc="/images/icons/settings.svg" title={t`settings`} right={resetButton} />
       <PageTabs items={tabs} value={activeTab} onChange={setActiveTab} />
       <div className="bg-osu-b5 min-h-[80vh]">
@@ -476,8 +476,8 @@ function LanguageGroup() {
 }
 
 /* The nearest ancestor that can scroll (the settings sidebar's body), or the
-   page. Whether it overflows right now does not matter: the drag lends it the
-   room. */
+   page. Whether it overflows right now does not matter: letting go gives it
+   the room it needs. */
 function scrollParentOf(element: HTMLElement): HTMLElement | Window {
   for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
@@ -503,87 +503,80 @@ function UiScaleGroup() {
   const label = (value: number) => `${value.toFixed(2)}x`;
   const trackRef = useRef<HTMLDivElement | null>(null);
   /* Everything above the slider grows or shrinks with the preview and would
-     carry it away from a pointer moving only sideways, so the page (or the
-     drawer it sits in) scrolls by however far the track moved. */
+     carry it away from a pointer moving only sideways, so the panel is moved
+     by however far the track moved. Only its position, never the scroll: iOS
+     applies a script's scroll twice while a finger is down, which threw the
+     whole panel out of view. */
+  const held = useRef<{ scroller: HTMLElement | Window; panel: HTMLElement; shift: number; anchorBox: HTMLElement; anchor: string } | null>(null);
   const preview = (value: number) => {
     const next = normalizeUiScale(value);
     setDraft(next);
     const track = trackRef.current;
     const before = track?.getBoundingClientRect().top ?? 0;
     previewUiScale(next);
-    if (!track) return;
+    const current = held.current;
+    if (!track || !current) return;
     const moved = track.getBoundingClientRect().top - before;
-    if (Math.abs(moved) >= 0.5) scrollParentOf(track).scrollBy({ top: moved, behavior: "instant" });
+    if (Math.abs(moved) < 0.5) return;
+    current.shift -= moved;
+    current.panel.style.position = "relative";
+    current.panel.style.top = `${current.shift}px`;
   };
-  /* The page can run out of room to scroll (a short page, or one already at
-     the top while the scale shrinks), so a drag lends it a viewport of space
-     above and below the content, scrolled past so nothing visibly moves, and
-     takes it back on release. Spacer elements rather than padding: padding on
-     the settings sidebar's body, a flex item, would grow the box instead of
-     giving it more to scroll. */
-  const lent = useRef<{ scroller: HTMLElement | Window; spacers: HTMLElement[]; room: number; anchorBox: HTMLElement; anchor: string } | null>(null);
-  /* What stays of the bottom spacer after a drag: content that fits without
-     scrolling would otherwise snap back to the top and drop the slider away
-     from the pointer the moment it is let go. Empty space below the content,
-     removed with the panel or at the next drag. */
+  /* Empty space kept below the content after a drag: content that fits without
+     scrolling would otherwise drop the slider away from the pointer the moment
+     it is let go. Removed with the panel, resized at the next release. */
   const kept = useRef<HTMLElement | null>(null);
-  const lendScrollRoom = (on: boolean) => {
-    const current = lent.current;
+  const holdTrack = (on: boolean) => {
+    const current = held.current;
     if (!on) {
       if (!current) return;
-      lent.current = null;
-      // Where the scroll has to end up is worked out before anything moves:
-      // taking the top space away shortens the scroll and the browser clamps
-      // the position on its own.
-      const [top, bottom] = current.spacers;
+      held.current = null;
+      // The shift becomes scroll. Where it ends up is worked out before
+      // anything moves: taking the shift away can clamp the scroll on its own.
       const element = current.scroller === window ? document.scrollingElement ?? document.documentElement : (current.scroller as HTMLElement);
-      const target = Math.max(0, element.scrollTop - current.room);
-      top.remove();
-      const natural = element.scrollHeight - bottom.offsetHeight - element.clientHeight;
-      const need = Math.ceil(target - natural);
-      if (need > 0) {
-        bottom.style.height = `${need}px`;
-        kept.current = bottom;
-      } else {
-        bottom.remove();
+      const target = Math.max(0, Math.round(element.scrollTop - current.shift));
+      current.panel.style.position = "";
+      current.panel.style.top = "";
+      kept.current?.remove();
+      kept.current = null;
+      if (target > 0) {
+        // A spacer element rather than padding: padding on the settings
+        // sidebar's body, a flex item, would grow the box instead of giving
+        // it more to scroll. Tall enough to reach the target however short
+        // the content is, then cut down to what the target needs.
+        const spacer = document.createElement("div");
+        spacer.setAttribute("aria-hidden", "true");
+        const tall = element.clientHeight + target;
+        spacer.style.cssText = `height:${tall}px;flex-shrink:0;pointer-events:none`;
+        (current.scroller === window ? document.body : (current.scroller as HTMLElement)).append(spacer);
+        const spare = element.scrollHeight - element.clientHeight - target;
+        if (spare < tall) {
+          spacer.style.height = `${tall - spare}px`;
+          kept.current = spacer;
+        } else {
+          spacer.remove();
+        }
       }
       element.scrollTop = target;
       current.anchorBox.style.overflowAnchor = current.anchor;
       return;
     }
     const track = trackRef.current;
-    if (current || !track) return;
+    const panel = track?.closest<HTMLElement>("[data-settings-content]");
+    if (current || !track || !panel) return;
     const scroller = scrollParentOf(track);
-    const box = scroller === window ? document.body : (scroller as HTMLElement);
-    const room = scroller === window ? window.innerHeight : (scroller as HTMLElement).clientHeight;
-    const spacer = () => {
-      const element = document.createElement("div");
-      element.setAttribute("aria-hidden", "true");
-      element.style.cssText = `height:${room}px;flex-shrink:0;pointer-events:none`;
-      return element;
-    };
-    // The space a previous drag kept becomes this drag's bottom spacer: taking
-    // it away first would clamp the scroll and drop the slider before it moved.
-    const bottom = kept.current?.parentElement === box ? kept.current : spacer();
-    kept.current = null;
-    bottom.style.height = `${room}px`;
-    const spacers = [spacer(), bottom];
-    // Scroll anchoring would move the scroll itself as the spacers come and
-    // go, on top of the corrections made here.
-    const anchorBox = scroller === window ? document.documentElement : box;
-    const anchor = anchorBox.style.overflowAnchor;
+    // Scroll anchoring would move the scroll itself as the panel resizes, on
+    // top of the corrections made here.
+    const anchorBox = scroller === window ? document.documentElement : (scroller as HTMLElement);
+    held.current = { scroller, panel, shift: 0, anchorBox, anchor: anchorBox.style.overflowAnchor };
     anchorBox.style.overflowAnchor = "none";
-    box.prepend(spacers[0]);
-    box.append(spacers[1]);
-    lent.current = { scroller, spacers, room, anchorBox, anchor };
-    scroller.scrollBy({ top: room, behavior: "instant" });
   };
   useEffect(() => () => {
-    lendScrollRoom(false);
+    holdTrack(false);
     kept.current?.remove();
   }, []);
   const commit = (value: number) => {
-    lendScrollRoom(false);
+    holdTrack(false);
     setDraft(null);
     setScale(normalizeUiScale(value));
   };
@@ -622,7 +615,7 @@ function UiScaleGroup() {
             // A press away from the thumb jumps there first, then drags on from it.
             const start = UI_SCALE_MIN + Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) * range;
             drag.current = { pointerId: event.pointerId, startX: event.clientX, startValue: start, width: rect.width };
-            lendScrollRoom(true);
+            holdTrack(true);
             preview(start);
           }}
           onPointerMove={(event) => {
@@ -638,7 +631,7 @@ function UiScaleGroup() {
           }}
           onPointerCancel={() => {
             drag.current = null;
-            lendScrollRoom(false);
+            holdTrack(false);
             if (draft != null) commit(draft);
           }}
           onKeyDown={(event) => {
