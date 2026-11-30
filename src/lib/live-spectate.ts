@@ -54,8 +54,10 @@ export interface LiveClockSegment {
   time: number;
   moving: boolean;
   paused: boolean;
-  /** A reading after this one fell behind the line and was set aside as late. */
-  late?: boolean;
+  /** Counts the times the map really went back; the stage follows it back only then. */
+  run?: number;
+  /** Readings since this one that fell behind the line: when the first came, and the least any was behind (map ms). */
+  late?: { at: number; by: number };
 }
 
 export type LocalLiveClock = LiveClock & {
@@ -63,8 +65,13 @@ export type LocalLiveClock = LiveClock & {
   localAt: number;
   /** What the player's map clock did over the last minute, oldest first; grown in place. */
   timeline: LiveClockSegment[];
+  /** Map time of the newest reading: how far the player's data goes, however late it came. */
+  dataTime: number;
   resumingAt: number | null;
 };
+
+/** What the stage needs of the clock; `ended` once the play was passed, with nothing more to wait for. */
+type LiveClockLine = Pick<LocalLiveClock, "timeline" | "dataTime"> & { ended?: boolean };
 
 /**
  * How far past the newest reading the map is taken to run before the stage
@@ -73,46 +80,57 @@ export type LocalLiveClock = LiveClock & {
  */
 const AHEAD_OF_DATA_MS = 150;
 
-/** Where the player's map was at local time `t`, and the stretch it was in; `held` when that is as far as the data goes. */
-export function liveClockPosition(clock: Pick<LocalLiveClock, "timeline" | "localAt">, t: number, rate: number): { time: number; segment: LiveClockSegment; held?: boolean } | null {
+/**
+ * Where the player's map was at local time `t`, and the stretch it was in.
+ * `line` is where the clock puts it; `time` is that, no further than the data
+ * goes, and `held` when the data is what stops it.
+ */
+export function liveClockPosition(clock: LiveClockLine, t: number, rate: number): { time: number; line: number; segment: LiveClockSegment; held?: boolean } | null {
   const timeline = clock.timeline;
   if (timeline.length === 0) return null;
   let index = timeline.length - 1;
   while (index > 0 && timeline[index].at > t) index -= 1;
   const segment = timeline[index];
-  if (!segment.moving) return { time: segment.time, segment };
-  if (index + 1 < timeline.length) {
-    return { time: segment.time + (Math.min(t, timeline[index + 1].at) - segment.at) * rate, segment };
-  }
-  const time = segment.time + (t - segment.at) * rate;
-  const limit = segment.time + AHEAD_OF_DATA_MS * rate;
-  return time >= limit ? { time: limit, segment, held: true } : { time, segment };
+  if (!segment.moving) return { time: segment.time, line: segment.time, segment };
+  const until = index + 1 < timeline.length ? Math.min(t, timeline[index + 1].at) : t;
+  const line = segment.time + (until - segment.at) * rate;
+  const limit = clock.ended ? Infinity : clock.dataTime + AHEAD_OF_DATA_MS * rate;
+  return line >= limit ? { time: limit, line, segment, held: true } : { time: line, line, segment };
 }
 
 /**
  * The furthest the stage may go from local time `t` on: the next point where
  * the player's map stops (already known, since the stage runs behind), or
  * just past the newest reading. The stage's own clock can run a little ahead
- * of the player's, and must not run through either.
+ * of the player's, and must not run through either. `stop` tells the two apart.
  */
-export function liveClockBarrier(clock: Pick<LocalLiveClock, "timeline">, t: number, rate: number): number | null {
+export function liveClockBarrier(clock: LiveClockLine, t: number, rate: number): { time: number; stop: boolean } | null {
   const timeline = clock.timeline;
   if (timeline.length === 0) return null;
   let index = timeline.length - 1;
   while (index > 0 && timeline[index].at > t) index -= 1;
   for (let i = index; i < timeline.length; i++) {
-    if (!timeline[i].moving) return timeline[i].time;
+    if (!timeline[i].moving) return { time: timeline[i].time, stop: true };
   }
-  const last = timeline[timeline.length - 1];
-  return last.time + AHEAD_OF_DATA_MS * rate;
+  return clock.ended ? null : { time: clock.dataTime + AHEAD_OF_DATA_MS * rate, stop: false };
 }
 
+/** Behind the line by more than this (real ms), a reading came late. */
+const LATE_READING_MS = 250;
+/** Every reading late for this long means the line itself is ahead of the player. */
+const LATE_LINE_MS = 5_000;
+
 /** Adds a reading to the timeline: a stop where the map stopped, a start where it went again, a small nudge otherwise. */
-function extendTimeline(timeline: LiveClockSegment[], reading: { time: number; at: number; stopped: boolean; paused: boolean }, rate: number): void {
+export function extendTimeline(
+  timeline: LiveClockSegment[],
+  reading: { time: number; at: number; stopped: boolean; paused: boolean; wentBack?: boolean },
+  rate: number,
+): void {
   const last = timeline[timeline.length - 1];
   const { time, at } = reading;
-  if (!last) {
-    timeline.push({ at, time, moving: !reading.stopped, paused: reading.paused });
+  const run = (last?.run ?? 0) + (reading.wentBack ? 1 : 0);
+  if (!last || reading.wentBack) {
+    timeline.push({ at, time, moving: !reading.stopped, paused: reading.paused, run });
     return;
   }
   if (reading.stopped) {
@@ -120,30 +138,32 @@ function extendTimeline(timeline: LiveClockSegment[], reading: { time: number; a
       // The map stopped somewhere between the last start and now; where it
       // stands says when.
       const stopAt = Math.max(last.at, Math.min(at, last.at + (time - last.time) / rate));
-      timeline.push({ at: stopAt, time, moving: false, paused: reading.paused });
+      timeline.push({ at: stopAt, time, moving: false, paused: reading.paused, run });
     } else if (Math.abs(time - last.time) > 50 * rate) {
-      timeline.push({ at, time, moving: false, paused: reading.paused });
+      timeline.push({ at, time, moving: false, paused: reading.paused, run });
     } else if (reading.paused) {
       last.paused = true;
     }
   } else if (!last.moving) {
     // Going again: from the stop, unless the map is somewhere else now (a retry, a seek).
     const ran = time - last.time;
-    if (ran >= 0 && ran < 3_000 * rate) timeline.push({ at: Math.max(last.at, at - ran / rate), time: last.time, moving: true, paused: false });
-    else timeline.push({ at, time, moving: true, paused: false });
+    if (ran >= 0 && ran < 3_000 * rate) timeline.push({ at: Math.max(last.at, at - ran / rate), time: last.time, moving: true, paused: false, run });
+    else timeline.push({ at, time, moving: true, paused: false, run });
   } else {
     const expected = last.time + (at - last.at) * rate;
     const off = time - expected;
-    // A batch that arrived late reads as the map falling behind; the next
-    // one is back on the line. Only a second reading behind it moves the
-    // line back.
-    if (off < -250 * rate && off > -3_000 * rate && !last.late) {
-      last.late = true;
+    // Nothing arrives early, so a reading behind the line came late, and says
+    // how far the data goes but not where the map is. Only when every one of
+    // them is behind for a while does the line move back, by the least of it.
+    if (off < -LATE_READING_MS * rate) {
+      last.late = { at: last.late?.at ?? at, by: Math.min(last.late?.by ?? Infinity, -off) };
+      if (at - last.late.at >= LATE_LINE_MS) timeline.push({ at, time: expected - last.late.by, moving: true, paused: false, run });
       return;
     }
     // Readings are a few tens of ms off each and come in batches; one near
-    // the line only leans it, one far off (a seek) moves it.
-    timeline.push({ at, time: Math.abs(off) < 250 * rate ? expected + off * 0.2 : time, moving: true, paused: false });
+    // the line only leans it, one far ahead (a seek, or the first on time
+    // after late ones) moves it.
+    timeline.push({ at, time: off < LATE_READING_MS * rate ? expected + off * 0.2 : time, moving: true, paused: false, run });
   }
   while (timeline.length > 2 && timeline[1].at < at - 60_000) timeline.shift();
 }
@@ -242,6 +262,7 @@ function localClock(clock: LiveClock, serverNow: number): LocalLiveClock {
     ...clock,
     localAt,
     timeline: [{ at: localAt, time: clock.time, moving: !clock.paused, paused: clock.paused }],
+    dataTime: clock.time,
     resumingAt: clock.paused && clock.resuming ? localAt : null,
   };
 }
@@ -408,16 +429,21 @@ export function useLiveSpectate(user: string): LiveSpectateState {
         // of a still clock), and the readings in between just stop advancing:
         // the map stopped either way.
         // One slow reading is just a late batch; a stop shows on two in a row.
-        const slow = !data.paused && before != null && before.playId === data.play_id && !before.paused
-          && localAt - before.at > 150 && data.time - before.time < (localAt - before.at) * rate * 0.3;
+        // A late one still moved on from the one before it.
+        const samePlay = before != null && before.playId === data.play_id;
+        const slow = !data.paused && samePlay && !before.paused
+          && localAt - before.at > 150 && data.time - before.time < Math.min(100, (localAt - before.at) * 0.3) * rate;
         const stalled = slow && slowBefore;
         slowBefore = slow && !stalled;
-        if (slowBefore) return s;
+        // Readings come in order however late they are, so one before the last is the map going back.
+        const wentBack = samePlay && data.time < before.time - 1_500 * rate;
+        const dataTime = s.clock && !wentBack ? Math.max(s.clock.dataTime, data.time) : data.time;
+        if (slowBefore && !wentBack) return s.clock ? { ...s, clock: { ...s.clock, dataTime } } : s;
         const timeline = s.clock?.timeline ?? [];
-        extendTimeline(timeline, { time: data.time, at: localAt, stopped: data.paused || stalled, paused: data.paused }, rate);
+        extendTimeline(timeline, { time: data.time, at: localAt, stopped: data.paused || stalled, paused: data.paused, wentBack }, rate);
         // The countdown began with the first reading that reports it; later ones only repeat it.
         const resumingAt = data.paused && data.resuming ? s.clock?.resumingAt ?? localAt : null;
-        return { ...s, clock: { ...data, localAt, timeline, resumingAt } };
+        return { ...s, clock: { ...data, localAt, timeline, dataTime, resumingAt } };
       }),
       stats: (data: LiveStats) => update((s) => (owns(s, data.play_id) ? { ...s, stats: data } : s)),
       play_end: (data: LiveEnd) => update((s) => (owns(s, data.play_id) ? { ...s, end: data, endedAt: performance.now() } : s)),

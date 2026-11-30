@@ -2257,6 +2257,8 @@ function ReplayPage() {
  */
 /** The most extra delay the live stage takes on before it jumps to where the player is. */
 const LIVE_MAX_LAG_MS = 15_000;
+/** After running out of data, the live stage waits for this much more than it needs before carrying on. */
+const LIVE_REBUFFER_MS = 1_000;
 /** The longest lead-in a live stage runs through before 0:00. */
 const LIVE_MAX_LEAD_IN_MS = 10_000;
 
@@ -2266,7 +2268,7 @@ export interface ReplayLiveFeed {
    * performance.now() time, and `resumingAt` when the game began counting
    * down to carry on after a pause (lazer), null otherwise.
    */
-  clockRef: { current: { paused: boolean; localAt: number; timeline: LiveClockSegment[]; resumingAt?: number | null } | null };
+  clockRef: { current: { paused: boolean; localAt: number; timeline: LiveClockSegment[]; dataTime: number; ended?: boolean; resumingAt?: number | null } | null };
   /** For the pause screen: restarts of this map in a row, and the game's own accuracy (0-100). */
   pauseInfoRef: { current: { retries: number; accuracy: number | null } };
   /** Every frame of the play so far, grown in place; `framesVersion` moves when it changes. */
@@ -2285,6 +2287,8 @@ export interface ReplayLiveFeed {
   spectatorCount: number;
   /** How far behind the player the stage runs, in real milliseconds. */
   delayMs: number;
+  /** Written by the viewer: the delay it has taken on beyond `delayMs`. */
+  lagRef?: { current: number };
   /** The play ended in a fail; the stage stops where it did. */
   failed: boolean;
   /** Map time of the fail, once known (it can be before the game says the play ended); the stage stops there. */
@@ -4992,6 +4996,10 @@ export function ReplayViewer({
   // stage could not keep up; and whether this play has started on the stage yet.
   const liveLagRef = useRef(0);
   const liveStartedRef = useRef(false);
+  // The stage ran out of data; and which of the map's runs it is in (a real
+  // step back in the map starts another).
+  const liveStarvedRef = useRef(false);
+  const liveRunRef = useRef(0);
   const liveCountdownRef = useRef<{ origin: number; startAt: number } | null>(null);
   // A page nobody has clicked on may not start sound, so a spectator starts
   // muted (always allowed) and the stage runs anyway; one click turns it on.
@@ -5119,6 +5127,7 @@ export function ReplayViewer({
       const now = performance.now();
       liveHoldSong(r, now);
       const delay = () => feed.delayMs + liveLagRef.current;
+      if (feed.lagRef) feed.lagRef.current = liveLagRef.current;
       // Where the stage belongs: the player's position, `delay` ago. When the
       // map stopped (a pause), the stage still has that delay's worth of play
       // to show before it reaches the same point, then holds there. No
@@ -5126,6 +5135,11 @@ export function ReplayViewer({
       // The stage replays the player's clock `delay` behind: through the
       // same runs and the same stops.
       const position = () => liveClockPosition(clock, now - delay(), modRate);
+      // The line moved back under the stage: it was holding more delay than it needs.
+      const giveBackLag = () => {
+        const aheadMs = (r.time - target()) / modRate;
+        if (aheadMs > 400 && liveLagRef.current > 0) liveLagRef.current -= Math.min(liveLagRef.current, aheadMs);
+      };
       // A fail stops the player's clock for good at the fail point, which the
       // stage reaches `delay` later and stops at too. Without a known point,
       // where the player stood when the game said so.
@@ -5137,12 +5151,19 @@ export function ReplayViewer({
       // A stop: the player's map stood still there, or the data so far ends there.
       const stop = here && !here.segment.moving ? here.segment
         : here?.held ? { at: now, time: here.time, moving: false, paused: false } : null;
+      // The player's map really went back (nothing else takes the stage back, but a pause).
+      const run = here?.segment.run ?? 0;
+      if (here && run > liveRunRef.current && liveStartedRef.current && target() >= 0) {
+        liveStarvedRef.current = false;
+        liveSeekRef.current(target());
+      }
+      liveRunRef.current = run;
       // Late by a little (the chart or the song took a while to load, the tab
       // stalled): keep that as extra delay rather than jumping the stage.
       // Late by a lot (opened in the middle of a play): go to where it is now.
       const settle = () => {
         const behindMs = (target() - r.time) / modRate;
-        if (behindMs + liveLagRef.current <= LIVE_MAX_LAG_MS) {
+        if (behindMs + liveLagRef.current <= LIVE_MAX_LAG_MS || (liveStartedRef.current && clock.ended === true)) {
           liveLagRef.current += behindMs;
         } else {
           liveLagRef.current = 0;
@@ -5197,7 +5218,8 @@ export function ReplayViewer({
       }
       // Stable says it paused late, so the stage can be past the pause point
       // by the time it knows; it steps back to it, under the pause notice.
-      if (stop != null && r.time > stop.time + 40 * modRate && r.time - stop.time < 3_000 * modRate) {
+      // Running out of data is not a pause: the stage holds where it stands.
+      if (stop != null && stop.paused && r.time > stop.time + 40 * modRate && r.time - stop.time < 3_000 * modRate) {
         if (r.isPlaying) {
           r.pause();
           audioRef.current?.pause();
@@ -5208,7 +5230,7 @@ export function ReplayViewer({
       }
       const barrier = liveClockBarrier(clock, now - delay(), modRate);
       const atPausePoint = (stop != null && r.time >= stop.time - 15 * modRate)
-        || (barrier != null && r.time >= barrier - 15 * modRate);
+        || (barrier != null && r.time >= barrier.time - 15 * modRate);
       const countdown = liveCountdownRef.current;
       if (clock.paused && clock.resumingAt != null) {
         if (countdown?.origin !== clock.resumingAt) {
@@ -5231,11 +5253,13 @@ export function ReplayViewer({
           audio.play().catch(() => {});
         }
         if (atPausePoint) {
+          liveStarvedRef.current = barrier != null && !barrier.stop;
           r.pause();
           setIsPlaying(false);
           liveNudge(1);
           return;
         }
+        giveBackLag();
         const gap = target() - r.time;
         if (gap < -400 * modRate) {
           // Ahead of the player's data: wait for it.
@@ -5267,11 +5291,28 @@ export function ReplayViewer({
       }
       // Not running: before the first note of the play, waiting for the
       // player's data, or just let go of a pause.
+      giveBackLag();
       const gap = target() - r.time;
-      if (gap < 20 * modRate || r.time >= r.duration - 1) {
-        if (liveStartedRef.current && gap < -1500 * modRate) liveSeekRef.current(Math.max(0, target()));
-        return;
+      if (gap < 20 * modRate || r.time >= r.duration - 1) return;
+      // Out of data a moment ago: carrying on at the first of it would stop
+      // again at once, so it builds up first. The wait becomes extra delay,
+      // which is what keeps the next late batch from stopping the stage.
+      if (liveStarvedRef.current && liveStartedRef.current) {
+        if (!feed.failed && barrier != null && !barrier.stop && barrier.time - r.time < (LIVE_REBUFFER_MS + 150) * modRate) return;
+        // Too far behind and the stage skips on instead, short of the end of
+        // the data; a play that is over is all here, so it plays out.
+        let lag = liveLagRef.current + ((here?.line ?? target()) - r.time) / modRate;
+        if (lag > LIVE_MAX_LAG_MS && clock.ended !== true) {
+          const newest = liveClockPosition(clock, now - feed.delayMs, modRate);
+          if (newest) {
+            const to = Math.max(r.time, Math.min(newest.time, clock.dataTime - LIVE_REBUFFER_MS * modRate));
+            lag = Math.min(LIVE_MAX_LAG_MS, (newest.line - to) / modRate);
+            liveSeekRef.current(Math.max(0, to));
+          }
+        }
+        liveLagRef.current = Math.max(0, lag);
       }
+      liveStarvedRef.current = false;
       // The first start of a play is from where the stage stands (its
       // beginning), however late the stage got ready.
       if (!liveStartedRef.current || gap > 1500 * modRate) settle();

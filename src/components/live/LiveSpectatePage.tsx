@@ -90,11 +90,17 @@ export function LiveSpectatePage({ user }: { user: string }) {
   // already ended when the page opened is never replayed.
   const [now, setNow] = useState(() => performance.now());
   const endedAt = live.endedAt;
+  const lagRef = useRef(0);
   useEffect(() => {
     if (endedAt == null || !Number.isFinite(endedAt)) return;
-    const left = endedAt + FINISHED_SHOWN_MS - performance.now();
-    if (left <= 0) return;
-    const id = window.setTimeout(() => setNow(performance.now()), left + 50);
+    // A stage running further behind has that much more to play out.
+    const leftMs = () => endedAt + FINISHED_SHOWN_MS + lagRef.current - performance.now();
+    if (leftMs() <= 0) return;
+    let id = 0;
+    const wait = () => {
+      id = window.setTimeout(() => (leftMs() > 0 ? wait() : setNow(performance.now())), leftMs() + 50);
+    };
+    wait();
     return () => window.clearTimeout(id);
   }, [endedAt]);
   // An ended play never comes back, even when the player is already in the
@@ -104,13 +110,13 @@ export function LiveSpectatePage({ user }: { user: string }) {
   const menuState = live.state?.state;
   if (play && live.end != null && menuState != null && menuState !== "playing" && menuState !== "results") leftRef.current = play.play_id;
   const left = play != null && leftRef.current === play.play_id;
-  const finished = left || (endedAt != null && (!Number.isFinite(endedAt) || now >= endedAt + FINISHED_SHOWN_MS));
+  const finished = left || (endedAt != null && (!Number.isFinite(endedAt) || now >= endedAt + FINISHED_SHOWN_MS + lagRef.current));
   // A finished convert goes back to waiting too: it was never drawn.
   const idle = live.status !== "live" || !play || live.end?.reason === "quit" || (play.convert === true && live.end != null) || finished;
   return (
     <div className="flex-1">
       <div className="min-h-[80vh] bg-osu-b5">
-        {idle || play.convert ? <LiveIdle live={live} user={user} /> : <LivePlayStage key={play.play_id} live={live} play={play} user={user} />}
+        {idle || play.convert ? <LiveIdle live={live} user={user} /> : <LivePlayStage key={play.play_id} live={live} play={play} user={user} lagRef={lagRef} />}
       </div>
     </div>
   );
@@ -163,7 +169,7 @@ function scaleFrames(frames: ReplayFrame[], scale: number): ReplayFrame[] {
   return scale === 1 ? frames : frames.map((frame) => ({ time: frame.time * scale, keyState: frame.keyState }));
 }
 
-function LivePlayStage({ live, play, user }: { live: LiveSpectateState; play: LivePlay; user: string }) {
+function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; play: LivePlay; user: string; lagRef: { current: number } }) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const [loadedChart, setChart] = useState<LoadedChart | null>(null);
@@ -216,6 +222,8 @@ function LivePlayStage({ live, play, user }: { live: LiveSpectateState; play: Li
       paused: live.clock.paused,
       localAt: live.clock.localAt,
       timeline: scale === 1 ? live.clock.timeline : live.clock.timeline.map((segment) => ({ ...segment, time: segment.time * scale })),
+      dataTime: live.clock.dataTime * scale,
+      ended: live.end?.reason === "passed",
       resumingAt: live.clock.resumingAt,
     }
     : null;
@@ -254,6 +262,7 @@ function LivePlayStage({ live, play, user }: { live: LiveSpectateState; play: Li
       notesVersionRef,
       spectatorCount: live.viewers,
       delayMs: DELAY_MS,
+      lagRef,
       failed,
       failTimeRef,
       songUrl,
