@@ -12,7 +12,9 @@ const { getScore, getBeatmapFile, writeText } = vi.hoisted(() => ({
   writeText: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("../../lib/osu", () => ({ getScore, getBeatmapFile }));
-vi.mock("./ChartPreviewPanel", () => ({ ChartPreviewPanel: () => null }));
+vi.mock("./ChartPreviewPanel", () => ({ ChartPreviewPanel: ({ beatmapset }: { beatmapset: { maniaBeatmaps: Array<{ difficultyRating: number }> } }) => (
+  <div data-testid="preview">{beatmapset.maniaBeatmaps[0]?.difficultyRating.toFixed(2)}</div>
+) }));
 vi.mock("../../lib/live-backend", async (original) => ({
   ...await original<typeof import("../../lib/live-backend")>(),
   fetchLiveChartAnalysis: async () => null,
@@ -135,4 +137,21 @@ it("does not fetch a local chart's .osu for a rate star rating", () => {
   render(wrap(<MapDetailModal entry={localEntry} play={{ ...localPlay, rateMod: { acronym: "DT", rate: 1.5, pitched: false } }} onClose={() => {}} />));
   fireEvent.click(screen.getByRole("tab", { name: "Map info" }));
   expect(getBeatmapFile).not.toHaveBeenCalled();
+});
+
+it("takes an uncatalogued chart's picker stars and preview from its own file", async () => {
+  const notes = Array.from({ length: 200 }, (_, i) => `${[64, 192, 320, 448][(i * 3) % 4]},192,${1000 + i * 90},1,0,0:0:0:0:`);
+  getBeatmapFile.mockResolvedValue({ content: ["osu file format v14", "", "[General]", "Mode: 3", "", "[Metadata]", "Title:T", "Artist:A", "Creator:C", "Version:V", "", "[Difficulty]", "CircleSize:4", "OverallDifficulty:8", "HPDrainRate:8", "", "[TimingPoints]", "0,400,4,1,0,50,1,0", "", "[HitObjects]", ...notes].join("\n") });
+  const stub = { ...entry, stars: 0, length: 0, bpm: 0, msd: undefined, dan: undefined };
+  const { rerender } = render(wrap(<MapDetailModal entry={stub} play={play} status="pending" onClose={() => {}} />));
+  fireEvent.click(screen.getByRole("tab", { name: "Map info" }));
+  expect(screen.queryByText("0.00")).toBeNull();
+  rerender(wrap(<MapDetailModal entry={stub} play={play} status="missing" onClose={() => {}} />));
+  const preview = await screen.findByTestId("preview");
+  const stars = preview.textContent!;
+  expect(Number(stars)).toBeGreaterThan(0);
+  expect(screen.queryByText("0.00")).toBeNull();
+  // The header, the picker and the preview all read the file's rating.
+  expect(screen.getAllByText(stars).length).toBeGreaterThanOrEqual(3);
+  getBeatmapFile.mockRejectedValue(new Error("offline"));
 });

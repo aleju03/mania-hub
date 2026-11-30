@@ -121,7 +121,8 @@ export function MapDetailHeader({ entry, active, cover, stars, status, tiles, ra
 /** What a diff tab needs; map search entries fit as they are. */
 export interface DiffTabItem {
   beatmapId: number;
-  stars: number;
+  /** Null where the rating is not known (yet); the tab then names the diff alone. */
+  stars: number | null;
   version: string;
   keyCount: number;
   /** Seconds; shown in the expanded list. */
@@ -156,27 +157,27 @@ export function DiffTabs({
 
   const tab = (diff: DiffTabItem) => {
     const isActive = diff.beatmapId === activeId;
-    const color = starTextColor(diff.stars);
+    const color = diff.stars == null ? undefined : starTextColor(diff.stars);
     return (
       <button
         key={diff.beatmapId}
         type="button"
         onClick={() => onSelect(diff.beatmapId)}
         aria-pressed={isActive}
-        title={`[${diff.version}] ★${diff.stars.toFixed(2)}`}
+        title={diff.stars == null ? `[${diff.version}]` : `[${diff.version}] ★${diff.stars.toFixed(2)}`}
         className={`flex min-w-0 cursor-pointer items-baseline gap-1.5 border-b-2 px-2.5 pb-1.5 pt-1 text-[12px] font-semibold transition-colors ${
           isActive ? "text-white" : "border-transparent text-osu-l2/65 hover:text-osu-l1"
         }`}
-        style={isActive ? { borderColor: color } : undefined}
+        style={isActive && color ? { borderColor: color } : undefined}
       >
-        <span className="shrink-0 font-extrabold tabular-nums" style={{ color }}>{diff.stars.toFixed(2)}</span>
+        {diff.stars == null ? null : <span className="shrink-0 font-extrabold tabular-nums" style={{ color }}>{diff.stars.toFixed(2)}</span>}
         <span className="max-w-[220px] truncate">{stripKeymodePrefix(diff.version)}</span>
       </button>
     );
   };
 
   const row = (keys: number, shown: DiffTabItem[]) => {
-    const byStars = [...shown].sort((a, b) => a.stars - b.stars || a.beatmapId - b.beatmapId);
+    const byStars = [...shown].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0) || a.beatmapId - b.beatmapId);
     if (byStars.length <= DIFF_TABS_ALL_MAX) {
       return <div className="flex min-w-0 flex-1 flex-wrap items-end gap-x-1">{byStars.map(tab)}</div>;
     }
@@ -205,7 +206,7 @@ export function DiffTabs({
                     isActive ? "bg-white/[0.08] text-white" : "text-osu-l2/75 hover:bg-white/[0.05] hover:text-osu-l1"
                   }`}
                 >
-                  <span className="w-9 shrink-0 font-extrabold tabular-nums" style={{ color: starTextColor(diff.stars) }}>{diff.stars.toFixed(2)}</span>
+                  <span className="w-9 shrink-0 font-extrabold tabular-nums" style={{ color: starTextColor(diff.stars ?? 0) }}>{diff.stars?.toFixed(2)}</span>
                   <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{stripKeymodePrefix(diff.version)}</span>
                   {diff.length ? <span className="shrink-0 tabular-nums text-osu-f1/70">{formatDuration(diff.length)}</span> : null}
                 </button>

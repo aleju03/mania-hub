@@ -575,14 +575,15 @@ interface ChartFileStats {
   length: number;
   lnCount: number;
   od: number;
+  /** At 1.0x; another rate's come from rateStars, as a catalog chart's do. */
   stars: number | null;
 }
 
 // The modal's stat row off a chart's own .osu, for a chart the catalog does
 // not have. Length is first note to last release, as osu! counts it.
-function chartFileStats(beatmap: ManiaBeatmap, rate: number): ChartFileStats {
+function chartFileStats(beatmap: ManiaBeatmap): ChartFileStats {
   const first = beatmap.notes[0]?.time ?? 0;
-  const stars = calculateManiaStarRating(beatmap.notes, beatmap.keyCount, rate);
+  const stars = calculateManiaStarRating(beatmap.notes, beatmap.keyCount, 1);
   return {
     bpm: beatmap.stableScrollBpm ?? beatmap.bpm,
     length: beatmap.totalLength > first ? Math.floor((beatmap.totalLength - first) / 1000) : 0,
@@ -934,7 +935,7 @@ export function MapDetailModal({
   // Never from a stub: its diffs carry no star rating, and the panel's own
   // footer would show the map as 0.00 stars. A local chart's notes come from
   // the Companella chart route, without audio.
-  const previewSet = useMemo(
+  const catalogPreviewSet = useMemo(
     () => (entry && (setKnown || local) && numbersKnown && diffs.length > 0 ? buildPreviewBeatmapset(entry, diffs) : null),
     [entry, setKnown, local, numbersKnown, diffs],
   );
@@ -1105,19 +1106,32 @@ export function MapDetailModal({
     getBeatmapFile({ data: { beatmapId: fileStatsId, beatmapsetId: setKnown ? entry.beatmapsetId : null } })
       .then((result) => {
         const beatmap = parseCachedManiaBeatmap(fileStatsId, result.content);
-        setFileStatsById((prev) => ({ ...prev, [fileStatsId]: chartFileStats(beatmap, playRate) }));
+        setFileStatsById((prev) => ({ ...prev, [fileStatsId]: chartFileStats(beatmap) }));
       })
       .catch(() => {
         setFileStatsById((prev) => ({ ...prev, [fileStatsId]: null }));
       });
-  }, [entry, fileStatsById, fileStatsId, playRate, setKnown]);
+  }, [entry, fileStatsById, fileStatsId, setKnown]);
   const fileStats = fileStatsId != null ? fileStatsById[fileStatsId] : undefined;
   const fileStatsPending = fileStatsId != null && fileStats === undefined;
+  // Off the catalog the file that gave the stats is also the one to preview.
+  const filePreviewSet = useMemo(
+    () => (entry && active && setKnown && fileStats
+      ? buildPreviewBeatmapset(entry, [{ ...active, stars: fileStats.stars ?? 0, length: fileStats.length }])
+      : null),
+    [active, entry, fileStats, setKnown],
+  );
+  const previewSet = catalogPreviewSet ?? filePreviewSet;
   const sunnyStars = starScale === "sunny" && active && !offCatalog && !playedInverse
     ? playRate === 1 ? active.sunnyStars : playRate === 0.75 ? active.sunnyHt : playRate === 1.5 ? active.sunnyDt : null
     : null;
   const shownStars = active ? sunnyStars ?? rateStars ?? fileStats?.stars ?? active.stars : 0;
-  const diffStars = (diff: LiveMapSearchEntry) => (starScale === "sunny" ? diff.sunnyStars ?? diff.stars : diff.stars);
+  const diffStars = (diff: LiveMapSearchEntry) => {
+    // A stub has no stars of its own; the file's are the active diff's.
+    if (offCatalog) return diff.beatmapId === fileStatsId ? fileStats?.stars ?? null : null;
+    if (!numbersKnown) return null;
+    return starScale === "sunny" ? diff.sunnyStars ?? diff.stars : diff.stars;
+  };
   const msdShown = !!(active?.msd || activeAnalysis?.msd || (offCatalog && rateMsd));
   // Both tails always show their rate, so turning one on never shifts the other.
   const speedMods = previewSet ? (
@@ -1160,7 +1174,7 @@ export function MapDetailModal({
   const headerRating = shownMsdSource && msdShown ? resolveShownMsd(shownMsdSource).overall : null;
   const headerStars: DetailStars = numbersKnown
     ? starsUnknown ? null : { value: shownStars, dim: starsPending && sunnyStars == null }
-    : fileStats?.stars ? { value: shownStars, dim: false }
+    : fileStats?.stars ? { value: shownStars, dim: starsPending }
     : pending && !starsUnknown ? "pending" : null;
   const headerStatus = active && numbersKnown && !local ? active.status : null;
   const inlineStats: InlineStat[] = !active ? [] : fileStats || fileStatsPending
@@ -1384,7 +1398,7 @@ export function MapDetailModal({
                     className="h-[300px] rounded-lg"
                     flatBackdrop
                   />
-                ) : pending && !local ? (
+                ) : (pending && !local) || (fileStatsPending && setKnown) ? (
                   <div className="h-[300px] shrink-0 rounded-lg bg-white/[0.03]" aria-hidden="true" />
                 ) : null}
                   </>

@@ -1113,6 +1113,16 @@ charts imported before. Until the analysis is stored the play is pending, not
 unsupported; a chart that cannot be read as a ratable mania file settles as
 unavailable and its plays stay unsupported.
 
+An import on a chart osu! does have queues that chart's own official analysis
+when it has none (`enqueueImportChartAnalysis`, both pipelines in `process.ts`):
+an import is often the first the site sees of a map, and a chart with no
+analysis has no pattern tags to file a play by and is not in map search. It is
+the official chart's file that is read, from `beatmap_osu_files` or osu!, never
+the uploaded one, and nothing of the play is written with it. Charts imported
+before that are queued once by the backfill's `official` phase, which merges
+their players when the analyses have landed (an analysis landing does not make
+a saved merge out of date).
+
 The chart stands on a synthetic negative beatmap id, `-(first 6 bytes of the
 sha256 + 1)` (`localChartBeatmapId`); any beatmap id below 0 means a local
 chart. The play counts at its runtime rate, with the chart's facts (pattern
