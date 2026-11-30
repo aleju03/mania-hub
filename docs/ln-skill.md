@@ -178,7 +178,19 @@ from 68.5% to 77.3%, and all pairs with the blend from 81.9/81.1% to
 hand's strain ordered the low charts as well and the charts above them worse,
 so it reaches zero at a strain of 16: ratings from about LN 9 up do not move
 through it, a chart near LN 1 gains about 2.5 and one near LN 6 about 0.5. The
-low-end dan line (`dan/ln-low-end.ts`) was refitted on it the same way.
+low-end dan line (`dan/ln-low-end.ts`) was refitted on it.
+
+A hand that lets go of one finger and presses its other finger in the same
+row pays the overlap cost twice when the other hand is inside a hold
+(2026-11-29). This one comes from replays and a dan course, not from scores.
+On 2,100 replays such a release was the least accurate kind when the hand had
+acted within 250 ms (2.55 of the player's own spread against 2.21 for a
+release alone under a hold) and no worse from 250 ms up, and one LN 3 dan song
+built on 40 such rows a minute rated 0.06 from charts of its speed with 8.
+Doubling leaves same-player pairs under 20.2 where they were (72.57% to 72.55%
+and 73.15% to 73.19%), costs a point under 14 (77.35% to 76.28%), and tripling
+starts to cost above that. Ratings rise 0.6 at the median from 14 to 17, 0.2
+from 19 to 21 and nothing from 24 up.
 
 The same version fades the edge of a held body. A move within 20 ms of a
 neighbour's head or tail used to carry no independence task and one a

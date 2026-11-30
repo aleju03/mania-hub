@@ -37,6 +37,11 @@ export interface SkillHistoryNote {
 
 export const SKILL_HISTORY_NOTES: readonly SkillHistoryNote[] = [
   {
+    date: "2026-11-30",
+    text: "4K LN maps under LN 6 now get their dan from the LN rating, which fixes many of them reading LN 1-- or LN 5 and moved some LN dans up or down.",
+    keyCounts: [4],
+  },
+  {
     date: "2026-11-13",
     text: "4K rice maps from Alpha up now also take Daniel v2's rating into account, which moved some of them up or down.",
     keyCounts: [4],
