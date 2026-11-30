@@ -63,7 +63,12 @@ function formatDaOd(od: number): string {
   return Number.isInteger(od) ? String(od) : od.toFixed(1);
 }
 
-export function PlayModBadges({ play, size = 0.8 }: { play: LivePlayerSkillPlay; size?: number }) {
+export function PlayModBadges({ play, size = 0.8, classicOnPhone = true }: {
+  play: LivePlayerSkillPlay;
+  size?: number;
+  /** Off in rows too narrow on a phone for a badge that only says the play was on stable. */
+  classicOnPhone?: boolean;
+}) {
   const acronyms = playModAcronyms(play) ?? [];
   const playedOd = typeof play.playedOd === "number" ? play.playedOd : null;
   if (acronyms.length === 0 && playedOd == null) return null;
@@ -73,13 +78,14 @@ export function PlayModBadges({ play, size = 0.8 }: { play: LivePlayerSkillPlay;
       {/* A file edited to another OD: no mod did it, so it gets a badge of its own. */}
       {playedOd != null && <ModBadge mod="OD" detail={formatDaOd(playedOd)} color={EDITED_OD_COLOR} size={size} />}
       {acronyms.map((mod) => (
-        <ModBadge
-          key={mod}
-          mod={mod}
-          rate={rateMod?.acronym === mod ? rateMod.rate : undefined}
-          detail={mod === "DA" && typeof play.daOd === "number" ? `OD ${formatDaOd(play.daOd)}` : undefined}
-          size={size}
-        />
+        <span key={mod} className={mod === "CL" && !classicOnPhone ? "contents max-sm:hidden" : "contents"}>
+          <ModBadge
+            mod={mod}
+            rate={rateMod?.acronym === mod ? rateMod.rate : undefined}
+            detail={mod === "DA" && typeof play.daOd === "number" ? `OD ${formatDaOd(play.daOd)}` : undefined}
+            size={size}
+          />
+        </span>
       ))}
     </span>
   );

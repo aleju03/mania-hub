@@ -1,5 +1,5 @@
 import { skillPlayShareLink } from "../../lib/skill-play-share";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
@@ -353,6 +353,8 @@ export function DanEvidenceModal({ userId, username, keyCount, side, onClose, on
           <CredentialRow
             credential={section.skillsetClear}
             color={section.color}
+            keyCount={keyCount}
+            side={side}
             formatDan={formatDan}
             onOpen={() => openCredential(section)}
             onPrefetch={() => prefetchLiveMapSearchEntry(section.skillsetClear!.beatmapId)}
@@ -365,6 +367,8 @@ export function DanEvidenceModal({ userId, username, keyCount, side, onClose, on
           clear={clear}
           position={index + 1}
           color={section.color}
+          keyCount={keyCount}
+          side={side}
           formatDan={formatDan}
           onOpen={() => openDetail(clear.play, clearDan(clear, side))}
           onPrefetch={() => prefetchLiveMapSearchEntry(clear.play.beatmapId)}
@@ -980,17 +984,34 @@ function PendingRow({
   );
 }
 
-// What a row was credited: the dan and its exact number, which sits under the
-// dan on a phone, where a column of its own leaves the title no room. Whole
-// dans hides the number.
-function CreditCell({ rawDan, label, color, struck = false }: { rawDan: number; label: string; color: string; struck?: boolean }) {
+// What a row was credited: the exact number and the dan. A phone draws the dan
+// as its ladder image, since the word beside the number leaves the title no
+// room. Whole dans hides the number.
+function CreditCell({ rawDan, label, color, keyCount, side, formatDan, struck = false }: {
+  rawDan: number;
+  label: string;
+  color: string;
+  keyCount: number;
+  side: "rc" | "ln";
+  formatDan: (label: string) => string;
+  struck?: boolean;
+}) {
   const wholeDans = useWholeDans();
+  const image = getDanTierImageSrc(label, side === "ln" ? "ln" : undefined, keyCount);
   return (
-    <span className={`flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-baseline sm:gap-2 ${struck ? "line-through" : ""}`}>
+    <span
+      className={`flex shrink-0 items-center gap-1.5 sm:items-baseline sm:gap-2 ${struck ? "line-through" : ""}`}
+      style={{ "--credit": color } as CSSProperties}
+    >
       {wholeDans ? null : (
-        <span className="text-right text-[11px] font-semibold tabular-nums text-osu-l1 sm:w-9 sm:text-[12px]">{formatDanValue(rawDan)}</span>
+        <span className="w-[30px] text-right text-[11px] font-bold tabular-nums text-(--credit) sm:w-9 sm:text-[12px] sm:font-semibold sm:text-osu-l1">{formatDanValue(rawDan)}</span>
       )}
-      <span className="w-16 text-right text-[11px] font-black sm:w-20" style={{ color }}>{label}</span>
+      {image ? (
+        <span className="-my-1 flex w-[34px] sm:hidden">
+          <img src={image} alt={formatDan(label)} className="h-[26px] w-auto max-w-none object-contain" />
+        </span>
+      ) : null}
+      <span className={`text-right text-[11px] font-black text-(--credit) sm:block sm:w-20 ${image ? "hidden" : "block"}`}>{formatDan(label)}</span>
     </span>
   );
 }
@@ -1002,12 +1023,16 @@ function CreditCell({ rawDan, label, color, struck = false }: { rawDan: number; 
 function CredentialRow({
   credential,
   color,
+  keyCount,
+  side,
   formatDan,
   onOpen,
   onPrefetch,
 }: {
   credential: LivePlayerDanCourseEvidence;
   color: string;
+  keyCount: number;
+  side: "rc" | "ln";
   formatDan: (label: string) => string;
   onOpen: () => void;
   onPrefetch: () => void;
@@ -1025,7 +1050,7 @@ function CredentialRow({
       onClick={onOpen}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
-      className="group flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-osu-b4"
+      className="group flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md sm:gap-2 px-2 py-1 text-left transition-colors hover:bg-osu-b4"
       title={`${credential.artist} - ${credential.title} [${credential.version}] · ${
         passed
           ? t`The ${formatDan(credential.level)} chart of this skillset ladder: clearing it sets the level outright, and a higher estimate is kept`
@@ -1038,7 +1063,7 @@ function CredentialRow({
         <span className="ml-1.5 text-[10px] font-normal text-osu-f1">[{credential.version}]</span>
       </span>
       <span
-        className={`${passed ? "w-12" : ""} shrink-0 text-right text-[11px] tabular-nums text-osu-l2`}
+        className={`${passed ? "w-[41px] sm:w-12" : ""} shrink-0 text-right text-[11px] tabular-nums text-osu-l2`}
         title={t`Accuracy this clear was judged on, against its ${formatAccuracy(credential.bar)} bar` + currency}
       >
         {formatAccuracy(credential.accuracy)}
@@ -1048,7 +1073,7 @@ function CredentialRow({
       {passed ? null : (
         <span className="shrink-0 text-right text-[10px] tabular-nums text-osu-f1">{level}</span>
       )}
-      <CreditCell rawDan={credential.rawDan} label={formatDan(credential.label)} color={color} />
+      <CreditCell rawDan={credential.rawDan} label={credential.label} color={color} keyCount={keyCount} side={side} formatDan={formatDan} />
     </button>
   );
 }
@@ -1057,6 +1082,8 @@ function ClearRow({
   clear,
   position,
   color,
+  keyCount,
+  side,
   formatDan,
   onOpen,
   onPrefetch,
@@ -1064,6 +1091,8 @@ function ClearRow({
   clear: LivePlayerDanEvidencePlay;
   position: number;
   color: string;
+  keyCount: number;
+  side: "rc" | "ln";
   formatDan: (label: string) => string;
   onOpen: () => void;
   // Warms the catalog entry ahead of the click, same as the skill plays list.
@@ -1071,6 +1100,7 @@ function ClearRow({
 }) {
   const { t } = useLingui();
   const locale = useLocale();
+  const wholeDans = useWholeDans();
   const play = clear.play;
   // One line per clear, deliberately unlike the top-plays rows this modal used
   // to borrow: a breakdown row is read as a column of dan credits, so artist,
@@ -1084,7 +1114,7 @@ function ClearRow({
       onClick={onOpen}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
-      className={`group flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-osu-b4 ${
+      className={`group flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md sm:gap-2 px-2 py-1 text-left transition-colors hover:bg-osu-b4 ${
         clear.ignoredAsStray ? "opacity-45" : clear.countsTowardDan ? "" : "opacity-60"
       }`}
       title={`${play.artist} - ${play.title} [${play.version}]${played ? ` · ${played}` : ""}${
@@ -1108,15 +1138,16 @@ function ClearRow({
         <SongTitle beatmapsetId={play.beatmapsetId} title={play.title} />
         <span className="ml-1.5 text-[10px] font-normal text-osu-f1">[{play.version}]</span>
       </span>
-      <span className="flex shrink-0 items-center"><PlayModBadges play={play} size={0.75} /></span>
+      <span className="flex shrink-0 items-center"><PlayModBadges play={play} size={0.75} classicOnPhone={false} /></span>
       <span
-        className="w-12 shrink-0 text-right text-[11px] tabular-nums text-osu-l2"
+        className="w-[41px] shrink-0 sm:w-12 text-right text-[11px] tabular-nums text-osu-l2"
         title={t`Accuracy this clear was judged on, in the ladder's own scoring`}
       >
         {formatAccuracy(clear.clearAccuracy)}
       </span>
+      {/* On a phone the exact number takes the chart dan's room. */}
       {clear.creditedDanLabel !== clear.chartDanLabel ? (
-        <span className="shrink-0 text-right text-[10px] tabular-nums text-osu-f1">
+        <span className={`shrink-0 text-right text-[10px] tabular-nums text-osu-f1 ${wholeDans ? "" : "max-sm:hidden"}`}>
           {formatDan(clear.chartDanLabel)}
         </span>
       ) : null}
@@ -1137,7 +1168,7 @@ function ClearRow({
               : t`${Math.round(clear.averagingWeight * 100)}% weight`}
         </span>
       ) : null}
-      <CreditCell rawDan={clear.creditedDan} label={formatDan(clear.creditedDanLabel)} color={color} struck={clear.ignoredAsStray} />
+      <CreditCell rawDan={clear.creditedDan} label={clear.creditedDanLabel} color={color} keyCount={keyCount} side={side} formatDan={formatDan} struck={clear.ignoredAsStray} />
     </button>
   );
 }
