@@ -298,7 +298,8 @@ function isRoxyFloorPinned(mixed: LeoBlackReworkResult): boolean {
 }
 
 const AZUSA_SUSPECT_MIN_NUMERIC = 2;
-const AZUSA_SUNNY_REFERENCE_MAX_NUMERIC = 6.84;
+const AZUSA_SUNNY_LOW_END_MAX_STAR = 1.502;
+const AZUSA_SUNNY_REFERENCE_MAX_NUMERIC = 4.85;
 
 function isAzusaLowEndSuspect(mixed: LeoBlackReworkResult): boolean {
   if (mixed.numericDifficultyHint !== "azusa-rc-v1") return false;
@@ -314,9 +315,11 @@ export function sunnyLowEndReroute(
   rate: number,
   odFlag?: ClassifyChartInput["odFlag"],
 ): Omit<LeoBlackReworkResult, "mixedCompanellaPlan"> | null {
-  if (!isRoxyFloorPinned(mixed) && !isAzusaLowEndSuspect(mixed)) return null;
+  const roxyPinned = isRoxyFloorPinned(mixed);
+  if (!roxyPinned && !isAzusaLowEndSuspect(mixed)) return null;
   const sunny = runLeoBlackSunny(osuText, { speedRate: rate, odFlag });
-  return Number(sunny.star) < SUNNY_LOW_END_MAX_STAR ? sunny : null;
+  const maxStar = roxyPinned ? SUNNY_LOW_END_MAX_STAR : AZUSA_SUNNY_LOW_END_MAX_STAR;
+  return Number(sunny.star) < maxStar ? sunny : null;
 }
 
 function analyzeChart(map: ManiaBeatmap, osuText: string, input: ClassifyChartInput = {}) {

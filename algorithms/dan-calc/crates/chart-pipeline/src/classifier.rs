@@ -324,7 +324,8 @@ fn analyze_chart_prepared(map: &ManiaBeatmap, osu_text: &str, input: &ClassifyIn
 const ROXY_RAW_FLOOR_PIN: f64 = -2.45;
 const SUNNY_LOW_END_MAX_STAR: f64 = 3.0;
 const AZUSA_SUSPECT_MIN_NUMERIC: f64 = 2.0;
-const AZUSA_SUNNY_REFERENCE_MAX_NUMERIC: f64 = 6.84;
+const AZUSA_SUNNY_LOW_END_MAX_STAR: f64 = 1.502;
+const AZUSA_SUNNY_REFERENCE_MAX_NUMERIC: f64 = 4.85;
 
 fn is_roxy_floor_pinned(mixed: &MixedResult) -> bool {
     if mixed.result.numeric_difficulty_hint.as_deref() != Some("roxy-meta-ridge-v3") {
@@ -354,11 +355,13 @@ fn sunny_low_end_reroute(
     rate: f64,
     od_flag: Option<PlayedOd>,
 ) -> Result<Option<(f64, f64, String)>, JsThrow> {
-    if !is_roxy_floor_pinned(mixed) && !is_azusa_low_end_suspect(mixed) {
+    let roxy_pinned = is_roxy_floor_pinned(mixed);
+    if !roxy_pinned && !is_azusa_low_end_suspect(mixed) {
         return Ok(None);
     }
     let sunny = run_leoblack_sunny(up, osu_text, parsed, rate, od_flag)?;
-    Ok(if sunny.star < SUNNY_LOW_END_MAX_STAR { Some((sunny.star, sunny.ln_ratio, sunny.est_diff)) } else { None })
+    let max_star = if roxy_pinned { SUNNY_LOW_END_MAX_STAR } else { AZUSA_SUNNY_LOW_END_MAX_STAR };
+    Ok(if sunny.star < max_star { Some((sunny.star, sunny.ln_ratio, sunny.est_diff)) } else { None })
 }
 
 pub fn split_verdict(verdict: &str) -> (String, Option<String>) {
