@@ -132,7 +132,9 @@ export function ScorePlayDetailModal({
     sentThrough,
     mods,
     daOd: difficultyAdjustOd(score),
-    scoreId: score.id,
+    scoreId: score.id > 0 ? score.id : score.legacy_score_id ?? score.id,
+    userId: score.user_id ?? score.user?.id,
+    importId: score.companella?.importId,
     // An import has no osu! page; its link opens this card on the Recent tab.
     sharePath: score.companella ? sharedImportPath(score.user?.username ?? username, score.companella.importId) : null,
     score: {

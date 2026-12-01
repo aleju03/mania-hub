@@ -785,6 +785,8 @@ export function DanEvidenceModal({ userId, username, keyCount, side, onClose, on
             daOd: detail.play.daOd ?? null,
             playedOd: detail.play.playedOd ?? null,
             scoreId: detail.play.scoreId,
+            userId,
+            importId: detail.play.importId,
             sharePath: skillPlayShareLink(username, detail.play, `dan:${side}`),
             score: detail.play.score,
             skillRatings: detail.play.skillRatings,

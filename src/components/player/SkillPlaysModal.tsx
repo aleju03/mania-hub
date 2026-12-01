@@ -391,6 +391,8 @@ export function SkillPlaysModal({
             daOd: detail.play.daOd ?? null,
             playedOd: detail.play.playedOd ?? null,
             scoreId: detail.play.scoreId,
+            userId,
+            importId: detail.play.importId,
             sharePath: skillPlayShareLink(username, detail.play, axis),
             score: detail.play.score,
             skillRatings: detail.play.skillRatings,

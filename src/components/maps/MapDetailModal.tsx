@@ -17,6 +17,7 @@ import { getBeatmapFile } from "../../lib/osu";
 import { parseCachedManiaBeatmap } from "../../lib/parsed-beatmap-cache";
 import type { ManiaBeatmap } from "../../lib/beatmap-parser";
 import { calculateManiaStarRating } from "../../lib/mania-star-rating";
+import { AdminRemovePlayButton } from "./AdminRemovePlayButton";
 import { PatternRadar } from "./PatternRadar";
 import { danScaleContextFor, formatDanValue, getDanTierImageSrc } from "../../lib/dan-images";
 import { DanProgressRail } from "./DanProgressRail";
@@ -164,6 +165,9 @@ export interface MapDetailPlayContext {
   // Historical identity; its namespace is ambiguous. Only score.scoreUrl
   // provides a verified external link.
   scoreId?: number | null;
+  /** Whose play it is, and its import id when an app sent it: what the admin Remove names. */
+  userId?: number;
+  importId?: string;
 }
 
 /** The DA badge's tail: "OD 9" rather than "OD 9.0" when the value is whole. */
@@ -1483,6 +1487,12 @@ export function MapDetailModal({
                     {shareCopied ? t`Link copied!` : t`Share`}
                   </button>
                   {actions}
+                  {play?.userId != null ? (
+                    <AdminRemovePlayButton
+                      play={{ userId: play.userId, username: play.username, scoreId: play.scoreId, importId: play.importId }}
+                      hidden={!shareScore}
+                    />
+                  ) : null}
                 </div>
               </div>
             </div>

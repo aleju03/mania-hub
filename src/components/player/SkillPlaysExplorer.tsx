@@ -896,6 +896,8 @@ export function SkillPlaysExplorer({ userId, username, modes, view, views, onVie
             daOd: detail.play.daOd ?? null,
             playedOd: detail.play.playedOd ?? null,
             scoreId: detail.play.scoreId,
+            userId,
+            importId: detail.play.importId,
             sharePath: skillPlayShareLink(username, detail.play, view === "unrated" ? "Overall" : detail.dan ? `dan:${detail.dan.family ?? side}` : axis),
             score: detail.play.score,
             skillRatings: detail.play.skillRatings,

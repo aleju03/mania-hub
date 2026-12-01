@@ -49,6 +49,7 @@ export function SharedSkillPlay({ userId, username }: { userId: number; username
         missingMap: entry == null,
         play: {
           ...play,
+          userId,
           username,
           score: play.score,
           sharePath: skillPlaySharePath(username, scoreId, keys, rating),
