@@ -1,17 +1,26 @@
 import JSZip from "jszip";
 
 import {
+  DEFAULT_KEY_IDLE,
+  DEFAULT_KEY_PRESSED,
+  DEFAULT_NOTE_BODY,
+  DEFAULT_NOTE_HEAD,
+  DEFAULT_NOTE_TAP,
   DEFAULT_REPLAY_SKIN_SETTINGS,
   EMPTY_REPLAY_SKIN_ASSETS,
+  OSU_MANIA_UNSET_COLUMN_WIDTH,
+  REPLAY_SKIN_DEFAULT_STAGE_PIECES,
   REPLAY_SKIN_MAX_ANIMATION_FRAMES,
   REPLAY_SKIN_MAX_COLUMNS,
   REPLAY_SKIN_NOTE_FRAME_DURATION_MS,
+  defaultManiaImageSuffix,
   getReplaySkinProfile,
   normalizeReplaySkinSettings,
   osuManiaStagePositionToReplayPosition,
 } from "./replay-skin";
 import type {
   ReplaySkinColumnAssets,
+  ReplaySkinDefaultStagePiece,
   ReplaySkinImageAsset,
   ReplaySkinKeymodeAssets,
   ReplaySkinKeymodeProfile,
@@ -92,6 +101,7 @@ export async function importReplaySkinFromOsk(
   if (!skinIni) throw new Error("No skin.ini was found in this .osk file.");
 
   const parsed = parseSkinIni(skinIni);
+  const skinVersion = readSkinIniVersion(skinIni);
   const baseSettings = normalizeReplaySkinSettings(options.baseSettings ?? DEFAULT_REPLAY_SKIN_SETTINGS);
   let nextSettings = normalizeReplaySkinSettings({
     ...baseSettings,
@@ -149,6 +159,7 @@ export async function importReplaySkinFromOsk(
       assetCache,
       block,
       fonts: parsed.fonts,
+      version: skinVersion,
       baseProfile: getReplaySkinProfile(nextSettings, keys),
       keys,
       onTick,
@@ -170,6 +181,7 @@ export async function importReplaySkinFromOsk(
       assetCache,
       block: {},
       fonts: parsed.fonts,
+      version: skinVersion,
       baseProfile: getReplaySkinProfile(nextSettings, keys),
       keys,
       onTick,
@@ -182,9 +194,17 @@ export async function importReplaySkinFromOsk(
   // lazer's HUD editor, and lazer keeps that outside skin.ini. Applied to
   // every keymode: the file has no per-keymode form.
   const hudCombo = await readLazerComboLayout(lookup);
-  if (hudCombo?.scale != null) {
+  // The scale is set either way: the base settings may still carry the one of a
+  // lazer skin imported before this one.
+  for (const [key, profile] of Object.entries(keymodeProfiles)) {
+    keymodeProfiles[key] = { ...profile, comboScale: hudCombo?.scale ?? 1 };
+  }
+
+  // Kept with the keymode too, so a counter placed in lazer's editor can be
+  // told from one the skin never placed.
+  if (hudCombo?.position != null) {
     for (const [key, profile] of Object.entries(keymodeProfiles)) {
-      keymodeProfiles[key] = { ...profile, comboScale: hudCombo.scale };
+      keymodeProfiles[key] = { ...profile, comboPosition: profile.comboPosition ?? hudCombo.position };
     }
   }
 
@@ -394,8 +414,7 @@ export async function readOskRankingArt(archive: OskArchive, modElements: string
   const resolve = (name: string) => resolveAssetReference(zip, lookup, assetCache, name);
   const ini = await readSkinIni(zip).catch(() => null);
   const parsed = ini ? parseSkinIni(ini) : null;
-  const versionText = ini ? /^\s*Version\s*:\s*([^\r\n/]+)/im.exec(ini)?.[1]?.trim() : undefined;
-  const version = versionText?.toLowerCase() === "latest" ? 2.7 : parseNumber(versionText) ?? 1;
+  const version = readSkinIniVersion(ini);
   const scorePrefix = cleanReference(parsed?.fonts.ScorePrefix) ?? "score";
   const images: Record<string, ReplaySkinImageAsset> = {};
   const put = (key: string, asset: ReplaySkinImageAsset | undefined) => {
@@ -616,6 +635,11 @@ function setManiaValue(block: Record<string, string>, key: string, value: string
   block[key] = slots.join(",");
 }
 
+function readSkinIniVersion(ini: string | null | undefined): number {
+  const text = ini ? /^\s*Version\s*:\s*([^\r\n/]+)/im.exec(ini)?.[1]?.trim() : undefined;
+  return text?.toLowerCase() === "latest" ? 2.7 : parseNumber(text) ?? 1;
+}
+
 function parseSkinIni(content: string): SkinIniData {
   const data: SkinIniData = {
     name: null,
@@ -658,12 +682,111 @@ function parseSkinIni(content: string): SkinIniData {
   return data;
 }
 
+// Stable's ColourHold when the block sets none.
+const STABLE_COMBO_HOLD_COLOR = "#ffbf33";
+
+// What a [Mania] block and its archive leave to the game, judged on names alone
+// so no image is decoded. An image is the game's default only when the block
+// does not name it and nothing ships under the default filename: a named file
+// that is missing gets none, because lazer looks for that name alone.
+export interface SkinGameDefaults {
+  defaultKeys: number[];
+  defaultStage: ReplaySkinDefaultStagePiece[];
+  defaultNotes: number[];
+  lightingScales: number[];
+  holdLightingScales: number[];
+}
+
+function readBlockGameDefaults(
+  block: Record<string, string>,
+  keys: number,
+  lookup: Map<string, JSZip.JSZipObject>,
+  version: number,
+): SkinGameDefaults {
+  const leftOut = (key: string, fallback: string) =>
+    block[key] == null && !resolveZipAsset(lookup, fallback) && !resolveZipAsset(lookup, `${fallback}-0`);
+  const perColumn = (read: (col: number, suffix: string) => number) => {
+    const list = Array.from({ length: keys }, (_, col) => read(col, defaultManiaImageSuffix(keys, col)));
+    return list.some(Boolean) ? list : [];
+  };
+  const columnWidths = parseNumberList(block.ColumnWidth);
+  const scales = (declared: string | undefined) => {
+    const widths = parseNumberList(declared);
+    return Array.from({ length: keys }, (_, col) => (
+      version < 2.5 ? 1 : (widths[col] || columnWidths[col] || OSU_MANIA_UNSET_COLUMN_WIDTH) / OSU_MANIA_UNSET_COLUMN_WIDTH
+    ));
+  };
+  const stageFiles: Record<ReplaySkinDefaultStagePiece, [key: string, fallback: string]> = {
+    left: ["StageLeft", "mania-stage-left"],
+    right: ["StageRight", "mania-stage-right"],
+    hint: ["StageHint", "mania-stage-hint"],
+    light: ["StageLight", "mania-stage-light"],
+    lighting: ["LightingN", "lightingN"],
+    lightingHold: ["LightingL", "lightingL"],
+  };
+  return {
+    defaultKeys: perColumn((col, suffix) =>
+      (leftOut(`KeyImage${col}`, `mania-key${suffix}`) ? DEFAULT_KEY_IDLE : 0)
+      | (leftOut(`KeyImage${col}D`, `mania-key${suffix}D`) ? DEFAULT_KEY_PRESSED : 0)),
+    defaultNotes: perColumn((col, suffix) =>
+      (leftOut(`NoteImage${col}`, `mania-note${suffix}`) ? DEFAULT_NOTE_TAP : 0)
+      | (leftOut(`NoteImage${col}H`, `mania-note${suffix}H`) ? DEFAULT_NOTE_HEAD : 0)
+      | (leftOut(`NoteImage${col}L`, `mania-note${suffix}L`) ? DEFAULT_NOTE_BODY : 0)),
+    defaultStage: REPLAY_SKIN_DEFAULT_STAGE_PIECES.filter((piece) => leftOut(...stageFiles[piece])),
+    lightingScales: scales(block.LightingNWidth),
+    holdLightingScales: scales(block.LightingLWidth),
+  };
+}
+
+// Hit lighting animates, and its "-N" frames outrank a static copy.
+async function resolveLightingAsset(
+  reference: string | undefined,
+  fallback: string,
+  resolve: (name: string) => Promise<ReplaySkinImageAsset | undefined>,
+): Promise<ReplaySkinImageAsset | undefined> {
+  for (const base of [reference, fallback]) {
+    if (!base) continue;
+    const first = await resolve(`${base}-0`);
+    if (first) return withAnimationFrames(first, base, resolve);
+    const single = await resolve(base);
+    if (single) return single;
+  }
+  return undefined;
+}
+
+// What a payload saved by an older import is missing, read again from the
+// complete .osk: what the skin leaves to the game, its hit lighting, and
+// whether a keymode sets its own ColumnSpacing.
+export interface OskKeymodeRefresh extends SkinGameDefaults {
+  declaresSpacing: boolean;
+  comboScale: number;
+  comboHoldColor: string;
+  lighting?: ReplaySkinImageAsset;
+  lightingHold?: ReplaySkinImageAsset;
+}
+
+export async function readOskKeymodeRefresh(archive: OskArchive, keys: number): Promise<OskKeymodeRefresh | null> {
+  const skinIni = await readSkinIni(archive.zip);
+  if (!skinIni) return null;
+  const block = parseSkinIni(skinIni).mania.find((entry) => parseInteger(entry.Keys) === keys) ?? {};
+  const resolve = (name: string) => resolveAssetReference(archive.zip, archive.lookup, archive.assetCache, name);
+  return {
+    ...readBlockGameDefaults(block, keys, archive.lookup, readSkinIniVersion(skinIni)),
+    declaresSpacing: block.ColumnSpacing != null,
+    comboScale: (await readLazerComboLayout(archive.lookup))?.scale ?? 1,
+    comboHoldColor: parseColor(block.ColourHold) ?? STABLE_COMBO_HOLD_COLOR,
+    lighting: await resolveLightingAsset(block.LightingN, "lightingN", resolve),
+    lightingHold: await resolveLightingAsset(block.LightingL, "lightingL", resolve),
+  };
+}
+
 async function buildProfileFromManiaBlock({
   zip,
   lookup,
   assetCache,
   block,
   fonts,
+  version,
   baseProfile,
   keys,
   onTick,
@@ -673,6 +796,7 @@ async function buildProfileFromManiaBlock({
   assetCache: Map<string, Promise<ReplaySkinImageAsset | undefined>>;
   block: Record<string, string>;
   fonts: Record<string, string>;
+  version: number;
   baseProfile: ReplaySkinKeymodeProfile;
   keys: number;
   onTick?: () => void;
@@ -684,7 +808,12 @@ async function buildProfileFromManiaBlock({
   comboDigits: number;
   stageAssets: number;
 }> {
-  const columnWidths = parseNumberList(block.ColumnWidth);
+  // The game's column is 30 wide wherever the list does not reach. Entries past
+  // the keymode's last column are ignored.
+  const listedWidths = parseNumberList(block.ColumnWidth);
+  const columnWidths = block.ColumnWidth != null
+    ? Array.from({ length: keys }, (_, col) => listedWidths[col] ?? OSU_MANIA_UNSET_COLUMN_WIDTH)
+    : [];
   const columnSpacings = parseNumberList(block.ColumnSpacing);
   // keys+1 boundary lines, outer stage edges included. Absent means stable's
   // default (2-unit lines everywhere); stable also keeps the 2-unit default
@@ -732,10 +861,12 @@ async function buildProfileFromManiaBlock({
         const value = perColumnNoteBodyStyle[col] ?? blockNoteBodyStyle ?? 1;
         return Math.max(0, Math.min(2, Math.round(value)));
       });
-  const columnWidth = clampInteger(columnWidths[0] ?? parseNumber(block.ColumnWidth) ?? baseProfile.columnWidth, 20, 160);
-  const columnSpacing = clampInteger(columnSpacings[0] ?? parseNumber(block.ColumnSpacing) ?? baseProfile.columnSpacing, 0, 40);
+  const columnWidth = clampInteger(columnWidths[0] ?? OSU_MANIA_UNSET_COLUMN_WIDTH, 20, 160);
+  // Unset is 0 in game. The base profile's spacing is the viewer's own look
+  // (2 units in 4K), not something this skin asked for.
+  const columnSpacing = clampInteger(columnSpacings[0] ?? parseNumber(block.ColumnSpacing) ?? 0, 0, 40);
   const noteHeightScale = clampInteger(
-    parseNumber(block.WidthForNoteHeightScale) ?? (columnWidths.length > 0 ? Math.min(...columnWidths) : columnWidth),
+    (parseNumber(block.WidthForNoteHeightScale) || null) ?? (columnWidths.length > 0 ? Math.min(...columnWidths) : columnWidth),
     10,
     200,
   );
@@ -843,16 +974,16 @@ async function buildProfileFromManiaBlock({
       ?? (reference ? await resolveTracked(`${reference}-0`) : undefined)
       ?? (await resolveTracked(fallback))
       ?? (await resolveTracked(`${fallback}-0`));
+  const resolveLighting = async (reference: string | undefined, fallback: string) =>
+    resolveLightingAsset(reference, fallback, resolveTracked);
   const stage: ReplaySkinStageAssets = {
     left: await resolveStage(block.StageLeft, "mania-stage-left"),
     right: await resolveStage(block.StageRight, "mania-stage-right"),
     bottom: await resolveStage(block.StageBottom, "mania-stage-bottom"),
     hint: await resolveStage(block.StageHint, "mania-stage-hint"),
     light: await resolveStage(block.StageLight, "mania-stage-light"),
-    // LightingN is the note glow and LightingL the hold glow; skins often ship
-    // only one, and either reads as "the hit glow" on a still preview.
-    lighting: (await resolveStage(block.LightingN, "lightingN"))
-      ?? (await resolveStage(block.LightingL, "lightingL")),
+    lighting: await resolveLighting(block.LightingN, "lightingN"),
+    lightingHold: await resolveLighting(block.LightingL, "lightingL"),
     // The HP bar art. Global filenames (no [Mania] key), animated frame 0
     // stands in for a missing static image like the rest of the furniture;
     // scorebar-ki is the classic marker name older skins ship.
@@ -905,6 +1036,12 @@ async function buildProfileFromManiaBlock({
       }
     : null;
 
+  const defaultCombo = (fonts.ComboPrefix || "score").toLowerCase() === "score"
+    && (!combo || comboPrefix.toLowerCase() === "score")
+    && comboDigits < 10
+    ? comboOverlap
+    : null;
+
   return {
     profile: {
       ...baseProfile,
@@ -927,6 +1064,9 @@ async function buildProfileFromManiaBlock({
       comboPosition,
       comboHidden,
       keysUnderNotes,
+      ...readBlockGameDefaults(block, keys, lookup, version),
+      comboHoldColor: parseColor(block.ColourHold) ?? STABLE_COMBO_HOLD_COLOR,
+      defaultCombo,
       noteBodyStyles,
       noteHeightScale,
       columnBackgrounds,
@@ -943,15 +1083,6 @@ async function buildProfileFromManiaBlock({
     comboDigits,
     stageAssets,
   };
-}
-
-// Stable's default column layout: alternating 1/2 mirrored from the outer
-// edges in, with the middle column of odd keymodes as the special "S" lane
-// (mania-noteS / mania-keyS). 4K = 1,2,2,1; 7K = 1,2,1,S,1,2,1.
-function defaultManiaImageSuffix(keys: number, column: number): "1" | "2" | "S" {
-  if (keys % 2 === 1 && column === Math.floor(keys / 2)) return "S";
-  const mirrored = column < keys / 2 ? column : keys - 1 - column;
-  return mirrored % 2 === 0 ? "1" : "2";
 }
 
 // skin.ini stage positions are measured in the 480-unit stage space, and a

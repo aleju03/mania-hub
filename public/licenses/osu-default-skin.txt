@@ -1,0 +1,7 @@
+osu!mania default skin art in public/images/default-skin/
+Source: https://github.com/ppy/osu-resources/tree/a3423ae5fa76223b648db1df31875a952b588d69/osu.Game.Resources/Skins/Legacy
+Unmodified.
+
+Copyright (c) ppy Pty Ltd <contact@ppy.sh>.
+Licensed under Creative Commons Attribution-NonCommercial 4.0 International
+(CC BY-NC 4.0): https://creativecommons.org/licenses/by-nc/4.0/

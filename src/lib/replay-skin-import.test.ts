@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_REPLAY_SKIN_PROFILE, DEFAULT_REPLAY_SKIN_SETTINGS, skinJudgementAnimation, listSkinAssetFrames, pickSkinLightingFrame, getReplaySkinComboArt, getReplaySkinJudgementArt, getReplaySkinKeyAsset, getReplaySkinNoteArt, getReplaySkinStageAsset } from "./replay-skin";
 import { applyTextureCap, decodeUncompressedTiff, importReplaySkinFromOsk, loadOskImageAssetByPath, openOskArchive, planTextureCap, readOskRankingArt } from "./replay-skin-import";
 
 // Builds a minimal little-endian uncompressed TIFF the way Photoshop lays it
@@ -264,6 +265,151 @@ describe("importReplaySkinFromOsk keymode synthesis", () => {
     expect(result.settings.keymodeProfiles["4"].assets.columns[0].tap?.name).toBe("custom1.png");
   });
 
+  it("marks the keys a skin leaves to the game's defaults, per column and state", async () => {
+    const file = await buildOsk(
+      [
+        "[General]", "Name: NotesOnly",
+        "[Mania]", "Keys: 4", "NoteImage0: note", "KeyImage1: own", "KeyImage2: gone",
+      ].join("\n"),
+      ["note.png", "own.png"],
+    );
+    const profile = (await importReplaySkinFromOsk(file, { targetKeyCount: 4 })).settings.keymodeProfiles["4"];
+
+    // Column 1 ships its idle key only; column 2 names a file that is missing,
+    // which the game does not replace with the default.
+    expect(profile.defaultKeys).toEqual([3, 2, 2, 3]);
+    // The defaults are drawn, never stored as the skin's own art.
+    expect(profile.assets.columns[0].receptor).toBeUndefined();
+    expect(getReplaySkinKeyAsset(profile, 4, 0, false)?.src).toBe("/images/default-skin/mania-key1@2x.png");
+    expect(getReplaySkinKeyAsset(profile, 4, 1, false)?.name).toBe("own.png");
+    expect(getReplaySkinKeyAsset(profile, 4, 1, true)?.src).toBe("/images/default-skin/mania-key2D@2x.png");
+    expect(getReplaySkinKeyAsset(profile, 4, 2, false)).toBeUndefined();
+  });
+
+  it("marks the stage pieces a skin leaves to the game's defaults", async () => {
+    const file = await buildOsk(
+      ["[General]", "Name: Stage", "[Mania]", "Keys: 4", "NoteImage0: note", "StageHint: gone"].join("\n"),
+      ["note.png", "mania-stage-left.png"],
+    );
+    const profile = (await importReplaySkinFromOsk(file, { targetKeyCount: 4 })).settings.keymodeProfiles["4"];
+
+    expect(profile.defaultStage).toEqual(["right", "light", "lighting", "lightingHold"]);
+    expect(profile.assets.stage.right).toBeUndefined();
+    expect(getReplaySkinStageAsset(profile, "right")?.src).toBe("/images/default-skin/mania-stage-right@2x.png");
+    expect(getReplaySkinStageAsset(profile, "left")?.name).toBe("mania-stage-left.png");
+    expect(getReplaySkinStageAsset(profile, "hint")).toBeUndefined();
+  });
+
+  it("leaves the combo to the game's digits only under the default prefix", async () => {
+    const importFonts = async (fonts: string[], files: string[]) => {
+      const file = await buildOsk(
+        ["[General]", "Name: Combo", "[Fonts]", ...fonts, "[Mania]", "Keys: 4", "NoteImage0: note"].join("\n"),
+        ["note.png", ...files],
+      );
+      return (await importReplaySkinFromOsk(file, { targetKeyCount: 4 })).settings.keymodeProfiles["4"];
+    };
+
+    const none = await importFonts(["ComboOverlap: 5"], []);
+    expect(none.assets.combo).toBeNull();
+    expect(none.defaultCombo).toBe(5);
+    expect(getReplaySkinComboArt(none)?.digits[7]?.src).toBe("/images/stable-results/score-7@2x.png");
+
+    // A missing custom font is not replaced, and a skin's own digit wins.
+    expect((await importFonts(["ComboPrefix: fancy"], [])).defaultCombo).toBeNull();
+    expect(getReplaySkinComboArt(await importFonts([], ["score-7.png"]))?.digits[7]?.name).toBe("score-7.png");
+    const digits = Array.from({ length: 10 }, (_, digit) => `score-${digit}.png`);
+    expect((await importFonts([], digits)).defaultCombo).toBeNull();
+  });
+
+  it("fills the judgements a skin does not ship with the game's, one by one", async () => {
+    const profile = (await importReplaySkinFromOsk(
+      await buildOsk(["[General]", "Name: Judge", "[Mania]", "Keys: 4", "NoteImage0: note"].join("\n"), ["note.png", "mania-hit300.png"]),
+      { targetKeyCount: 4 },
+    )).settings.keymodeProfiles["4"];
+
+    expect(profile.assets.judgements.hit300g).toBeUndefined();
+    expect(getReplaySkinJudgementArt(profile).hit300?.name).toBe("mania-hit300.png");
+    expect(getReplaySkinJudgementArt(profile).hit300g?.src).toBe("/images/stable-results/mania-hit300g-0@2x.png");
+    // Nothing was imported here, so the viewer's own look stands.
+    expect(getReplaySkinJudgementArt(DEFAULT_REPLAY_SKIN_PROFILE)).toEqual({});
+  });
+
+  it("takes neither the combo size nor its hold colour from the skin imported before", async () => {
+    const ini = ["[General]", "Name: Plain", "[Mania]", "Keys: 4", "NoteImage0: note"];
+    const before = {
+      ...DEFAULT_REPLAY_SKIN_SETTINGS,
+      keymodeProfiles: { 4: { ...DEFAULT_REPLAY_SKIN_PROFILE, comboScale: 0.74, comboHoldColor: "#123456" } },
+    };
+    const importWith = async (lines: string[]) => (await importReplaySkinFromOsk(
+      await buildOsk(lines.join("\n"), ["note.png"]), { targetKeyCount: 4, baseSettings: before },
+    )).settings.keymodeProfiles["4"];
+
+    expect(await importWith(ini)).toMatchObject({ comboScale: 1, comboHoldColor: "#ffbf33" });
+    expect((await importWith([...ini, "ColourHold: 0,255,255"])).comboHoldColor).toBe("#00ffff");
+  });
+
+  it("rests a judgement at 0.7 after its pop", () => {
+    expect(skinJudgementAnimation(40, false).scale).toBeCloseTo(0.85);
+    expect(skinJudgementAnimation(39.9, false).scale).toBeCloseTo(1, 1);
+    expect(skinJudgementAnimation(120, false)).toEqual({ scale: 0.7, alpha: 1 });
+    expect(skinJudgementAnimation(220, false).alpha).toBe(0);
+    expect(skinJudgementAnimation(120, true).scale).toBe(1);
+  });
+
+  it("imports no column gaps when the skin sets no ColumnSpacing", async () => {
+    const file = await buildOsk(
+      ["[General]", "Name: Tight", "[Mania]", "Keys: 4", "NoteImage0: note"].join("\n"),
+      ["note.png"],
+    );
+    const result = await importReplaySkinFromOsk(file, { targetKeyCount: 4 });
+
+    expect(result.settings.keymodeProfiles["4"].columnSpacing).toBe(0);
+  });
+
+  it("sizes hit lighting from LightingNWidth and keeps its frames", async () => {
+    const frames = Array.from({ length: 9 }, (_, frame) => `lightingN-${frame}.png`);
+    const ini = (version: string) => ["[General]", "Name: Glow", `Version: ${version}`, "[Mania]", "Keys: 4", "ColumnWidth: 60", "LightingNWidth: 45"].join("\n");
+    const modern = (await importReplaySkinFromOsk(await buildOsk(ini("2.5"), ["mania-note1.png", ...frames]), { targetKeyCount: 4 })).settings.keymodeProfiles["4"];
+
+    const lighting = modern.assets.stage.lighting!;
+    expect(listSkinAssetFrames(lighting)).toHaveLength(9);
+    // 80ms into nine frames over 170ms; a hit stays on its last frame, a hold loops.
+    expect(pickSkinLightingFrame(lighting, 80, false).name).toBe("lightingN-4.png");
+    expect(pickSkinLightingFrame(lighting, 500, false).name).toBe("lightingN-8.png");
+    expect(pickSkinLightingFrame(lighting, 180, true).name).toBe("lightingN-0.png");
+    // Columns the list does not reach are 30 wide, and light at their own width.
+    expect(modern.columnWidths).toEqual([60, 30, 30, 30]);
+    expect(modern.lightingScales).toEqual([1.5, 1, 1, 1]);
+    expect(modern.holdLightingScales).toEqual([2, 1, 1, 1]);
+
+    const old = (await importReplaySkinFromOsk(await buildOsk(ini("2.4"), ["mania-note1.png"]), { targetKeyCount: 4 })).settings.keymodeProfiles["4"];
+    expect(old.lightingScales).toEqual([1, 1, 1, 1]);
+  });
+
+  it("marks the note art a skin leaves to the game, and keeps it off the skin", async () => {
+    const profile = (await importReplaySkinFromOsk(
+      await buildOsk(["[General]", "Name: Taps", "[Mania]", "Keys: 4", "NoteImage0: own", "NoteImage1H: gone"].join("\n"), ["own.png", "mania-note2L.png"]),
+      { targetKeyCount: 4 },
+    )).settings.keymodeProfiles["4"];
+
+    expect(profile.defaultNotes).toEqual([6, 1, 3, 7]);
+    expect(profile.assets.columns[3].tap).toBeUndefined();
+    expect(getReplaySkinNoteArt(profile, 4, 0).tap?.name).toBe("own.png");
+    expect(getReplaySkinNoteArt(profile, 4, 0).lnHead?.src).toBe("/images/default-skin/mania-note1H@2x.png");
+    expect(getReplaySkinNoteArt(profile, 4, 1).lnHead).toBeUndefined();
+    expect(getReplaySkinNoteArt(profile, 4, 2).lnBody?.name).toBe("mania-note2L.png");
+  });
+
+  it("leaves no default keys where the skin ships the default filenames", async () => {
+    const file = await buildOsk(
+      ["[General]", "Name: Named", "[Mania]", "Keys: 4"].join("\n"),
+      ["mania-note1.png", "mania-key1.png", "mania-key1D.png", "mania-key2.png", "mania-key2D.png"],
+    );
+    const result = await importReplaySkinFromOsk(file, { targetKeyCount: 4 });
+
+    expect(result.settings.keymodeProfiles["4"].defaultKeys).toEqual([]);
+  });
+
   it("plays the first [Mania] block when a keymode is declared twice, like stable", async () => {
     const file = await buildOsk(
       [
@@ -494,6 +640,14 @@ describe("importReplaySkinFromOsk stage flags and lazer HUD layout", () => {
     expect(result.settings.keymodeProfiles["4"].comboScale).toBeCloseTo(0.74, 5);
     // Anchored to the top of lazer's 768-tall HUD, kept from the bottom here.
     expect(result.settings.comboPosition).toBe(Math.round(768 - 258.42));
+
+    // A keymode whose block places no counter carries the editor's spot itself.
+    const unplaced = await importReplaySkinFromOsk(await buildOsk(
+      iniLines.filter((line) => !line.startsWith("ComboPosition")).join("\n"),
+      ["mania-note1.png", "mania-key1.png"],
+      { "MainHUDComponents.json": hudComponentsJson({ scale: 0.74, y: 258.42 }) },
+    ), { targetKeyCount: 4 });
+    expect(unplaced.settings.keymodeProfiles["4"].comboPosition).toBe(Math.round(768 - 258.42));
   });
 
   it("ignores a layout file with no mania combo counter", async () => {

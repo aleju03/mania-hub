@@ -59,6 +59,33 @@ function stageArtRenderer(overrides: Partial<ReplayOverlaySettings> = {}): Stage
   });
 }
 
+describe("hit lighting", () => {
+  it("glows for every hit and while a hold is held, and not for misses", () => {
+    const renderer = Object.assign(Object.create(ManiaReplayRenderer.prototype), {
+      keyCount: 2,
+      notes: [
+        { column: 0, time: 100, endTime: 100, isHold: false },
+        { column: 0, time: 200, endTime: 200, isHold: false },
+        { column: 1, time: 100, endTime: 500, isHold: true },
+      ],
+      noteStates: [
+        { headJudgment: 1, headTime: 104, tailTime: null, tailJudgment: null },
+        { headJudgment: 6, headTime: 350, tailTime: null, tailJudgment: null },
+        { headJudgment: 2, headTime: 98, tailTime: 503, tailJudgment: 3 },
+      ],
+      // The hold is let go of and taken again halfway.
+      segments: [[{ start: 104, end: 150 }], [{ start: 98, end: 250 }, { start: 300, end: 503 }]],
+      hitLightingTimes: null,
+    }) as { getHitLightingTimes(): { hits: number[][]; holds: Array<Array<{ start: number; end: number }>>; holdStarts: number[][] } };
+
+    const times = renderer.getHitLightingTimes();
+    expect(times.hits).toEqual([[104], [98, 503]]);
+    expect(times.holds[1].map(({ start, end }) => [start, end])).toEqual([[98, 250], [300, 503]]);
+    expect(times.holdStarts).toEqual([[], [98, 300]]);
+    expect(renderer.getHitLightingTimes()).toBe(times);
+  });
+});
+
 describe("skin stage art placement", () => {
   it("draws where the skin put it until it is moved", () => {
     const renderer = stageArtRenderer();

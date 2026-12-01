@@ -1,12 +1,28 @@
 import type { SkinPreviewChartNote, SkinPreviewChartSnippet } from "./skin-preview-patterns";
-import { listSkinAssetFrames, pickSkinAnimationFrame } from "./replay-skin";
+import { SKIN_LIGHTING_FADE_IN_MS, listSkinAssetFrames, pickSkinAnimationFrame, pickSkinLightingFrame } from "./replay-skin";
 import type { ReplaySkinImageAsset, ReplaySkinKeymodeProfile, ReplaySkinSettings } from "./replay-skin";
 import {
+  DEFAULT_SCOREBAR,
+  OSU_MANIA_UNSET_HIT_POSITION,
+  OSU_MANIA_UNSET_COMBO_POSITION,
+  OSU_MANIA_UNSET_SCORE_POSITION,
+  getReplaySkinComboArt,
+  getReplaySkinJudgementArt,
+  getReplaySkinKeyAsset,
+  getReplaySkinNoteArt,
   getReplaySkinProfile,
+  getReplaySkinStageAsset,
   getReplaySkinStagePosition,
   OSU_MANIA_DEFAULT_COLUMN_LINE_WIDTH,
   OSU_MANIA_DEFAULT_COLUMN_START,
   OSU_MANIA_DEFAULT_LIGHT_POSITION,
+  osuManiaStagePositionToReplayPosition,
+  REPLAY_SKIN_DEFAULT_STAGE_PIECES,
+  SKIN_HEALTH_BAR_GAP,
+  SKIN_HEALTH_BAR_SCALE,
+  SKIN_HINT_HEIGHT_SCALE,
+  SKIN_JUDGEMENT_REST_SCALE,
+  skinHealthBarFill,
   resolveColumnSpacings,
   skinColumnLineRects,
 } from "./replay-skin";
@@ -366,7 +382,8 @@ export async function renderSkinPreview(
   keyCount: number,
   options: SkinPreviewRenderOptions = {},
 ): Promise<SkinPreviewRenderResult> {
-  const profile = getReplaySkinProfile(settings, keyCount);
+  const ownProfile = getReplaySkinProfile(settings, keyCount);
+  const profile = withGameDefaults(ownProfile, keyCount);
   const layout = computeSkinPreviewLayout(profile, keyCount);
   const images = await decodeProfileImages(profile);
   const canvas = document.createElement("canvas");
@@ -379,7 +396,7 @@ export async function renderSkinPreview(
   const mapY = (y: number) => (upscroll ? SKIN_PREVIEW_HEIGHT - y : y);
   // Accent from the note art itself: skin.ini colours are unreliable (many
   // skins leave them black while the actual sprites carry the identity).
-  const accent = sampleAccentColor(profile, images)
+  const accent = sampleAccentColor(ownProfile, images)
     ?? cleanAccentCandidate(firstTruthy(profile.tapColors) ?? profile.tapColor)
     ?? "#ff66ab";
   const keys = Math.max(1, Math.floor(keyCount));
@@ -486,6 +503,31 @@ export async function renderSkinPreview(
   const isPressed = (column: number) => pressedColumns.includes(column);
   const judgmentLineY = mapY(judgmentY);
 
+  // Under the lights, as in game: lazer puts the hint between the column
+  // backgrounds and the column lights.
+  const hintAsset = stage.hint;
+  const hintImage = hintAsset ? images.get(hintAsset.src) : undefined;
+  if (hintImage) {
+    // The hint marks the hit position across the whole stage, centred on it in
+    // both scroll directions.
+    const height = stageScale(hintAsset, hintImage) * SKIN_HINT_HEIGHT_SCALE;
+    if (upscroll) drawImageFlippedY(ctx, hintImage, layout.stageX, judgmentLineY - height / 2, layout.stageWidth, height);
+    else ctx.drawImage(hintImage, layout.stageX, judgmentLineY - height / 2, layout.stageWidth, height);
+  }
+
+  // The judgement line is part of the hit target: over the hint, under the
+  // lights and the notes, one 768-space unit tall at 90%. A fully transparent
+  // colour counts as opaque (lazer's DisallowZeroAlpha).
+  if (profile.judgementLine) {
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    const color = profile.judgementLineColor || "#ffffff";
+    ctx.fillStyle = /^#[0-9a-f]{6}00$/i.test(color) ? color.slice(0, 7) : color;
+    const height = (480 / 768) * layout.scale;
+    ctx.fillRect(layout.stageX, upscroll ? judgmentLineY - height : judgmentLineY, layout.stageWidth, height);
+    ctx.restore();
+  }
+
   const lightAsset = stage.light;
   const lightImage = lightAsset ? images.get(lightAsset.src) : undefined;
   if (lightImage) {
@@ -509,15 +551,6 @@ export async function renderSkinPreview(
     }
   }
 
-  const hintAsset = stage.hint;
-  const hintImage = hintAsset ? images.get(hintAsset.src) : undefined;
-  if (hintImage) {
-    // The hint marks the hit position across the whole stage.
-    const height = stageScale(hintAsset, hintImage);
-    if (upscroll) drawImageFlippedY(ctx, hintImage, layout.stageX, judgmentLineY, layout.stageWidth, height);
-    else ctx.drawImage(hintImage, layout.stageX, judgmentLineY - height / 2, layout.stageWidth, height);
-  }
-
   // Imported key-area art is authored against the stage edge below the hit
   // line, not against this preview canvas's edge. The preview may clamp the
   // hit line upward for readability, so anchoring to the canvas separated the
@@ -526,8 +559,8 @@ export async function renderSkinPreview(
   const drawReceptors = () => {
     const stageEdge = hitGap;
     for (let col = 0; col < keys; col += 1) {
-      const assets = profile.assets.columns[col] ?? {};
-      const asset = isPressed(col) ? assets.receptorPressed ?? assets.receptor : assets.receptor;
+      const column = profile.assets.columns[col];
+      const asset = isPressed(col) ? column?.receptorPressed ?? column?.receptor : column?.receptor;
       const image = asset ? images.get(asset.src) : undefined;
       const laneX = layout.laneXs[col];
       const laneWidth = layout.laneWidths[col];
@@ -560,13 +593,6 @@ export async function renderSkinPreview(
     drawTapNote(ctx, profile, images, layout, tap, upscroll, noteAssetHeight, mapY);
   }
 
-  // The line at HitPosition uses the skin's declared colour. Black-on-black
-  // is intentionally invisible; inventing a translucent white line made this
-  // skin look unlike both stable and lazer.
-  if (profile.judgementLine) {
-    ctx.fillStyle = profile.judgementLineColor || "rgba(255, 255, 255, 0.25)";
-    ctx.fillRect(layout.stageX, judgmentLineY - 1, layout.stageWidth, 2);
-  }
   if (!profile.keysUnderNotes) drawReceptors();
 
   // Deck, frame and hit glow sit over the columns, as they do in game: the
@@ -592,7 +618,8 @@ export async function renderSkinPreview(
     else ctx.drawImage(bottomImage, x, SKIN_PREVIEW_HEIGHT - height, width, height);
   }
 
-  for (const [asset, side] of [[stage.left, "left"], [stage.right, "right"]] as const) {
+  for (const side of ["left", "right"] as const) {
+    const asset = stage[side];
     const image = asset ? images.get(asset.src) : undefined;
     if (!image) continue;
     // The frame hangs outside the columns at its own width, stretched down the
@@ -604,26 +631,38 @@ export async function renderSkinPreview(
     ctx.drawImage(image, x, 0, width, SKIN_PREVIEW_HEIGHT);
   }
 
-  const lightingAsset = stage.lighting;
-  const lightingImage = lightingAsset ? images.get(lightingAsset.src) : undefined;
-  if (lightingImage) {
-    // Hit lighting is additive in game, and LightingNWidth overrides the art's
-    // own width per column.
-    const assetScale = lightingAsset?.scale && lightingAsset.scale > 0 ? lightingAsset.scale : 1;
-    const nativeWidth = (lightingAsset?.width && lightingAsset.width > 0 ? lightingAsset.width : lightingImage.naturalWidth || 1) / assetScale;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (const column of pressedColumns) {
-      const declaredWidth = stage.lightingWidths[column];
-      const width = Math.max(1, (declaredWidth && declaredWidth > 0 ? declaredWidth : nativeWidth * (480 / 768)) * layout.scale);
-      const height = Math.max(1, width * ((lightingImage.naturalHeight || 1) / (lightingImage.naturalWidth || 1)));
-      const centerX = layout.laneXs[column] + layout.laneWidths[column] / 2;
-      ctx.drawImage(lightingImage, centerX - width / 2, judgmentLineY - height / 2, width, height);
-    }
-    ctx.restore();
-  }
+  drawHealthBar(ctx, profile, images, layout);
+  // Stable draws the judgement over the hit lighting, lazer under it.
+  if (profile.lazerBodies) drawJudgement(ctx, profile, images, layout, settings);
 
-  drawJudgementAndCombo(ctx, profile, images, layout, settings);
+  // Hit lighting, additive. A note landing on the line
+  // glows with LightingN, a hold running through it with LightingL.
+  // Each at the frame it is brightest on.
+  const drawLighting = (art: ReplaySkinImageAsset | undefined, scales: number[], column: number) => {
+    const asset = art && pickSkinLightingFrame(art, SKIN_LIGHTING_FADE_IN_MS, false);
+    const image = asset ? images.get(asset.src) : undefined;
+    if (!image) return;
+    const assetScale = asset?.scale && asset.scale > 0 ? asset.scale : 1;
+    const unit = (480 / 768) * layout.scale * (scales[column] ?? 1) / assetScale;
+    const width = (image.naturalWidth || 1) * unit;
+    const height = (image.naturalHeight || 1) * unit;
+    const centerX = layout.laneXs[column] + layout.laneWidths[column] / 2;
+    ctx.drawImage(image, centerX - width / 2, judgmentLineY - height / 2, width, height);
+  };
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const column of pressedColumns) {
+    const hold = pattern.longNotes.find((note) => note.column === column && (note.timeMs ?? 1) <= 0);
+    const landed = hold?.timeMs === 0 || pattern.taps.some((note) => note.column === column && note.timeMs === 0);
+    if (hold) drawLighting(stage.lightingHold, profile.holdLightingScales, column);
+    if (landed) drawLighting(stage.lighting, profile.lightingScales, column);
+  }
+  ctx.restore();
+
+  if (!profile.lazerBodies) drawJudgement(ctx, profile, images, layout, settings);
+  // Stable tints the counter while a hold is held.
+  const holding = pressedColumns.some((column) => pattern.longNotes.some((note) => note.column === column && (note.timeMs ?? 1) <= 0));
+  drawCombo(ctx, profile, images, layout, settings, holding && !profile.lazerBodies ? profile.comboHoldColor : "");
 
   const blob = await canvasToBlob(canvas);
   return { blob, width: SKIN_PREVIEW_WIDTH, height: SKIN_PREVIEW_HEIGHT, mime: blob.type || "image/png", accent };
@@ -1165,7 +1204,83 @@ function drawLongNote(
   }
 }
 
-function drawJudgementAndCombo(
+// Canvas y of a stage position the profile holds (768-space, from the bottom).
+function stagePositionY(position: number | null, layout: SkinPreviewLayout, upscroll: boolean): number {
+  const fromBottom = (position ?? 0) * (480 / 768) * layout.scale;
+  return upscroll ? fromBottom : SKIN_PREVIEW_HEIGHT - fromBottom;
+}
+
+// The profile as the game would show it: everything the skin leaves out takes
+// the game's default, art and stage positions alike. Draw-time only, so nothing
+// that reads the imported profile mistakes the defaults for the skin's own.
+function withGameDefaults(profile: ReplaySkinKeymodeProfile, keyCount: number): ReplaySkinKeymodeProfile {
+  const { assets } = profile;
+  const stage = { ...assets.stage };
+  for (const piece of REPLAY_SKIN_DEFAULT_STAGE_PIECES) stage[piece] = getReplaySkinStageAsset(profile, piece);
+  if (!stage.scorebarBg) {
+    stage.scorebarBg = DEFAULT_SCOREBAR.bg;
+    stage.scorebarColour = DEFAULT_SCOREBAR.colour;
+    stage.scorebarMarker = DEFAULT_SCOREBAR.marker;
+  }
+  const combo = getReplaySkinComboArt(profile);
+  return {
+    ...profile,
+    hitPosition: profile.hitPosition ?? osuManiaStagePositionToReplayPosition(OSU_MANIA_UNSET_HIT_POSITION),
+    scorePosition: profile.scorePosition ?? osuManiaStagePositionToReplayPosition(OSU_MANIA_UNSET_SCORE_POSITION),
+    comboPosition: profile.comboPosition ?? osuManiaStagePositionToReplayPosition(OSU_MANIA_UNSET_COMBO_POSITION),
+    assets: {
+      ...assets,
+      columns: Array.from({ length: keyCount }, (_, col) => ({
+        ...getReplaySkinNoteArt(profile, keyCount, col),
+        receptor: getReplaySkinKeyAsset(profile, keyCount, col, false),
+        receptorPressed: getReplaySkinKeyAsset(profile, keyCount, col, true),
+      })),
+      judgements: getReplaySkinJudgementArt(profile),
+      combo: combo && { prefix: assets.combo?.prefix ?? "score", ...combo },
+      stage,
+    },
+  };
+}
+
+// The HP bar where stable mounts it in mania: turned a quarter anti-clockwise at
+// 0.7 of its size, standing on the bottom of the screen at the stage's right.
+// Full health. Lazer keeps it in the HUD layout, which the importer does not
+// read past the combo, so lazer skins draw none.
+function drawHealthBar(
+  ctx: CanvasRenderingContext2D,
+  profile: ReplaySkinKeymodeProfile,
+  images: Map<string, HTMLImageElement>,
+  layout: SkinPreviewLayout,
+): void {
+  if (profile.lazerBodies) return;
+  const { scorebarBg, scorebarColour, scorebarMarker } = profile.assets.stage;
+  const part = (asset: ReplaySkinImageAsset | undefined) => {
+    const image = asset ? images.get(asset.src) : undefined;
+    if (!asset || !image) return null;
+    const scale = asset.scale && asset.scale > 0 ? asset.scale : 1;
+    return { image, width: (image.naturalWidth || 1) / scale, height: (image.naturalHeight || 1) / scale };
+  };
+  const bg = part(scorebarBg);
+  const colour = part(scorebarColour);
+  const marker = part(scorebarMarker);
+  const { newStyle, fillX, fillY } = skinHealthBarFill(scorebarMarker);
+  ctx.save();
+  ctx.translate(layout.stageX + layout.stageWidth + SKIN_HEALTH_BAR_GAP * layout.scale, SKIN_PREVIEW_HEIGHT);
+  ctx.rotate(-Math.PI / 2);
+  ctx.scale(SKIN_HEALTH_BAR_SCALE * (480 / 768) * layout.scale, SKIN_HEALTH_BAR_SCALE * (480 / 768) * layout.scale);
+  if (bg) ctx.drawImage(bg.image, 0, 0, bg.width, bg.height);
+  if (colour) {
+    ctx.drawImage(colour.image, fillX, fillY, colour.width, colour.height);
+    if (marker) {
+      if (newStyle) ctx.globalCompositeOperation = "lighter";
+      const y = fillY + (newStyle ? colour.height / 2 : 0);
+      ctx.drawImage(marker.image, fillX + colour.width - marker.width / 2, y - marker.height / 2, marker.width, marker.height);
+    }
+  }
+  ctx.restore();
+}
+
+function drawJudgement(
   ctx: CanvasRenderingContext2D,
   profile: ReplaySkinKeymodeProfile,
   images: Map<string, HTMLImageElement>,
@@ -1173,15 +1288,10 @@ function drawJudgementAndCombo(
   settings: ReplaySkinSettings,
 ): void {
   const centerX = layout.stageX + layout.stageWidth / 2;
-  const stagePositionY = (key: "scorePosition" | "comboPosition") => {
-    const fromBottom = Math.max(0, Math.min(768, getReplaySkinStagePosition(profile, settings, key)))
-      * (480 / 768) * layout.scale;
-    return settings.upscroll ? fromBottom : SKIN_PREVIEW_HEIGHT - fromBottom;
-  };
   // The MAX judgement, exactly as the skin defines it: a skin that ships a
   // transparent 300g hides perfect hits in game, so the preview stays empty
-  // there too. hit300 only stands in when the skin has no 300g asset at all.
-  const judgementAsset = profile.assets.judgements.hit300g ?? profile.assets.judgements.hit300;
+  // there too, and one that ships no 300g gets the game's default.
+  const judgementAsset = profile.assets.judgements.hit300g;
   const judgementImage = judgementAsset ? images.get(judgementAsset.src) : undefined;
   const judgementScale = judgementAsset?.scale && judgementAsset.scale > 0 ? judgementAsset.scale : 1;
   if (judgementImage) {
@@ -1190,15 +1300,26 @@ function drawJudgementAndCombo(
     // like they do in game. Capped for absurdly wide art.
     const nativeWidth = (judgementImage.naturalWidth || 1) / judgementScale;
     const nativeHeight = (judgementImage.naturalHeight || 1) / judgementScale;
-    const width = Math.min(layout.stageWidth * 0.9, nativeWidth * (480 / 768) * layout.scale);
+    const width = Math.min(layout.stageWidth * 0.9, nativeWidth * (480 / 768) * layout.scale * SKIN_JUDGEMENT_REST_SCALE);
     const height = nativeHeight * (width / nativeWidth);
     const centerY = Math.max(
       SKIN_PREVIEW_HEIGHT * 0.05,
-      Math.min(SKIN_PREVIEW_HEIGHT * 0.8, stagePositionY("scorePosition")),
+      Math.min(SKIN_PREVIEW_HEIGHT * 0.8, stagePositionY(profile.scorePosition, layout, settings.upscroll)),
     );
     ctx.drawImage(judgementImage, centerX - width / 2, centerY - height / 2, width, height);
   }
 
+}
+
+function drawCombo(
+  ctx: CanvasRenderingContext2D,
+  profile: ReplaySkinKeymodeProfile,
+  images: Map<string, HTMLImageElement>,
+  layout: SkinPreviewLayout,
+  settings: ReplaySkinSettings,
+  tint = "",
+): void {
+  const centerX = layout.stageX + layout.stageWidth / 2;
   const combo = profile.assets.combo;
   // ComboPosition pushed off the stage means the skin wants no counter.
   if (!combo || profile.comboHidden) return;
@@ -1238,7 +1359,7 @@ function drawJudgementAndCombo(
   // around the declared spot - tekkito2 paints a mania-stage-bottom bar
   // there as the counter's backdrop. Clamped to the card for degenerate
   // values.
-  const comboCenter = stagePositionY("comboPosition");
+  const comboCenter = stagePositionY(profile.comboPosition, layout, settings.upscroll);
   const centerY = Math.max(
     SKIN_PREVIEW_HEIGHT * 0.05 + maxHeight / 2,
     Math.min(SKIN_PREVIEW_HEIGHT * 0.8 + maxHeight / 2, comboCenter),
@@ -1246,7 +1367,7 @@ function drawJudgementAndCombo(
   let x = centerX - totalWidth / 2;
   glyphs.forEach(({ image }, index) => {
     const size = sizes[index];
-    ctx.drawImage(image, x + (cellWidth - size.width) / 2, centerY - size.height / 2, size.width, size.height);
+    ctx.drawImage(tint ? tintedImage(image, tint) : image, x + (cellWidth - size.width) / 2, centerY - size.height / 2, size.width, size.height);
     x += cellWidth - overlap;
   });
 }
@@ -1262,20 +1383,18 @@ async function decodeProfileImages(profile: ReplaySkinKeymodeProfile): Promise<M
   for (const asset of Object.values(profile.assets.judgements)) {
     if (asset?.src) sources.add(asset.src);
   }
-  if (profile.assets.combo) {
-    for (const asset of profile.assets.combo.digits) {
-      if (asset?.src) sources.add(asset.src);
-    }
+  for (const asset of profile.assets.combo?.digits ?? []) {
+    if (asset?.src) sources.add(asset.src);
   }
+  const { stage } = profile.assets;
   for (const asset of [
-    profile.assets.stage.left,
-    profile.assets.stage.right,
-    profile.assets.stage.bottom,
-    profile.assets.stage.hint,
-    profile.assets.stage.light,
-    profile.assets.stage.lighting,
+    stage.left, stage.right, stage.bottom, stage.hint, stage.light,
+    stage.scorebarBg, stage.scorebarColour, stage.scorebarMarker,
   ]) {
     if (asset?.src) sources.add(asset.src);
+  }
+  for (const asset of [stage.lighting, stage.lightingHold]) {
+    if (asset) sources.add(pickSkinLightingFrame(asset, SKIN_LIGHTING_FADE_IN_MS, false).src);
   }
   const entries = await Promise.all(
     [...sources].map(async (src): Promise<[string, HTMLImageElement] | null> => {

@@ -729,8 +729,8 @@ describe("ManiaReplayRenderer skin customization", () => {
     expect(source).toContain("return getReplaySkinStagePosition(this.skinProfile, this.skinSettings, key);");
     // Catalog HUD art uses the same per-keymode ScorePosition/ComboPosition;
     // a fixed percentage reverses their order on Everything Circles.
-    expect(cardSource).toContain('stagePositionY("scorePosition")');
-    expect(cardSource).toContain('stagePositionY("comboPosition")');
+    expect(cardSource).toContain("stagePositionY(profile.scorePosition, layout, settings.upscroll)");
+    expect(cardSource).toContain("stagePositionY(profile.comboPosition, layout, settings.upscroll)");
     expect(cardSource).not.toContain("SKIN_PREVIEW_HEIGHT * 0.52 - height / 2");
   });
 
@@ -792,7 +792,7 @@ describe("ManiaReplayRenderer skin customization", () => {
 
     // A 4K-only skin on a 7K chart selects judgementSet "skin" with an empty
     // per-keymode asset map; judgements must not vanish.
-    expect(source).toContain("&& Object.values(this.skinProfile.assets.judgements).some(Boolean);");
+    expect(source).toContain("&& Object.values(this.skinJudgements).some(Boolean);");
     expect(source).toContain("this.usingSkinJudgements() ? skinAssets : getReplayJudgementSetAssets(DEFAULT_REPLAY_JUDGEMENT_SET)");
   });
 

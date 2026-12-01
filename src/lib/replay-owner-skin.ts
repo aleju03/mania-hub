@@ -47,6 +47,7 @@ const STAGE_ASSET_KEYS = [
   "hint",
   "light",
   "lighting",
+  "lightingHold",
   "scorebarBg",
   "scorebarColour",
   "scorebarMarker",
@@ -141,6 +142,9 @@ export async function rehydrateOwnerReplaySkinSettings(
   payload: unknown,
   archive: OskArchive,
   targetKeyCount?: number,
+  // A private skin's bundle ships only what the payload draws, so nothing can
+  // be read from what it lacks.
+  partialArchive = false,
 ): Promise<ReplaySkinSettings | null> {
   if (!isRecord(payload) || payload.v !== 1 || !isRecord(payload.settings)) return null;
   const { hasAnyImportedAssets, isLazerSkinArchive, loadOskImageAssetByPath } = await import("./replay-skin-import");
@@ -219,6 +223,7 @@ export async function rehydrateOwnerReplaySkinSettings(
   }
   await fillGlobalStageAssets(settings, archive);
   await fillKeymodeStagePositions(settings, archive);
+  await refreshOldKeymodes(settings, archive, partialArchive);
   const rehydrated = normalizeReplaySkinSettings(settings);
   // The renderer only draws imported art under the "bars" style, so a payload
   // saved while the note shape said circles or arrows would rebuild every
@@ -248,6 +253,8 @@ const GLOBAL_STAGE_ASSET_FILES: ReadonlyArray<readonly [Extract<keyof ReplaySkin
   ["pauseBack", "pause-back"],
 ];
 
+const LEAKED_COLUMN_SPACING = 2;
+
 const STAGE_POSITION_KEYS = ["hitPosition", "scorePosition", "comboPosition"] as const;
 
 // Stage positions were settings-wide before they were kept per keymode, so a
@@ -272,6 +279,39 @@ async function fillKeymodeStagePositions(settings: Record<string, unknown>, arch
       if (profile[positionKey] == null && positions[positionKey] != null) profile[positionKey] = positions[positionKey];
     }
     if (profile.comboHidden !== true && positions.comboHidden) profile.comboHidden = true;
+  }
+}
+
+// Keymodes saved before the importer recorded what a skin leaves to the game,
+// which lightingScales (set by every import since) tells apart. Those imports
+// also took the viewer's own column spacing of 2 for skins that set none, so a
+// 2 the skin.ini does not back reads as the game's 0. A save after this load
+// carries lightingScales, and its spacing is then the player's.
+async function refreshOldKeymodes(settings: Record<string, unknown>, archive: OskArchive, partial: boolean): Promise<void> {
+  const profiles = isRecord(settings.keymodeProfiles) ? settings.keymodeProfiles : {};
+  const { hasAnyImportedAssets, readOskKeymodeRefresh } = await import("./replay-skin-import");
+  for (const [key, profile] of Object.entries(profiles)) {
+    if (!isRecord(profile) || (Array.isArray(profile.lightingScales) && profile.lightingScales.length > 0)) continue;
+    // A keymode the skin never dressed keeps the viewer's own look.
+    if (!isRecord(profile.assets) || !hasAnyImportedAssets(normalizeReplaySkinSettings({ keymodeProfiles: { [key]: profile } }).keymodeProfiles[key].assets)) continue;
+    const refresh = await readOskKeymodeRefresh(archive, Number(key)).catch(() => null);
+    if (!refresh) continue;
+    const listed = Array.isArray(profile.columnSpacings) && profile.columnSpacings.length > 0;
+    if (!refresh.declaresSpacing && !listed && profile.columnSpacing === LEAKED_COLUMN_SPACING) profile.columnSpacing = 0;
+    profile.comboHoldColor = refresh.comboHoldColor;
+    if (partial) continue;
+    // The one other value those imports carried over from the skin before: a
+    // lazer skin's counter size, which nothing in the settings edits.
+    profile.comboScale = refresh.comboScale;
+    const stage = isRecord(profile.assets.stage) ? profile.assets.stage : {};
+    stage.lighting = refresh.lighting;
+    stage.lightingHold = refresh.lightingHold;
+    profile.assets.stage = stage;
+    profile.defaultKeys = refresh.defaultKeys;
+    profile.defaultStage = refresh.defaultStage;
+    profile.defaultNotes = refresh.defaultNotes;
+    profile.lightingScales = refresh.lightingScales;
+    profile.holdLightingScales = refresh.holdLightingScales;
   }
 }
 
@@ -631,7 +671,9 @@ export async function loadOwnerReplaySkin(
   try {
     const archive = await fetchRecordArchive(record, access, init);
     if (!archive) return null;
-    const rehydrated = await rehydrateOwnerReplaySkinSettings(record.settings, archive, targetKeyCount);
+    const rehydrated = await rehydrateOwnerReplaySkinSettings(
+      record.settings, archive, targetKeyCount, record.private && access === "viewer",
+    );
     if (!rehydrated) return null;
     const settings = record.skin.lazer ? withLazerBodies(rehydrated) : rehydrated;
     const { extractSkinSoundsFromArchive } = await import("./replay-skin-import");

@@ -233,6 +233,52 @@ describe("owner replay skin dehydrate/rehydrate", () => {
     expect(restored?.keymodeProfiles["4"].comboPosition).toBe(Math.round((480 - 155) * 1.6));
   });
 
+  // A keymode saved by an importer that recorded none of what the skin leaves
+  // to the game, with the viewer's own spacing of 2 in it.
+  function oldPayload(columnSpacing = 2) {
+    const settings = settingsWithAssets();
+    settings.keymodeProfiles["4"] = { ...settings.keymodeProfiles["4"], columnSpacing };
+    return dehydrateReplaySkinSettings(settings);
+  }
+  const OLD_SKIN_FILES = ["mania/note1.png", "mania/key1.png", "mania/note2.png", "lightingN-0.png", "lightingN-1.png"];
+  const OLD_SKIN_INI = ["[General]", "Version: 2.5", "[Mania]", "Keys: 4", "ColumnWidth: 60,60,60,60", "KeyImage0: mania/key1"];
+
+  it("reads what an old save left out back from the .osk, and undoes the spacing the skin never set", async () => {
+    const archive = await buildArchive(OLD_SKIN_FILES, OLD_SKIN_INI.join("\n"));
+    const profile = (await rehydrateOwnerReplaySkinSettings(oldPayload(), archive))!.keymodeProfiles["4"];
+
+    expect(profile.columnSpacing).toBe(0);
+    expect(profile.lightingScales).toEqual([2, 2, 2, 2]);
+    expect(profile.assets.stage.lighting?.frames).toHaveLength(1);
+    expect(profile.defaultKeys).toEqual([2, 3, 3, 3]);
+    expect(profile.defaultStage).toContain("light");
+  });
+
+  it("leaves a spacing alone when the skin sets one or the player picked another", async () => {
+    const declared = await buildArchive(OLD_SKIN_FILES, [...OLD_SKIN_INI, "ColumnSpacing: 2"].join("\n"));
+    expect((await rehydrateOwnerReplaySkinSettings(oldPayload(), declared))!.keymodeProfiles["4"].columnSpacing).toBe(2);
+
+    const archive = await buildArchive(OLD_SKIN_FILES, OLD_SKIN_INI.join("\n"));
+    expect((await rehydrateOwnerReplaySkinSettings(oldPayload(5), archive))!.keymodeProfiles["4"].columnSpacing).toBe(5);
+
+    // Saved again after the repair: a 2 is now the player's.
+    const repaired = (await rehydrateOwnerReplaySkinSettings(oldPayload(), archive))!;
+    repaired.keymodeProfiles["4"].columnSpacing = 2;
+    const again = await rehydrateOwnerReplaySkinSettings(dehydrateReplaySkinSettings(repaired), archive);
+    expect(again!.keymodeProfiles["4"].columnSpacing).toBe(2);
+    expect(again!.keymodeProfiles["4"].assets.stage.lighting?.frames).toHaveLength(1);
+  });
+
+  it("takes nothing from what a private skin's bundle lacks", async () => {
+    const bundle = await buildArchive(["mania/note1.png"], OLD_SKIN_INI.join("\n"));
+    const profile = (await rehydrateOwnerReplaySkinSettings(oldPayload(), bundle, undefined, true))!.keymodeProfiles["4"];
+
+    expect(profile.columnSpacing).toBe(0);
+    expect(profile.defaultKeys).toEqual([]);
+    expect(profile.defaultStage).toEqual([]);
+    expect(profile.lightingScales).toEqual([]);
+  });
+
   it("rejects unknown payload shapes", async () => {
     const archive = await buildArchive([]);
     expect(await rehydrateOwnerReplaySkinSettings(null, archive)).toBeNull();

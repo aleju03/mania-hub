@@ -31,8 +31,8 @@ import { replayOverlayCenteredY, replayOverlayLayoutScale, replayOverlayRegion, 
 import { buildReplayMasterTimeline, drawReplayMasterTimeline } from "../../lib/replay-master-overlay";
 import type { ReplayMasterTimeline } from "../../lib/replay-master-overlay";
 import { DEFAULT_REPLAY_SCROLL_SPEED } from "../../lib/replay-scroll-speed";
-import { DEFAULT_REPLAY_COMBO_FONT_SET, DEFAULT_REPLAY_JUDGEMENT_SET, DEFAULT_REPLAY_SKIN_SETTINGS, OSU_MANIA_DEFAULT_LIGHT_POSITION, OSU_MANIA_SCREEN_WIDTH, REPLAY_SKIN_DEFAULT_HIT_POSITION, getReplayComboFontStyle, getReplayJudgementScale, getReplayJudgementSetAssets, getReplaySkinProfile, getReplaySkinStagePosition, listSkinAssetFrames, normalizeReplaySkinSettings, pickSkinAnimationFrame, resolveColumnSpacings, skinColumnLineRects } from "../../lib/replay-skin";
-import type { ReplayComboFontStyle, ReplaySkinColumnAssets, ReplaySkinImageAsset, ReplaySkinKeymodeProfile, ReplaySkinSettings, ReplaySkinStagePositionKey } from "../../lib/replay-skin";
+import { DEFAULT_REPLAY_COMBO_FONT_SET, DEFAULT_REPLAY_JUDGEMENT_SET, DEFAULT_REPLAY_SKIN_SETTINGS, OSU_MANIA_DEFAULT_LIGHT_POSITION, OSU_MANIA_SCREEN_WIDTH, REPLAY_SKIN_DEFAULT_HIT_POSITION, REPLAY_SKIN_DEFAULT_STAGE_PIECES, SKIN_HEALTH_BAR_GAP, SKIN_HEALTH_BAR_SCALE, SKIN_HINT_HEIGHT_SCALE, SKIN_JUDGEMENT_DURATION_MS, SKIN_LIGHTING_FADE_IN_MS, SKIN_LIGHTING_FADE_OUT_MS, getReplayComboFontStyle, getReplayJudgementScale, getReplayJudgementSetAssets, getReplaySkinJudgementArt, getReplaySkinKeyAsset, getReplaySkinProfile, getReplaySkinStageAsset, getReplaySkinStagePosition, listSkinAssetFrames, normalizeReplaySkinSettings, pickSkinAnimationFrame, pickSkinLightingFrame, resolveColumnSpacings, skinColumnLineRects, skinHealthBarFill, skinJudgementAnimation } from "../../lib/replay-skin";
+import type { ReplayComboFontStyle, ReplaySkinColumnAssets, ReplaySkinImageAsset, ReplaySkinKeymodeProfile, ReplaySkinSettings, ReplaySkinStagePositionKey, ReplaySkinJudgementAssets } from "../../lib/replay-skin";
 import type { ReplayHitEvent, ReplayLiveStats, ReplayViewportSnapshot } from "../../lib/replay-types";
 import type { ReplayHitCounts } from "../../lib/replay-validation";
 import { buildStableReplayComboEvents, resolveReplayJudgementEvents } from "../../lib/replay-validation";
@@ -771,6 +771,15 @@ export class ManiaReplayRenderer {
     stripTextures: [],
     cursor: 0,
   };
+  private hitLightingSprites: SkinSpriteFramePool = {
+    layer: new Container(),
+    sprites: [],
+    stripTextures: [],
+    cursor: 0,
+  };
+  // The imported skin's judgements, the game's defaults filled in.
+  private skinJudgements: ReplaySkinJudgementAssets = {};
+  private hitLightingTimes: { states: ReplayNoteState[]; hits: number[][]; holds: ReplaySegment[][]; holdStarts: number[][] } | null = null;
   private activeSkinSprites = this.gameplaySkinSprites;
   private skinTextureCache = new Map<string, Texture>();
   private skinTextureLoadPromises = new Map<string, Promise<Texture | null>>();
@@ -1491,6 +1500,8 @@ export class ManiaReplayRenderer {
     app.stage.addChild(this.staticGraphics);
     app.stage.addChild(this.gameplayGraphics);
     app.stage.addChild(this.gameplaySkinSprites.layer);
+    this.hitLightingSprites.layer.blendMode = "add";
+    app.stage.addChild(this.hitLightingSprites.layer);
     app.stage.addChild(this.flashlightGraphics);
     // Input holds must remain visible over opaque imported LN bodies.
     app.stage.addChild(this.inputOverlayGraphics);
@@ -2044,6 +2055,7 @@ export class ManiaReplayRenderer {
     // Start the tail caps' alpha reads now rather than on the first frame that
     // draws a hold: whether a cap has any art at all decides the hold's whole
     // length, and a read landing mid-playback would visibly resize LNs.
+    this.skinJudgements = getReplaySkinJudgementArt(this.skinProfile);
     for (const column of this.skinProfile.assets.columns) {
       if (column?.lnTail) readLnTailArtTop(column.lnTail.src);
     }
@@ -4173,6 +4185,7 @@ export class ManiaReplayRenderer {
       if (!keysUnderNotes) this.renderReceptors(layout);
     }
     this.renderStageFurnitureOver(layout);
+    if (!this.storyboardOccludesPlayfield && !(this.showInputOverlay && this.inputOverlayOnly)) this.renderHitLighting(layout);
     if (this.hasFlashlightMod) {
       this.graphics = this.flashlightGraphics;
       this.renderFlashlightOverlay(layout);
@@ -4426,15 +4439,29 @@ export class ManiaReplayRenderer {
   private renderStageFurnitureUnder(layout: Layout) {
     if (this.skinSettings.style !== "bars") return;
     const stage = this.skinProfile.assets.stage;
-    if (!stage.light && !stage.hint) return;
+    const light = getReplaySkinStageAsset(this.skinProfile, "light");
+    const hint = getReplaySkinStageAsset(this.skinProfile, "hint");
+    if (!light && !hint) return;
     const { judgmentY, playfieldX, playfieldWidth } = layout;
     const upscroll = this.skinSettings.upscroll;
 
-    if (stage.light) {
+    if (hint) {
+      // The hint marks the hit position across the whole stage, centred on
+      // the judgement line. Under the lights, as in game.
+      const height = this.getStageAssetHeight(hint, layout) * SKIN_HINT_HEIGHT_SCALE;
+      const centerX = playfieldX + playfieldWidth / 2;
+      if (upscroll) {
+        this.drawSkinImage(hint, centerX, judgmentY - height / 2, playfieldWidth, height, 0.5, 0, 1, 0xffffff, true);
+      } else {
+        this.drawSkinImage(hint, centerX, judgmentY - height / 2, playfieldWidth, height, 0.5, 0, 1);
+      }
+    }
+
+    if (light) {
       // Bottom edge at skin.ini LightPosition, not the hit position: the
       // shift between the two is what lets O2Jam-style decks overlap their
       // key tops (see skin-preview-render for the derivation).
-      const height = this.getStageAssetHeight(stage.light, layout);
+      const height = this.getStageAssetHeight(light, layout);
       const hitUnits = getSkinStagePositionUnits(this.stagePosition("hitPosition"));
       const lightUnits = 480 - (this.skinProfile.lightPosition ?? OSU_MANIA_DEFAULT_LIGHT_POSITION);
       const lightShift = (hitUnits - lightUnits) * layout.layoutScale;
@@ -4444,22 +4471,10 @@ export class ManiaReplayRenderer {
         const tintColor = stage.lightColors[col] || "";
         const tint = tintColor ? hexToNumber(tintColor) : 0xffffff;
         if (upscroll) {
-          this.drawSkinImage(stage.light, x + width / 2, judgmentY - lightShift, width, height, 0.5, 0, 1, tint, true);
+          this.drawSkinImage(light, x + width / 2, judgmentY - lightShift, width, height, 0.5, 0, 1, tint, true);
         } else {
-          this.drawSkinImage(stage.light, x + width / 2, judgmentY + lightShift - height, width, height, 0.5, 0, 1, tint);
+          this.drawSkinImage(light, x + width / 2, judgmentY + lightShift - height, width, height, 0.5, 0, 1, tint);
         }
-      }
-    }
-
-    if (stage.hint) {
-      // The hint marks the hit position across the whole stage, centred on
-      // the judgement line (hung below it, flipped, on upscroll).
-      const height = this.getStageAssetHeight(stage.hint, layout);
-      const centerX = playfieldX + playfieldWidth / 2;
-      if (upscroll) {
-        this.drawSkinImage(stage.hint, centerX, judgmentY, playfieldWidth, height, 0.5, 0, 1, 0xffffff, true);
-      } else {
-        this.drawSkinImage(stage.hint, centerX, judgmentY - height / 2, playfieldWidth, height, 0.5, 0, 1);
       }
     }
   }
@@ -4469,7 +4484,9 @@ export class ManiaReplayRenderer {
   private renderStageFurnitureOver(layout: Layout) {
     if (this.skinSettings.style !== "bars") return;
     const stage = this.skinProfile.assets.stage;
-    if (!stage.bottom && !stage.left && !stage.right) return;
+    const left = getReplaySkinStageAsset(this.skinProfile, "left");
+    const right = getReplaySkinStageAsset(this.skinProfile, "right");
+    if (!stage.bottom && !left && !right) return;
     const upscroll = this.skinSettings.upscroll;
 
     if (stage.bottom) {
@@ -4497,7 +4514,7 @@ export class ManiaReplayRenderer {
       }
     }
 
-    for (const [asset, id] of [[stage.left, "stageLeft"], [stage.right, "stageRight"]] as const) {
+    for (const [asset, id] of [[left, "stageLeft"], [right, "stageRight"]] as const) {
       if (!asset) continue;
       // The frame hangs outside the columns at its own width, stretched down
       // the full stage the way stable scales it to the playfield height.
@@ -4517,6 +4534,81 @@ export class ManiaReplayRenderer {
     }
   }
 
+  // When each column's notes were hit, and the stretches its holds were held
+  // for, both sorted by time. Rebuilt whenever the replay is judged again.
+  private getHitLightingTimes() {
+    if (this.hitLightingTimes?.states === this.noteStates) return this.hitLightingTimes;
+    const hits = Array.from({ length: this.keyCount }, () => [] as number[]);
+    const holds = Array.from({ length: this.keyCount }, () => [] as ReplaySegment[]);
+    this.notes.forEach((note, index) => {
+      const state = this.noteStates[index];
+      if (!state || state.headJudgment === 6 || !hits[note.column]) return;
+      hits[note.column].push(state.headTime);
+      if (!note.isHold) return;
+      const end = state.tailTime ?? note.endTime;
+      if (state.tailJudgment != null && state.tailJudgment !== 6) hits[note.column].push(end);
+      const segments = this.segments[note.column] ?? [];
+      for (let i = this.binarySearchSegmentEndIndex(segments, state.headTime); i < segments.length; i++) {
+        if (segments[i].start >= end) break;
+        const start = Math.max(segments[i].start, state.headTime);
+        const stop = Math.min(segments[i].end, end);
+        if (stop > start) holds[note.column].push({ ...segments[i], start, end: stop });
+      }
+    });
+    for (const list of hits) list.sort((a, b) => a - b);
+    for (const list of holds) list.sort((a, b) => a.start - b.start);
+    this.hitLightingTimes = {
+      states: this.noteStates, hits, holds, holdStarts: holds.map((list) => list.map((segment) => segment.start)),
+    };
+    return this.hitLightingTimes;
+  }
+
+  // LightingN where a note was hit and LightingL while a hold is held, additive
+  // and centred on the hit line, over the notes and keys. Off on skins whose
+  // saved settings predate the lighting scales.
+  private renderHitLighting(layout: Layout) {
+    const { lightingScales, holdLightingScales } = this.skinProfile;
+    if (this.skinSettings.style !== "bars" || lightingScales.length === 0) return;
+    const hitArt = getReplaySkinStageAsset(this.skinProfile, "lighting");
+    const holdArt = getReplaySkinStageAsset(this.skinProfile, "lightingHold");
+    if (!hitArt && !holdArt) return;
+    const { hits, holds, holdStarts } = this.getHitLightingTimes();
+    const now = this.currentTime;
+    const draw = (frame: ReplaySkinImageAsset, col: number, scale: number, alpha: number) => {
+      const native = alpha > 0 ? this.getStageAssetNativeSize(frame) : null;
+      if (!native) return;
+      const unit = (480 / 768) * layout.layoutScale * scale;
+      const { x, width } = this.getColumnLayout(col, layout);
+      this.drawSkinImage(frame, x + width / 2, layout.judgmentY, native.width * unit, native.height * unit, 0.5, 0.5, alpha);
+    };
+    const previousPool = this.activeSkinSprites;
+    this.activeSkinSprites = this.hitLightingSprites;
+    for (let col = 0; col < this.keyCount; col++) {
+      if (holdArt) {
+        const list = holds[col];
+        for (let i = this.upperBound(holdStarts[col], now) - 1; i >= 0; i--) {
+          const { start, end } = list[i];
+          if (now > end + SKIN_LIGHTING_FADE_OUT_MS) break;
+          const reached = Math.min(1, (Math.min(now, end) - start) / SKIN_LIGHTING_FADE_IN_MS);
+          const alpha = now <= end ? reached : reached * (1 - (now - end) / SKIN_LIGHTING_FADE_OUT_MS);
+          draw(pickSkinLightingFrame(holdArt, now - start, true), col, holdLightingScales[col] ?? 1, alpha);
+        }
+      }
+      if (hitArt) {
+        const list = hits[col];
+        for (let i = this.upperBound(list, now) - 1; i >= 0; i--) {
+          const elapsed = now - list[i];
+          if (elapsed > SKIN_LIGHTING_FADE_IN_MS + SKIN_LIGHTING_FADE_OUT_MS) break;
+          const alpha = elapsed < SKIN_LIGHTING_FADE_IN_MS
+            ? elapsed / SKIN_LIGHTING_FADE_IN_MS
+            : 1 - (elapsed - SKIN_LIGHTING_FADE_IN_MS) / SKIN_LIGHTING_FADE_OUT_MS;
+          draw(pickSkinLightingFrame(hitArt, elapsed, false), col, lightingScales[col] ?? 1, alpha);
+        }
+      }
+    }
+    this.activeSkinSprites = previousPool;
+  }
+
   // scorebar-bg + scorebar-colour, mounted the way stable rotates them for
   // mania: vertical against the stage's right edge, the art's left edge at
   // the bottom, the fill cropping away from the top as health drains.
@@ -4531,25 +4623,20 @@ export class ManiaReplayRenderer {
     const artLayout = this.getStageArtLayout(layout, "healthBar");
     const { h, playfieldX, playfieldWidth } = artLayout;
     const bgNative = stage.scorebarBg ? this.getStageAssetNativeSize(stage.scorebarBg) : null;
-    // One uniform scale for both pieces so the art keeps its proportions,
-    // capped so a full-length bar stays within the stage height.
-    const unitScale = (480 / 768) * artLayout.layoutScale;
-    const referenceLength = Math.max(bgNative?.width ?? 0, colourNative.width) * unitScale;
-    const maxLength = h * 0.62;
-    const pieceScale = referenceLength > maxLength ? (maxLength / referenceLength) * unitScale : unitScale;
-    const reference = this.overlaySettings.hitError.reference ?? this.getOverlayReference(layout);
-    const spacing = (reference.spacingScale ?? 1) * h / reference.height;
-    const baseX = playfieldX + playfieldWidth + 8 * spacing;
-    const bgBaseThickness = (bgNative?.height ?? colourNative.height) * pieceScale;
+    const pieceScale = SKIN_HEALTH_BAR_SCALE * (480 / 768) * artLayout.layoutScale;
+    const { newStyle, fillX, fillY } = skinHealthBarFill(stage.scorebarMarker);
+    const baseX = playfieldX + playfieldWidth + SKIN_HEALTH_BAR_GAP * artLayout.layoutScale;
+    const bgBaseThickness = (bgNative?.height ?? 0) * pieceScale;
     const colourBaseThickness = colourNative.height * pieceScale;
     const colourBaseLength = colourNative.width * pieceScale;
-    const colourOffsetX = Math.max(0, (bgBaseThickness - colourBaseThickness) / 2);
-    const baseThickness = Math.max(bgBaseThickness, colourBaseThickness);
-    const baseLength = Math.max(bgNative?.width ?? 0, colourNative.width) * pieceScale;
+    const colourOffsetX = fillY * pieceScale;
+    const colourOffsetY = fillX * pieceScale;
+    const baseThickness = Math.max(bgBaseThickness, colourOffsetX + colourBaseThickness);
+    const baseLength = Math.max((bgNative?.width ?? 0) * pieceScale, colourOffsetY + colourBaseLength);
     // Some skins hide scorebar-bg with a transparent 1x1 image. Hit-test the
     // union of the background and full fill, or the visible bar has no target.
     // Full HP keeps its grab area stable while the replay's health changes.
-    const parts = [{ asset: colour, x: colourOffsetX, y: baseLength - colourBaseLength, width: colourBaseThickness, height: colourBaseLength }];
+    const parts = [{ asset: colour, x: colourOffsetX, y: baseLength - colourOffsetY - colourBaseLength, width: colourBaseThickness, height: colourBaseLength }];
     if (stage.scorebarBg && bgNative) {
       const length = bgNative.width * pieceScale;
       parts.push({ asset: stage.scorebarBg, x: 0, y: baseLength - length, width: bgBaseThickness, height: length });
@@ -4581,8 +4668,9 @@ export class ManiaReplayRenderer {
     const colourThickness = colourBaseThickness * frame.scale;
     const colourX = x + colourOffsetX * frame.scale;
     const colourLength = colourBaseLength * frame.scale;
+    const colourBottom = bottom - colourOffsetY * frame.scale;
     if (health > 0) {
-      this.drawSkinImageRotatedCcw(colour, colourX, bottom, colourLength, colourThickness, 0.98, health);
+      this.drawSkinImageRotatedCcw(colour, colourX, colourBottom, colourLength, colourThickness, 1, health);
     }
 
     // No synthetic fallback marker: a Graphics circle would render under the
@@ -4590,10 +4678,10 @@ export class ManiaReplayRenderer {
     if (stage.scorebarMarker && health > 0) {
       const markerNative = this.getStageAssetNativeSize(stage.scorebarMarker);
       if (markerNative) {
-        const fillY = bottom - colourLength * health;
+        const fillEndY = colourBottom - colourLength * health;
         const markerWidth = Math.max(1, markerNative.width * pieceScale * frame.scale);
         const markerHeight = Math.max(1, markerNative.height * pieceScale * frame.scale);
-        this.drawSkinImage(stage.scorebarMarker, colourX + colourThickness / 2, fillY, markerWidth, markerHeight, 0.5, 0.5, 1);
+        this.drawSkinImage(stage.scorebarMarker, colourX + (newStyle ? colourThickness / 2 : 0), fillEndY, markerWidth, markerHeight, 0.5, 0.5, 1);
       }
     }
     return true;
@@ -5263,10 +5351,7 @@ export class ManiaReplayRenderer {
     for (let col = 0; col < this.keyCount; col++) {
       const { x, width: colWidth } = this.getColumnLayout(col, layout);
       const pressed = (currentState & (1 << col)) !== 0;
-      const assets = this.skinProfile.assets.columns[col];
-      const receptorAsset = pressed
-        ? assets?.receptorPressed ?? assets?.receptor
-        : assets?.receptor;
+      const receptorAsset = getReplaySkinKeyAsset(this.skinProfile, this.keyCount, col, pressed);
       if (receptorAsset) {
         if (pressed) this.receptorFlashTimestamps[col] = this.currentTime;
         // The key area is stretched to the lane's width but keeps its NATIVE
@@ -6651,7 +6736,10 @@ export class ManiaReplayRenderer {
     if (this.lastJudgment <= 0) return;
     const { h, playfieldX, playfieldWidth } = layout;
     const timeSince = this.currentTime - this.lastJudgmentTime;
-    const judgementDuration = REPLAY_JUDGEMENT_POP_DURATION_MS
+    // The skin's judgements move as they do in game; the built-in sets have
+    // their own pop.
+    const skinAnimation = this.usingSkinJudgements() ? skinJudgementAnimation(timeSince, this.lastJudgment === 6) : null;
+    const judgementDuration = skinAnimation ? SKIN_JUDGEMENT_DURATION_MS : REPLAY_JUDGEMENT_POP_DURATION_MS
       + REPLAY_JUDGEMENT_HOLD_DURATION_MS
       + REPLAY_JUDGEMENT_FADE_DURATION_MS;
     if (timeSince >= judgementDuration) return;
@@ -6661,9 +6749,9 @@ export class ManiaReplayRenderer {
     const fadeProgress = timeSince <= fadeStart
       ? 0
       : Math.max(0, Math.min(1, (timeSince - fadeStart) / REPLAY_JUDGEMENT_FADE_DURATION_MS));
-    const alpha = 1 - fadeProgress;
+    const alpha = skinAnimation ? skinAnimation.alpha : 1 - fadeProgress;
     const popProgress = Math.max(0, Math.min(1, timeSince / REPLAY_JUDGEMENT_POP_DURATION_MS));
-    const animationScale = 0.8 + 0.2 * easeOutElastic(popProgress);
+    const animationScale = skinAnimation ? skinAnimation.scale : 0.8 + 0.2 * easeOutElastic(popProgress);
     const judgementScale = getReplayJudgementScale(this.skinSettings) / 100;
     const judgmentAsset = this.getJudgementAsset(this.lastJudgment);
     const y = this.getStagePositionY(this.stagePosition("scorePosition"), layout);
@@ -7612,8 +7700,20 @@ export class ManiaReplayRenderer {
       this.renderTabularComboText(text, playfieldCenterX, comboY, fontSize, comboFont, state);
     };
 
-    if (animation) drawCombo(animation);
+    if (animation) {
+      const holdColor = this.skinProfile.comboHoldColor;
+      if (holdColor && this.ruleset.accuracyMode !== "lazer" && this.isAnyHoldHeld()) animation.tint = hexToNumber(holdColor);
+      drawCombo(animation);
+    }
     if (breakAnimation) drawCombo(breakAnimation);
+  }
+
+  private isAnyHoldHeld(): boolean {
+    const { holds, holdStarts } = this.getHitLightingTimes();
+    return holds.some((list, col) => {
+      const last = list[this.upperBound(holdStarts[col], this.currentTime) - 1];
+      return last != null && last.end > this.currentTime;
+    });
   }
 
   private renderTabularComboText(
@@ -7949,7 +8049,7 @@ export class ManiaReplayRenderer {
   // "skin" set is selected and this keymode actually has art for it.
   private usingSkinJudgements(): boolean {
     return getReplayJudgementSetAssets(this.skinSettings.judgementSet) == null
-      && Object.values(this.skinProfile.assets.judgements).some(Boolean);
+      && Object.values(this.skinJudgements).some(Boolean);
   }
 
   private getJudgementDrawSize(asset: ReplaySkinImageAsset, layout: Layout, scale: number): { width: number; height: number } {
@@ -7976,8 +8076,9 @@ export class ManiaReplayRenderer {
     // The "skin" set means the imported skin's own art, which lives per
     // keymode. A skin without art for this keymode (4K-only skin on a 7K
     // chart) must fall back to the default built-in set instead of erasing
-    // judgements entirely.
-    const skinAssets = this.skinProfile.assets.judgements;
+    // judgements entirely. What an imported skin does not ship is the game's
+    // default, as in game.
+    const skinAssets = this.skinJudgements;
     const assets = getReplayJudgementSetAssets(this.skinSettings.judgementSet)
       ?? (this.usingSkinJudgements() ? skinAssets : getReplayJudgementSetAssets(DEFAULT_REPLAY_JUDGEMENT_SET))
       ?? skinAssets;
@@ -8357,7 +8458,7 @@ export class ManiaReplayRenderer {
         size.height * animation.scaleY,
         0.5,
         0.5,
-        animation.alpha * 0.9,
+        animation.alpha,
         animation.tint,
       );
       x += cellWidth - overlap;
@@ -9238,10 +9339,14 @@ export class ManiaReplayRenderer {
       for (const frame of column.lnHead ? listSkinAssetFrames(column.lnHead) : []) this.getTexture(frame);
       if (column.lnBody) this.getTexture(column.lnBody);
       for (const frame of column.lnTail ? listSkinAssetFrames(column.lnTail) : []) this.getTexture(frame);
-      if (column.receptor) this.getTexture(column.receptor);
-      if (column.receptorPressed) this.getTexture(column.receptorPressed);
     }
-    for (const judgement of Object.values(assets.judgements)) {
+    for (let col = 0; col < this.keyCount; col += 1) {
+      for (const pressed of [false, true]) {
+        const key = getReplaySkinKeyAsset(this.skinProfile, this.keyCount, col, pressed);
+        if (key) this.getTexture(key);
+      }
+    }
+    for (const judgement of Object.values(this.skinJudgements)) {
       if (judgement) this.getTexture(judgement);
     }
     const judgementSetAssets = getReplayJudgementSetAssets(this.skinSettings.judgementSet);
@@ -9257,7 +9362,11 @@ export class ManiaReplayRenderer {
       if (assets.combo.x) this.getTexture(assets.combo.x);
     }
     const stage = assets.stage;
-    for (const asset of [stage.left, stage.right, stage.bottom, stage.hint, stage.light, stage.lighting, stage.scorebarBg, stage.scorebarColour, stage.scorebarMarker]) {
+    for (const piece of REPLAY_SKIN_DEFAULT_STAGE_PIECES) {
+      const asset = getReplaySkinStageAsset(this.skinProfile, piece);
+      for (const frame of asset ? listSkinAssetFrames(asset) : []) this.getTexture(frame);
+    }
+    for (const asset of [stage.bottom, stage.scorebarBg, stage.scorebarColour, stage.scorebarMarker]) {
       if (asset) this.getTexture(asset);
     }
   }
@@ -9268,7 +9377,7 @@ export class ManiaReplayRenderer {
   }
 
   private getSkinSpritePools(): SkinSpriteFramePool[] {
-    return [this.gameplaySkinSprites, this.hudSkinSprites, this.leaderboardEffectSprites,
+    return [this.gameplaySkinSprites, this.hitLightingSprites, this.hudSkinSprites, this.leaderboardEffectSprites,
       ...[...this.overlayLayers.values()].map((layer) => layer.sprites)];
   }
 

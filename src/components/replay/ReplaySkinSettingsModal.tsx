@@ -49,7 +49,12 @@ import {
   getReplayComboFontStyle,
   getReplayJudgementScale,
   getReplayJudgementSetAssets,
+  getReplaySkinJudgementArt,
+  getReplaySkinKeyAsset,
   getReplaySkinProfile,
+  getReplaySkinStageAsset,
+  SKIN_HINT_HEIGHT_SCALE,
+  SKIN_JUDGEMENT_REST_SCALE,
   getReplaySkinStagePosition,
   normalizeReplaySkinSettings,
   OSU_MANIA_MAX_HIT_POSITION,
@@ -231,7 +236,8 @@ function getSkinJudgementPreviewAsset(
   profile: ReplaySkinKeymodeProfile,
 ): ReplaySkinImageAsset | undefined {
   if (getReplayJudgementSetAssets(settings.judgementSet)) return undefined;
-  return profile.assets.judgements.hit300g ?? profile.assets.judgements.hit300;
+  const judgements = getReplaySkinJudgementArt(profile);
+  return judgements.hit300g ?? judgements.hit300;
 }
 
 // Native pixels in the game's 768-unit space, the rule every piece of
@@ -3143,7 +3149,7 @@ function ReplaySkinPreview({
   const hasSkinArt = profile.assets.columns.some((column) => Object.values(column).some(Boolean));
   const skinJudgementAsset = getSkinJudgementPreviewAsset(settings, profile);
   const skinJudgementSize = skinJudgementAsset
-    ? getSkinAssetPreviewSize(skinJudgementAsset, layoutScale, judgementScale / 100)
+    ? getSkinAssetPreviewSize(skinJudgementAsset, layoutScale, (judgementScale / 100) * SKIN_JUDGEMENT_REST_SCALE)
     : null;
   // A skin that pushed ComboPosition off the stage wants no counter, so the
   // card shows none either rather than pinning one to its bottom edge.
@@ -3232,7 +3238,8 @@ function ReplaySkinPreview({
   // the far edge and clips, exactly as in game).
   const stageArt = (() => {
     const stage = settings.style === "bars" ? profile.assets.stage : null;
-    const hintSize = stage?.hint ? getSkinAssetPreviewSize(stage.hint, layoutScale) : null;
+    const hint = stage ? getReplaySkinStageAsset(profile, "hint") : undefined;
+    const hintSize = hint ? getSkinAssetPreviewSize(hint, layoutScale) : null;
     const bottomNativeWidth = stage?.bottom
       ? (stage.bottom.width ?? 0) / (stage.bottom.scale && stage.bottom.scale > 0 ? stage.bottom.scale : 1)
       : 0;
@@ -3241,13 +3248,13 @@ function ReplaySkinPreview({
       : 0;
     const sides: Array<{ side: AssetStageKey & ("left" | "right"); asset: ReplaySkinImageAsset; width: number; pick: ReturnType<typeof identify> }> = [];
     for (const side of ["left", "right"] as const) {
-      const asset = stage?.[side];
+      const asset = stage ? getReplaySkinStageAsset(profile, side) : undefined;
       const size = asset ? getSkinAssetPreviewSize(asset, layoutScale) : null;
       if (asset && size) sides.push({ side, asset, width: size.width, pick: identifyStage(side) });
     }
     return {
-      hint: stage?.hint && hintSize
-        ? { asset: stage.hint, height: hintSize.height, pick: identifyStage("hint") }
+      hint: hint && hintSize
+        ? { asset: hint, height: hintSize.height * SKIN_HINT_HEIGHT_SCALE, pick: identifyStage("hint") }
         : null,
       bottom: stage?.bottom && bottomNativeWidth > 0 && bottomNativeHeight > 0
         ? {
@@ -3425,7 +3432,7 @@ function ReplaySkinPreview({
           style={{
             left: playfieldX,
             width: playfieldWidth,
-            top: settings.upscroll ? receptorY : receptorY - stageArt.hint.height / 2,
+            top: receptorY - stageArt.hint.height / 2,
             height: stageArt.hint.height,
             transform: settings.upscroll ? "scaleY(-1)" : undefined,
           }}
@@ -3433,7 +3440,7 @@ function ReplaySkinPreview({
       ) : null}
       {lanePositions.map(({ col, cx, width: laneWidth }) => {
         const isSelected = selectedColumns.includes(col);
-        const receptorAsset = settings.style === "bars" ? profile.assets.columns[col]?.receptor : undefined;
+        const receptorAsset = settings.style === "bars" ? getReplaySkinKeyAsset(profile, keyCount, col, false) : undefined;
         if (receptorAsset) {
           // Key area at the game's scale: native height in 768-space,
           // stretched to the lane, sitting on the bottom edge of the stage

@@ -73,9 +73,10 @@ export interface ReplaySkinImageAsset {
   sourceHeight?: number;
   scale?: number;
   // The rest of an animated element ("name-1", "name-2", ...); the asset
-  // itself is frame 0. Only note art carries these: stable animates taps,
-  // hold heads and hold tails from "-N" frames, keys never animate, and a
-  // body's animation is press-driven, so it stays on its first frame here.
+  // itself is frame 0. Only note art and hit lighting carry these: stable
+  // animates taps, hold heads and hold tails from "-N" frames, keys never
+  // animate, and a body's animation is press-driven, so it stays on its first
+  // frame here.
   frames?: ReplaySkinImageAsset[];
   // Retained in stored/wire assets for compatibility. Mania note animations
   // always run at 60 FPS, ignoring the general skin.ini AnimationFramerate.
@@ -105,6 +106,18 @@ export function pickSkinAnimationFrame(asset: ReplaySkinImageAsset, elapsedMs: n
   if (!Number.isFinite(elapsedMs)) return asset;
   const index = ((Math.floor(elapsedMs / duration) % count) + count) % count;
   return index === 0 ? asset : frames[index - 1];
+}
+
+// lazer's LegacyHitExplosion and LegacyBodyPiece: the glow is full 80ms in and
+// gone 120ms after, over frames of at least a 60th of a second that otherwise
+// split 170ms between them.
+export const SKIN_LIGHTING_FADE_IN_MS = 80;
+export const SKIN_LIGHTING_FADE_OUT_MS = 120;
+
+export function pickSkinLightingFrame(asset: ReplaySkinImageAsset, elapsedMs: number, looping: boolean): ReplaySkinImageAsset {
+  const frames = listSkinAssetFrames(asset);
+  const index = Math.max(0, Math.floor(elapsedMs / Math.max(1000 / 60, 170 / frames.length)));
+  return frames[looping ? index % frames.length : Math.min(index, frames.length - 1)];
 }
 
 // Every image an asset draws: itself, then its animation frames.
@@ -147,7 +160,9 @@ export interface ReplaySkinStageAssets {
   bottom?: ReplaySkinImageAsset;
   hint?: ReplaySkinImageAsset;
   light?: ReplaySkinImageAsset;
+  // LightingN, the glow of a hit note, and LightingL, the one a held note keeps.
   lighting?: ReplaySkinImageAsset;
+  lightingHold?: ReplaySkinImageAsset;
   // scorebar-bg / scorebar-colour / scorebar-marker: the HP bar art. Global
   // skin files rather than [Mania] keys, but kept per keymode with the rest of
   // the furniture so one import pass fills everything.
@@ -167,6 +182,11 @@ export interface ReplaySkinStageAssets {
   // skin.ini ColourLight{n} as #rrggbb, the tint for the column light.
   lightColors: string[];
 }
+
+// The stage pieces the game has default art for. It ships no default
+// mania-stage-bottom.
+export const REPLAY_SKIN_DEFAULT_STAGE_PIECES = ["left", "right", "hint", "light", "lighting", "lightingHold"] as const;
+export type ReplaySkinDefaultStagePiece = (typeof REPLAY_SKIN_DEFAULT_STAGE_PIECES)[number];
 
 export interface ReplaySkinKeymodeAssets {
   columns: ReplaySkinColumnAssets[];
@@ -228,6 +248,27 @@ export interface ReplaySkinKeymodeProfile {
   // skin.ini KeysUnderNotes: the key area draws below the notes instead of
   // over them. Stable defaults it off.
   keysUnderNotes: boolean;
+  // Per column, which key images the skin leaves to the game: 1 idle, 2
+  // pressed, 3 both. Set when the block names no KeyImage for it and the skin
+  // ships no file under the default name, which is when the game shows its own
+  // default keys. Empty on anything that never went through the importer.
+  defaultKeys: number[];
+  // The stage pieces the skin leaves to the game, by the same rule as
+  // defaultKeys.
+  defaultStage: ReplaySkinDefaultStagePiece[];
+  // Per column, which note images the skin leaves to the game: 1 tap, 2 hold
+  // head, 4 hold body, summed. The game has no default tail. Only the catalog
+  // previews draw these; the viewer keeps the player's own note colours.
+  defaultNotes: number[];
+  // Scales the game draws LightingN / LightingL at, per column: LightingNWidth
+  // (or the column's own width) over 30, or 1 on skins before version 2.5.
+  // Empty on anything that never went through the importer.
+  lightingScales: number[];
+  holdLightingScales: number[];
+  // Set to the skin's ComboOverlap when its combo digits come from the game:
+  // ComboPrefix is the default "score" and the skin ships none, or not all, of
+  // those digits. null otherwise.
+  defaultCombo: number | null;
   // skin.ini NoteBodyStyle per column (the block-level key fanned out, the
   // NoteBodyStyle# override applied): 0 stretches one copy of the body art
   // over the hold, 1 cascades it at natural aspect from the tail end
@@ -246,6 +287,10 @@ export interface ReplaySkinKeymodeProfile {
   // MainHUDComponents.json (LegacyManiaComboCounter Scale). 1 means the skin
   // never resized it.
   comboScale: number;
+  // skin.ini ColourHold, stable's combo tint while a hold is held (its default
+  // where the skin sets none). "" on anything that never went through the
+  // importer. Lazer never tints it.
+  comboHoldColor: string;
   noteHeightScale: number;
   assets: ReplaySkinKeymodeAssets;
 }
@@ -324,6 +369,12 @@ export const REPLAY_SKIN_DEFAULT_OUTLINE_WIDTH = 2;
 export const REPLAY_SKIN_DEFAULT_HIT_POSITION = 110;
 export const OSU_MANIA_DEFAULT_SCORE_POSITION = 206;
 export const OSU_MANIA_DEFAULT_COMBO_POSITION = 177;
+// What the game uses when a [Mania] block leaves the key out (lazer's
+// LegacyManiaSkinConfiguration). The two above are the viewer's own placement.
+export const OSU_MANIA_UNSET_COLUMN_WIDTH = 30;
+export const OSU_MANIA_UNSET_HIT_POSITION = 402;
+export const OSU_MANIA_UNSET_SCORE_POSITION = 300;
+export const OSU_MANIA_UNSET_COMBO_POSITION = 111;
 export const REPLAY_SKIN_DEFAULT_JUDGEMENT_SCALE = 100;
 export const REPLAY_SKIN_MIN_JUDGEMENT_SCALE = 50;
 export const REPLAY_SKIN_MAX_JUDGEMENT_SCALE = 250;
@@ -467,9 +518,16 @@ export const DEFAULT_REPLAY_SKIN_PROFILE: ReplaySkinKeymodeProfile = {
   comboPosition: null,
   comboHidden: false,
   keysUnderNotes: false,
+  defaultKeys: [],
+  defaultStage: [],
+  defaultCombo: null,
+  defaultNotes: [],
+  lightingScales: [],
+  holdLightingScales: [],
   noteBodyStyles: [],
   lazerBodies: false,
   comboScale: 1,
+  comboHoldColor: "",
   noteHeightScale: REPLAY_SKIN_DEFAULT_COLUMN_WIDTH,
   assets: EMPTY_REPLAY_SKIN_ASSETS,
 };
@@ -626,6 +684,14 @@ function normalizeNumberList(value: unknown, min: number, max: number, limit = R
     .map((entry) => Math.round(Number(entry)))
     .filter((entry) => Number.isFinite(entry))
     .map((entry) => Math.max(min, Math.min(max, entry)));
+}
+
+function normalizeScaleList(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, REPLAY_SKIN_MAX_COLUMNS).map((entry) => {
+    const parsed = Number(entry);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.min(40, parsed) : 1;
+  });
 }
 
 function normalizeNoteHeightScale(value: unknown, fallback = DEFAULT_REPLAY_SKIN_PROFILE.noteHeightScale): number {
@@ -799,7 +865,8 @@ function normalizeStageAssets(value: unknown): ReplaySkinStageAssets {
     bottom: normalizeImageAsset(raw.bottom),
     hint: normalizeImageAsset(raw.hint),
     light: normalizeImageAsset(raw.light),
-    lighting: normalizeImageAsset(raw.lighting),
+    lighting: normalizeImageAsset(raw.lighting, true),
+    lightingHold: normalizeImageAsset(raw.lightingHold, true),
     scorebarBg: normalizeImageAsset(raw.scorebarBg),
     scorebarColour: normalizeImageAsset(raw.scorebarColour),
     scorebarMarker: normalizeImageAsset(raw.scorebarMarker),
@@ -840,9 +907,16 @@ function normalizeKeymodeProfile(value: unknown, fallback?: Partial<ReplaySkinKe
     comboPosition: normalizeNullableStagePosition(raw.comboPosition, 768),
     comboHidden: raw.comboHidden === true,
     keysUnderNotes: raw.keysUnderNotes === true,
+    defaultKeys: normalizeNumberList(raw.defaultKeys, 0, DEFAULT_KEY_IDLE | DEFAULT_KEY_PRESSED),
+    defaultStage: REPLAY_SKIN_DEFAULT_STAGE_PIECES.filter((piece) => Array.isArray(raw.defaultStage) && raw.defaultStage.includes(piece)),
+    defaultNotes: normalizeNumberList(raw.defaultNotes, 0, DEFAULT_NOTE_TAP | DEFAULT_NOTE_HEAD | DEFAULT_NOTE_BODY),
+    lightingScales: normalizeScaleList(raw.lightingScales),
+    holdLightingScales: normalizeScaleList(raw.holdLightingScales),
+    defaultCombo: typeof raw.defaultCombo === "number" && Number.isFinite(raw.defaultCombo) ? raw.defaultCombo : null,
     noteBodyStyles: normalizeNumberList(raw.noteBodyStyles, 0, 2),
     lazerBodies: raw.lazerBodies === true,
     comboScale: normalizeComboScale(raw.comboScale),
+    comboHoldColor: normalizeHexColor(raw.comboHoldColor) ?? "",
     noteHeightScale: normalizeNoteHeightScale(raw.noteHeightScale ?? fallback?.noteHeightScale, smallestColumnWidth),
     assets: normalizeKeymodeAssets(raw.assets),
   };
@@ -893,6 +967,182 @@ export function getReplaySkinProfile(settings: ReplaySkinSettings, keyCount: num
     assets: EMPTY_REPLAY_SKIN_ASSETS,
   });
   return normalized.keymodeProfiles[String(keyCount)] ?? fallback;
+}
+
+// Bits of ReplaySkinKeymodeProfile.defaultKeys.
+export const DEFAULT_KEY_IDLE = 1;
+export const DEFAULT_KEY_PRESSED = 2;
+// Bits of ReplaySkinKeymodeProfile.defaultNotes.
+export const DEFAULT_NOTE_TAP = 1;
+export const DEFAULT_NOTE_HEAD = 2;
+export const DEFAULT_NOTE_BODY = 4;
+
+// Stable's default column layout: alternating 1/2 mirrored from the outer
+// edges in, with the middle column of odd keymodes as the special "S" lane
+// (mania-noteS / mania-keyS). 4K = 1,2,2,1; 7K = 1,2,1,S,1,2,1.
+export function defaultManiaImageSuffix(keys: number, column: number): "1" | "2" | "S" {
+  if (keys % 2 === 1 && column === Math.floor(keys / 2)) return "S";
+  const mirrored = column < keys / 2 ? column : keys - 1 - column;
+  return mirrored % 2 === 0 ? "1" : "2";
+}
+
+function defaultSkinAsset(name: string, width: number, height: number, scale = 2): ReplaySkinImageAsset {
+  return { name: `${name}.png`, src: `/images/default-skin/${name}@2x.png`, width, height, scale };
+}
+
+// A column's note art as the game shows it, its defaults filled in.
+export function getReplaySkinNoteArt(
+  profile: Pick<ReplaySkinKeymodeProfile, "assets" | "defaultNotes">,
+  keyCount: number,
+  column: number,
+): ReplaySkinColumnAssets {
+  const own = profile.assets.columns[column] ?? {};
+  const missing = profile.defaultNotes[column] ?? 0;
+  const name = `mania-note${defaultManiaImageSuffix(keyCount, column)}`;
+  return {
+    ...own,
+    tap: own.tap ?? (missing & DEFAULT_NOTE_TAP ? defaultSkinAsset(name, 512, 164) : undefined),
+    lnHead: own.lnHead ?? (missing & DEFAULT_NOTE_HEAD ? defaultSkinAsset(`${name}H`, 512, 164) : undefined),
+    lnBody: own.lnBody ?? (missing & DEFAULT_NOTE_BODY ? defaultSkinAsset(`${name}L-0`, 512, 164) : undefined),
+  };
+}
+
+// Stable's mania HP bar: 0.7 of its size, this many stage units right of the
+// stage (over its border). Measured on stable screenshots.
+export const SKIN_HEALTH_BAR_SCALE = 0.7;
+export const SKIN_HEALTH_BAR_GAP = 0.9;
+
+// Where the fill starts inside the bar, in its native pixels. A skin with a
+// scorebar-marker gets the newer layout.
+export function skinHealthBarFill(marker: ReplaySkinImageAsset | undefined): { newStyle: boolean; fillX: number; fillY: number } {
+  const newStyle = Boolean(marker && /^scorebar-marker/i.test(marker.name));
+  return { newStyle, fillX: (newStyle ? 7.5 : 3) * 1.6, fillY: (newStyle ? 7.8 : 10) * 1.6 };
+}
+
+// The HP bar, whose three parts come from whichever skin has the background.
+export const DEFAULT_SCOREBAR = {
+  bg: defaultSkinAsset("scorebar-bg", 1390, 88),
+  colour: defaultSkinAsset("scorebar-colour", 1290, 20),
+  marker: defaultSkinAsset("scorebar-marker", 48, 48),
+} as const;
+
+function defaultKeyAsset(name: string): ReplaySkinImageAsset {
+  return defaultSkinAsset(name, 100, 214);
+}
+
+// osu!'s own key images (its "classic" skin), what the game falls back to.
+const DEFAULT_KEY_ASSETS = {
+  "1": { idle: defaultKeyAsset("mania-key1"), pressed: defaultKeyAsset("mania-key1D") },
+  "2": { idle: defaultKeyAsset("mania-key2"), pressed: defaultKeyAsset("mania-key2D") },
+  S: { idle: defaultKeyAsset("mania-keyS"), pressed: defaultKeyAsset("mania-keySD") },
+} as const;
+
+// The key image a column draws: the skin's own, else the game's default where
+// the skin leaves it to the game. A pressed key with neither keeps its idle
+// image. The defaults are resolved at draw time and never stored with the
+// skin, so nothing that reads the skin's assets takes them for its art.
+export function getReplaySkinKeyAsset(
+  profile: Pick<ReplaySkinKeymodeProfile, "assets" | "defaultKeys">,
+  keyCount: number,
+  column: number,
+  pressed: boolean,
+): ReplaySkinImageAsset | undefined {
+  const assets = profile.assets.columns[column];
+  const own = pressed ? assets?.receptorPressed : assets?.receptor;
+  if (own) return own;
+  if ((profile.defaultKeys[column] ?? 0) & (pressed ? DEFAULT_KEY_PRESSED : DEFAULT_KEY_IDLE)) {
+    const defaults = DEFAULT_KEY_ASSETS[defaultManiaImageSuffix(keyCount, column)];
+    return pressed ? defaults.pressed : defaults.idle;
+  }
+  return pressed ? getReplaySkinKeyAsset(profile, keyCount, column, false) : undefined;
+}
+
+// The scale lazer's LegacyHitTarget draws a hint's height at, the skin's or the
+// default one. Its width is the stage's.
+export const SKIN_HINT_HEIGHT_SCALE = 0.9 * 1.6025;
+
+const DEFAULT_STAGE_ASSETS: Record<ReplaySkinDefaultStagePiece, ReplaySkinImageAsset> = {
+  left: defaultSkinAsset("mania-stage-left", 14, 1536),
+  right: defaultSkinAsset("mania-stage-right", 14, 1536),
+  hint: defaultSkinAsset("mania-stage-hint", 420, 52),
+  light: defaultSkinAsset("mania-stage-light", 100, 500),
+  lighting: defaultSkinAsset("lightingN", 340, 340),
+  lightingHold: defaultSkinAsset("lightingL-0", 384, 384),
+};
+
+// A stage piece as drawn: the skin's own, else the game's default where the
+// skin leaves it to the game. Resolved at draw time like the keys.
+export function getReplaySkinStageAsset(
+  profile: Pick<ReplaySkinKeymodeProfile, "assets" | "defaultStage">,
+  piece: ReplaySkinDefaultStagePiece,
+): ReplaySkinImageAsset | undefined {
+  return profile.assets.stage[piece] ?? (profile.defaultStage.includes(piece) ? DEFAULT_STAGE_ASSETS[piece] : undefined);
+}
+
+// The same classic-skin files the stable results screen draws.
+// A judgement as lazer's LegacyManiaJudgementPiece animates it, which follows
+// stable's overlapping transforms: it pops to full size for an instant, then
+// rests at 0.7 until it fades.
+export const SKIN_JUDGEMENT_REST_SCALE = 0.7;
+export const SKIN_JUDGEMENT_DURATION_MS = 220;
+
+export function skinJudgementAnimation(elapsedMs: number, miss: boolean): { scale: number; alpha: number } {
+  const fade = Math.max(0, Math.min(1, (elapsedMs - 180) / 40));
+  const alpha = Math.min(1, Math.max(0, elapsedMs) / 20) * (1 - fade * fade);
+  if (miss) return { scale: 1.2 - 0.2 * Math.min(1, Math.max(0, elapsedMs) / 100), alpha };
+  if (elapsedMs < 40) return { scale: 0.8 + 0.2 * (Math.max(0, elapsedMs) / 40), alpha };
+  if (elapsedMs < 80) return { scale: 0.85 - 0.15 * ((elapsedMs - 40) / 40), alpha };
+  return { scale: SKIN_JUDGEMENT_REST_SCALE - 0.3 * fade * fade, alpha };
+}
+
+function defaultJudgementAsset(name: string, width: number, height: number): ReplaySkinImageAsset {
+  return { name: `${name}.png`, src: `/images/stable-results/${name}@2x.png`, width, height, scale: 2 };
+}
+
+const DEFAULT_JUDGEMENT_ASSETS: Required<ReplaySkinJudgementAssets> = {
+  hit0: defaultJudgementAsset("mania-hit0", 362, 198),
+  hit50: defaultJudgementAsset("mania-hit50", 284, 226),
+  hit100: defaultJudgementAsset("mania-hit100", 364, 232),
+  hit200: defaultJudgementAsset("mania-hit200", 414, 240),
+  hit300: defaultJudgementAsset("mania-hit300", 452, 262),
+  hit300g: defaultJudgementAsset("mania-hit300g-0", 376, 182),
+};
+
+// The judgements as the game shows them: the skin's own, and the game's default
+// for each one it does not ship. A keymode no skin was imported into (it has no
+// lighting scales) has none to fill.
+export function getReplaySkinJudgementArt(
+  profile: Pick<ReplaySkinKeymodeProfile, "assets" | "lightingScales">,
+): ReplaySkinJudgementAssets {
+  const own = profile.assets.judgements;
+  if (profile.lightingScales.length === 0) return own;
+  return {
+    hit0: own.hit0 ?? DEFAULT_JUDGEMENT_ASSETS.hit0,
+    hit50: own.hit50 ?? DEFAULT_JUDGEMENT_ASSETS.hit50,
+    hit100: own.hit100 ?? DEFAULT_JUDGEMENT_ASSETS.hit100,
+    hit200: own.hit200 ?? DEFAULT_JUDGEMENT_ASSETS.hit200,
+    hit300: own.hit300 ?? DEFAULT_JUDGEMENT_ASSETS.hit300,
+    hit300g: own.hit300g ?? DEFAULT_JUDGEMENT_ASSETS.hit300g,
+  };
+}
+
+const DEFAULT_COMBO_DIGITS: ReplaySkinImageAsset[] = [
+  [66, 92], [34, 92], [62, 90], [62, 92], [64, 92], [62, 90], [68, 92], [62, 92], [68, 92], [68, 90],
+].map(([width, height], digit) => ({
+  name: `score-${digit}.png`, src: `/images/stable-results/score-${digit}@2x.png`, width, height, scale: 2,
+}));
+
+// The combo digits as the game shows them: the skin's own, with the game's
+// default digits where the skin leaves them to it.
+export function getReplaySkinComboArt(
+  profile: Pick<ReplaySkinKeymodeProfile, "assets" | "defaultCombo">,
+): { overlap: number; digits: Array<ReplaySkinImageAsset | null> } | null {
+  const own = profile.assets.combo;
+  if (profile.defaultCombo == null) return own;
+  return {
+    overlap: profile.defaultCombo,
+    digits: DEFAULT_COMBO_DIGITS.map((digit, index) => own?.digits[index] ?? digit),
+  };
 }
 
 export type ReplaySkinStagePositionKey = "hitPosition" | "scorePosition" | "comboPosition";
@@ -1264,6 +1514,8 @@ function compactKeymodeProfileV3(profile: ReplaySkinKeymodeProfile): Record<stri
   if (profile.comboHidden) out.t = 1;
   if (profile.noteBodyStyles.length > 0) out.w = profile.noteBodyStyles;
   if (profile.lazerBodies) out.v = 1;
+  if (profile.defaultKeys.some(Boolean)) out.x = profile.defaultKeys;
+  if (profile.defaultStage.length > 0) out.y = profile.defaultStage;
   if (profile.noteHeightScale !== DEFAULT_REPLAY_SKIN_PROFILE.noteHeightScale) out.l = profile.noteHeightScale;
   const hasAssets = profile.assets.columns.length > 0
     || profile.assets.combo !== null
@@ -1294,6 +1546,8 @@ function expandKeymodeProfileV3(value: unknown): Record<string, unknown> {
     comboHidden: raw.t === 1,
     noteBodyStyles: raw.w,
     lazerBodies: raw.v === 1,
+    defaultKeys: raw.x,
+    defaultStage: raw.y,
     noteHeightScale: raw.l,
     assets: raw.m,
   };
