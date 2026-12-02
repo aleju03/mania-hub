@@ -10,8 +10,8 @@ import { pageSeo } from "../lib/seo";
 import { PageHeader } from "../components/layout/PageHeader";
 import { ImageLightbox } from "../components/ui/ImageLightbox";
 import { KNOWN_APPS } from "../lib/companella-integration/shared";
-import { MANIA_BRIDGE_SOURCE_URL, type ManiaBridgeDownloads } from "../lib/mania-bridge";
-import { fetchManiaBridgeRelease } from "../lib/mania-bridge-server";
+import { MANIA_BRIDGE_SOURCE_URL, maniaBridgeOs, type ManiaBridgeDownloads, type ManiaBridgeOs } from "../lib/mania-bridge";
+import { fetchManiaBridgePage, type ManiaBridgePage } from "../lib/mania-bridge-server";
 
 /*
  * /hashi: Hashi's download page, and where the app's Download button opens.
@@ -24,11 +24,11 @@ export const Route = createFileRoute("/hashi")({
   validateSearch: (search: Record<string, unknown>): { f?: FeatureId } => ({
     f: FEATURE_IDS.find((id) => id !== "boards" && id === search.f),
   }),
-  loader: async () => {
+  loader: async (): Promise<ManiaBridgePage> => {
     try {
-      return await fetchManiaBridgeRelease();
+      return await fetchManiaBridgePage();
     } catch {
-      return null;
+      return { release: null, os: null };
     }
   },
   head: ({ match }) => {
@@ -50,19 +50,16 @@ const sendSetting = "Send my plays";
 const shareSetting = "Rich presence";
 const liveSetting = "Liveplay mode";
 
-type Os = "windows" | "linux";
+type Os = ManiaBridgeOs;
 
 const OS_NAME: Record<Os, string> = { windows: "Windows", linux: "Linux" };
 
-/** The visitor's system, read after hydration so the server render stays neutral. Null for anything else. */
-function useDetectedOs(): Os | null {
-  const [os, setOs] = useState<Os | null>(null);
+/** The visitor's system: the server's reading of the request first, then the browser's own after hydration. */
+function useDetectedOs(fromServer: Os | null): Os | null {
+  const [os, setOs] = useState<Os | null>(fromServer);
   useEffect(() => {
     const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-    const platform = `${nav.userAgentData?.platform ?? ""} ${nav.userAgent}`;
-    if (/Android|CrOS/i.test(platform)) return;
-    if (/Windows/i.test(platform)) setOs("windows");
-    else if (/Linux/i.test(platform)) setOs("linux");
+    setOs(maniaBridgeOs(`${nav.userAgentData?.platform ?? ""} ${nav.userAgent}`));
   }, []);
   return os;
 }
@@ -102,8 +99,8 @@ const LINK_ROW = "flex items-center text-[12px] text-osu-f1 [&>*+*]:ml-3 [&>*+*]
 const SMALL_LINK = "inline-flex items-center gap-1.5 transition-colors hover:text-white";
 
 /** The installers: the visitor's system as the button, the rest as small links under it. */
-function Downloads({ downloads }: { downloads: ManiaBridgeDownloads | null }) {
-  const os = useDetectedOs();
+function Downloads({ downloads, os: serverOs }: { downloads: ManiaBridgeDownloads | null; os: Os | null }) {
+  const os = useDetectedOs(serverOs);
   if (!downloads || (!downloads.windows && !downloads.appImage)) {
     return (
       <div className="mt-5 rounded-full bg-osu-b4 px-7 py-3 text-[15px] font-bold text-osu-f1">
@@ -236,7 +233,7 @@ const LINK = "text-white underline decoration-white/30 underline-offset-2 transi
 function BridgePage() {
   const { t } = useLingui();
   const app = KNOWN_APPS["mania-bridge"];
-  const release = Route.useLoaderData();
+  const { release, os } = Route.useLoaderData();
   const active: FeatureId = Route.useSearch().f ?? "boards";
   const navigate = useNavigate();
 
@@ -384,7 +381,7 @@ function BridgePage() {
               <Trans>Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong.</Trans>
             </p>
 
-            <Downloads downloads={release?.downloads ?? null} />
+            <Downloads downloads={release?.downloads ?? null} os={os} />
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-osu-f1">
               {release && (
                 <>
