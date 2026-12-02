@@ -225,7 +225,9 @@ field we would have to distrust is better refused than silently accepted.
 
 `game_client` is `stable` or `lazer`. It only names what the client is about
 to send: processing reads the game from the replay's version field, and a
-manifest that names the other one is rejected (`game_client_mismatch`).
+manifest that names the other one is rejected (`game_client_mismatch`). `etterna`
+is the third (see "Etterna plays"): its replay is a stable-format file, so
+only the manifest can say Etterna.
 
 The response says which assets the server still needs. `needs_beatmap: false`
 is answered only when the exact bytes are verified to exist and are reusable by
@@ -499,6 +501,48 @@ to. The 39 lazer replays above (30 at 1.0x, 9 between 1.05x and 1.5x) all read
 0.01, and a claim within 10% of the real rate reads as consistent. Rows
 checked before 2026-10-01 carry `not_stable` for a lazer header, which the
 check did not read then.
+
+### Etterna plays
+
+Hashi sends Etterna plays as Etterna plays (`game_client: "etterna"`), not as
+osu! ones. The chart is an `.osu` Hashi converts from the Etterna chart (notes
+at Etterna's times, mines dropped, rolls as holds, OD 8 as a placeholder),
+stored as a local chart. The replay is a stable-format `.osr` built from
+Etterna's input log, frames in chart time, mirror undone, header counts
+Etterna's judgements at the played judge (W1 to W5 in geki, 300, katu, 100,
+50). Shuffle and other note-changing mods are never sent.
+
+- **Manifest.** The `etterna` block is required on an Etterna manifest and
+  refused on any other (`invalid_etterna_block`): `rate` (0.05 steps, 0.7 to
+  3.0; an `.osr` can only say DT or HT), `chart_key`, `score_key`, `wife`,
+  `judge` (1 to 9), `holds`, `mines_hit`, `etterna_version`. Its rate,
+  score key and mines hit join the idempotency hash; other manifests keep
+  their old form. The header's mod bits must be empty or the chart's own key
+  mod (`etterna_header_mods`), and a lazer-format file is
+  `game_client_mismatch`. Presence and live spectating stay osu!-only.
+- **Judge** (`etterna-judge.ts`). A press takes the closest unjudged note in
+  its column within the miss window (the earlier on a tie). Windows are J4's
+  22.5/45/90/135/180 ms times the judge's scale (J1 1.5 to J9 0.2), in real
+  time. A hold's head is a tap and its tail is not judged: it is let go after
+  250 ms up (real time, not scaled), and missed with its head. Wife3 per head,
+  -4.5 per hold let go or missed, -7 per mine (`mines_hit`, the one count
+  taken as sent: mines are not in the chart), over 2 a note. Presses pair at
+  the played judge; the rating reads the J4 re-score, as Etterna's
+  SSRNormPercent does, and the site shows Wife3 at the played judge. The
+  header-vs-frames review check compares the header with the played-judge
+  counts. The sent `wife` and `holds` are stored, never used; a Wife3 gap
+  over 0.5 points is logged (`companella_etterna_wife_disagrees`).
+- **Stored.** `game_client = 'etterna'`, `runtime_rate` from the manifest.
+  The osu! count and accuracy columns hold the same presses judged by osu!
+  stable at OD 8 (`ETTERNA_OSU_OD`, whatever the file says), so the dan bars
+  and Prism read an Etterna play in osu!'s currency: J4's windows are wider
+  than OD 8's and its own counts would read high. `etterna_json` keeps Wife3
+  (J4 and played judge), the judge, Etterna's counts, holds, mines, keys and
+  what Etterna sent. The timing row's press target is the J4 Wife3, so the
+  re-rate reads it as for any import.
+- **Not read.** No idle-frame rate check (Etterna's log has no 60 Hz clock), no
+  pp, no official timing pairing, no Map Scores board. Etterna plays count
+  toward dan and skill ratings like other imports.
 
 ## Timing for official plays
 

@@ -280,7 +280,8 @@ export function getDisplayedTotalScore(score: ScoreLike): number | null {
 
 function isLegacySubmittedScore(score: ScoreLike): boolean {
   const client = (score as { companella?: { client?: string } }).companella?.client;
-  if (client) return client === "stable";
+  // An Etterna play's replay is a stable-format file, and it has no lazer score.
+  if (client) return client === "stable" || client === "etterna";
   if (score.type != null && score.type !== "solo_score") {
     return true;
   }

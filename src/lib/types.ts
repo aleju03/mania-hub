@@ -203,7 +203,10 @@ export interface CompanellaScoreMark {
   /** A play an admin entered by hand: the video it was entered from, when one was given. */
   video?: string;
   /** The client it was played on. The legacy total cannot say: a stable entry with no score has 0 there too. */
-  client?: "stable" | "lazer";
+  client?: "stable" | "lazer" | "etterna";
+  /** An Etterna play: `accuracy` is its Wife3 at the judge it was played on; this is that judge and the osu! accuracy of the same
+   *  presses judged by osu! at OD 8 (null where they were not judged). */
+  etterna?: { judge: number; osuAccuracy: number | null };
 }
 
 export interface OsuScore {
