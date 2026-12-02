@@ -1,10 +1,7 @@
 /*
  * Hashi release info, read by /hashi and served to the app as /hashi/latest.json (and /bridge/latest.json for 0.1.0).
- * Bump the version when a new build is published on GitHub; the site then serves that release's update file
- * and its installers, and the app offers the update.
+ * The release itself comes from GitHub's newest published release, so publishing a draft there is the whole release.
  */
-export const MANIA_BRIDGE_VERSION = "1.0.2";
-
 export const MANIA_BRIDGE_REPO = "aleju03/hashi";
 export const MANIA_BRIDGE_SOURCE_URL = `https://github.com/${MANIA_BRIDGE_REPO}`;
 
@@ -14,4 +11,10 @@ export interface ManiaBridgeDownloads {
   appImage: string | null;
   deb: string | null;
   rpm: string | null;
+}
+
+/** The current release for /hashi: its version and installers. */
+export interface ManiaBridgeRelease {
+  version: string;
+  downloads: ManiaBridgeDownloads | null;
 }

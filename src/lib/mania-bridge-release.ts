@@ -1,16 +1,18 @@
-import { MANIA_BRIDGE_REPO, MANIA_BRIDGE_VERSION, type ManiaBridgeDownloads } from "./mania-bridge";
+import { MANIA_BRIDGE_REPO, type ManiaBridgeDownloads } from "./mania-bridge";
 
 /*
  * The current Hashi release's update file, the latest.json the release workflow uploads (Tauri's updater
- * format: version, notes, and a signed installer URL per platform). Server only. Fetched from GitHub and kept for
- * five minutes, a failure included; null while there is no published release (or the repository is private), when
- * /hashi/latest.json falls back to the bare version and the app offers its Download button instead of Update.
+ * format: version, notes, and a signed installer URL per platform). Server only. Read from GitHub's newest
+ * published release (the latest/download URL redirects there and skips drafts and pre-releases), so publishing a
+ * draft releases it with no site deploy. Kept for five minutes; when GitHub fails or serves a bad file, the last good
+ * one stays in use, and before any has been read /hashi/latest.json answers 503, which the app takes as no update.
  * The app installs only builds signed with its own key, so this only decides when an update is offered.
  */
 
 const CACHE_MS = 5 * 60_000;
 const MAX_BYTES = 64 * 1024;
 const RELEASE_PREFIX = `https://github.com/${MANIA_BRIDGE_REPO}/releases/download/`;
+const LATEST_URL = `https://github.com/${MANIA_BRIDGE_REPO}/releases/latest/download/latest.json`;
 
 export interface ManiaBridgeManifest {
   version: string;
@@ -18,7 +20,8 @@ export interface ManiaBridgeManifest {
   [key: string]: unknown;
 }
 
-let cached: { at: number; version: string; manifest: ManiaBridgeManifest | null } | null = null;
+let checkedAt = 0;
+let lastGood: ManiaBridgeManifest | null = null;
 
 function parseManifest(text: string): ManiaBridgeManifest | null {
   let value: unknown;
@@ -29,7 +32,7 @@ function parseManifest(text: string): ManiaBridgeManifest | null {
   }
   if (!value || typeof value !== "object") return null;
   const manifest = value as Record<string, unknown>;
-  if (typeof manifest.version !== "string" || manifest.version.replace(/^v/, "") !== MANIA_BRIDGE_VERSION) return null;
+  if (typeof manifest.version !== "string" || !manifest.version) return null;
   const platforms = manifest.platforms;
   if (!platforms || typeof platforms !== "object") return null;
   // Every installer must be this repository's own release asset, so the page never links anywhere else.
@@ -42,19 +45,19 @@ function parseManifest(text: string): ManiaBridgeManifest | null {
 
 export async function readManiaBridgeManifest(): Promise<ManiaBridgeManifest | null> {
   const now = Date.now();
-  if (cached && cached.version === MANIA_BRIDGE_VERSION && now - cached.at < CACHE_MS) return cached.manifest;
-  let manifest: ManiaBridgeManifest | null = null;
+  if (checkedAt && now - checkedAt < CACHE_MS) return lastGood;
+  checkedAt = now;
   try {
-    const response = await fetch(`${RELEASE_PREFIX}v${MANIA_BRIDGE_VERSION}/latest.json`, { signal: AbortSignal.timeout(5_000) });
+    const response = await fetch(LATEST_URL, { signal: AbortSignal.timeout(5_000) });
     if (response.ok) {
       const text = await response.text();
-      if (text.length <= MAX_BYTES) manifest = parseManifest(text);
+      const manifest = text.length <= MAX_BYTES ? parseManifest(text) : null;
+      if (manifest) lastGood = manifest;
     }
   } catch {
-    manifest = null;
+    // Keep the last good file.
   }
-  cached = { at: now, version: MANIA_BRIDGE_VERSION, manifest };
-  return manifest;
+  return lastGood;
 }
 
 export function maniaBridgeDownloads(manifest: ManiaBridgeManifest | null): ManiaBridgeDownloads | null {
@@ -69,10 +72,16 @@ export function maniaBridgeDownloads(manifest: ManiaBridgeManifest | null): Mani
   return downloads.windows || downloads.appImage || downloads.deb || downloads.rpm ? downloads : null;
 }
 
-/** The update check's answer: the release file as published, or the bare version while there is none. */
+/** The update check's answer: the release file as published, or a 503 before one has been read. */
 export async function maniaBridgeLatestResponse(): Promise<Response> {
   const manifest = await readManiaBridgeManifest();
-  return new Response(JSON.stringify(manifest ?? { version: MANIA_BRIDGE_VERSION }), {
+  if (!manifest) {
+    return new Response(JSON.stringify({ error: "no release" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" },
+    });
+  }
+  return new Response(JSON.stringify(manifest), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "public, max-age=300",

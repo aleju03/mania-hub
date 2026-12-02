@@ -10,8 +10,8 @@ import { pageSeo } from "../lib/seo";
 import { PageHeader } from "../components/layout/PageHeader";
 import { ImageLightbox } from "../components/ui/ImageLightbox";
 import { KNOWN_APPS } from "../lib/companella-integration/shared";
-import { MANIA_BRIDGE_SOURCE_URL, MANIA_BRIDGE_VERSION, type ManiaBridgeDownloads } from "../lib/mania-bridge";
-import { fetchManiaBridgeDownloads } from "../lib/mania-bridge-server";
+import { MANIA_BRIDGE_SOURCE_URL, type ManiaBridgeDownloads } from "../lib/mania-bridge";
+import { fetchManiaBridgeRelease } from "../lib/mania-bridge-server";
 
 /*
  * /hashi: Hashi's download page, and where the app's Download button opens.
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/hashi")({
   }),
   loader: async () => {
     try {
-      return await fetchManiaBridgeDownloads();
+      return await fetchManiaBridgeRelease();
     } catch {
       return null;
     }
@@ -236,7 +236,7 @@ const LINK = "text-white underline decoration-white/30 underline-offset-2 transi
 function BridgePage() {
   const { t } = useLingui();
   const app = KNOWN_APPS["mania-bridge"];
-  const downloads = Route.useLoaderData();
+  const release = Route.useLoaderData();
   const active: FeatureId = Route.useSearch().f ?? "boards";
   const navigate = useNavigate();
 
@@ -384,10 +384,14 @@ function BridgePage() {
               <Trans>Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong.</Trans>
             </p>
 
-            <Downloads downloads={downloads} />
+            <Downloads downloads={release?.downloads ?? null} />
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-osu-f1">
-              <span>v{MANIA_BRIDGE_VERSION}</span>
-              <span aria-hidden className={DIVIDER} />
+              {release && (
+                <>
+                  <span>v{release.version}</span>
+                  <span aria-hidden className={DIVIDER} />
+                </>
+              )}
               <span>{t`Windows and Linux`}</span>
               <span aria-hidden className={DIVIDER} />
               <span>{t`lazer and stable`}</span>
