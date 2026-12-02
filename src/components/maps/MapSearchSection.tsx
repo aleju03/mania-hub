@@ -12,6 +12,9 @@ import {
 import { formatDuration, formatNumber } from "../../lib/format";
 import { Pagination } from "../ui/Pagination";
 import { MapDetailModal } from "./MapDetailModal";
+import { loadMapSet, useMapSetLoad } from "../../lib/map-set-loader";
+import { MapSetBusyError } from "../../lib/live-backend";
+import { AddMapPrompt } from "./AddMapPrompt";
 import { MapPreviewPlayerBar, useMapPreviewAudio } from "./MapPreviewAudio";
 import { SkillPicker, validPatternIds, validSkillIds } from "./PatternPicker";
 import { playPatternHit } from "./patternSfx";
@@ -1625,6 +1628,11 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<LiveMapSearchEntry | null>(null);
+  // "Add map" on an id or link the catalog lacks: the set read from osu!,
+  // shown in place of the empty result for that query while its diffs fill in.
+  const [addState, setAddState] = useState<{ q: string; status: "adding" | "missing" | "error" | "busy" } | null>(null);
+  const [added, setAdded] = useState<{ q: string; setId: number } | null>(null);
+  const addedLoad = useMapSetLoad(added?.setId);
   // Shared audio for the per-card preview buttons; one card playing at a time.
   const preview = useMapPreviewAudio();
   const { stop: stopPreview } = preview;
@@ -1772,10 +1780,17 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey, liveBackendEnabled, awaitingSavedSort]);
 
-  const items = result?.items ?? lastResultRef.current?.items ?? [];
+  const fetchedItems = result?.items ?? lastResultRef.current?.items ?? [];
+  // The search answer is cached for a short while server-side, so a set just
+  // added is shown from the add itself rather than by searching again.
+  const addedEntry = added && added.q === ui.q && (addedLoad?.status === "filling" || addedLoad?.status === "done") ? addedLoad.entry : null;
+  const items = useMemo(
+    () => (fetchedItems.length === 0 && addedEntry ? [addedEntry] : fetchedItems),
+    [fetchedItems, addedEntry],
+  );
   // Skip order for the preview player: the grid as shown.
   const previewTracks = useMemo(() => items.map(toPreviewTrack), [items]);
-  const total = result?.total ?? lastResultRef.current?.total ?? 0;
+  const total = fetchedItems.length === 0 && addedEntry ? 1 : result?.total ?? lastResultRef.current?.total ?? 0;
   // The backend stops counting at its cap; render the honest "5,000+".
   const totalCapped = (result ?? lastResultRef.current)?.totalCapped === true;
   const totalLabel = `${formatNumber(total)}${totalCapped ? "+" : ""}`;
@@ -1797,8 +1812,7 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, hasLoadedResult, items.length, ui.page, totalPages]);
 
-  const hasActiveFilters =
-    ui.q.trim() !== "" ||
+  const hasNonTextFilters =
     ui.keys.length > 0 ||
     ui.keysExclude.length > 0 ||
     ui.statuses.length > 0 ||
@@ -1814,6 +1828,32 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
     ui.lenMin > 0 || ui.lenMax > 0 ||
     ui.lnMin > 0 || ui.lnMax > 0 ||
     (!noDans && (ui.danMin != null || ui.danMax != null));
+  const hasActiveFilters = ui.q.trim() !== "" || hasNonTextFilters;
+
+  // A lone link or id with nothing else set, which names a map to fetch.
+  const addQuery = ui.q.trim();
+  const canAddMap = !hasNonTextFilters && (
+    /^\d{4,10}$/.test(addQuery)
+    || /^(id|set)=\d+$/i.test(addQuery)
+    || /ppy\.sh\/(beatmapsets|beatmaps|b|s)\/\d+/i.test(addQuery)
+  );
+  const addStatus = addState && addState.q === ui.q ? addState.status : null;
+  const addMap = () => {
+    const q = ui.q;
+    setAddState({ q, status: "adding" });
+    loadMapSet(q.trim())
+      .then((entry) => {
+        if (!entry) {
+          setAddState({ q, status: "missing" });
+          return;
+        }
+        setAddState(null);
+        setAdded({ q, setId: entry.beatmapsetId });
+        stopPreview();
+        setDetail(entry);
+      })
+      .catch((error: unknown) => setAddState({ q, status: error instanceof MapSetBusyError ? "busy" : "error" }));
+  };
 
   // How many collapsed filters are active, for the mobile toggle's badge.
   // Skills and patterns stay visible above the toggle, so they don't count.
@@ -2022,6 +2062,8 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
           <div className="transition-opacity" aria-busy="true">
             <SearchCardGridSkeleton count={SEARCH_INITIAL_SKELETON_COUNT} />
           </div>
+        ) : items.length === 0 && !loading && canAddMap ? (
+          <AddMapPrompt status={addStatus} onAdd={addMap} />
         ) : items.length === 0 && !loading ? (
           <div className="py-16 text-center text-[13px] text-osu-f1"><Trans>No maps match these filters.</Trans></div>
         ) : (

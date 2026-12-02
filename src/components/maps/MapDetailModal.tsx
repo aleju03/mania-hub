@@ -1,7 +1,7 @@
 import { Fragment, useCallback, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { fetchLiveChartAnalysis, fetchLiveRateChartAnalysis, isLocalChartId, type LiveChartAnalysisCluster, type LiveChartAnalysisDetail, type LiveMapSearchEntry, type LiveRateChartAnalysis, type LivePlayerSkillScoreDetails } from "../../lib/live-backend";
+import { fetchFreshLiveMapSearchEntry, fetchLiveChartAnalysis, fetchLiveRateChartAnalysis, isLocalChartId, type LiveChartAnalysisCluster, type LiveChartAnalysisDetail, type LiveMapSearchEntry, type LiveRateChartAnalysis, type LivePlayerSkillScoreDetails } from "../../lib/live-backend";
 import type { MapsFavouriteBeatmapset, OsuScore } from "../../lib/types";
 import { formatDuration, formatNumber, intlLocaleTag } from "../../lib/format";
 import { useLocale } from "../../lib/locale-context";
@@ -38,6 +38,7 @@ import { HoverTip } from "../ui/HoverTip";
 import { ChartLabelSection } from "./ChartLabelReport";
 import { useAuth } from "../../lib/auth-context";
 import { resolveShownMsd } from "../../lib/shown-msd";
+import { loadMapSet, useMapSetLoad } from "../../lib/map-set-loader";
 import { DiffTabs, InlineStats, MapDetailHeader, type DetailStars, type InlineStat } from "./MapDetailHeader";
 
 // The banner art lands after the modal does, so it fades in rather than
@@ -385,6 +386,13 @@ function SpeedModBadge({ mod, rate, on, min, max, onToggle, onRate }: {
     </span>
   );
 }
+
+// How long an open modal waits for a just-added chart's analysis job.
+const ANALYSIS_POLL_MS = 5_000;
+const ANALYSIS_WAIT_MS = 3 * 60_000;
+// Charts that never got their analysis while a modal waited, so reopening one
+// shows the pattern profile instead of loading again.
+const analysisGaveUp = new Set<number>();
 
 function PendingMsdBlock({ label }: { label?: string }) {
   const { t } = useLingui();
@@ -855,7 +863,7 @@ function ClustersBlock({ analysis, pending, rate = 1 }: { analysis: LiveChartAna
 }
 
 export function MapDetailModal({
-  entry,
+  entry: entryProp,
   onClose,
   play,
   status = "ready",
@@ -884,6 +892,26 @@ export function MapDetailModal({
   status?: "ready" | "pending" | "missing" | "error";
 }) {
   const { t, i18n } = useLingui();
+  // "Load all difficulties" (here or from the /maps Add map prompt) swaps in
+  // the set's fuller diff list as it is indexed; the rest of the entry stays.
+  const setLoad = useMapSetLoad(entryProp && entryProp.beatmapId > 0 ? entryProp.beatmapsetId : null);
+  const loadedSet = setLoad?.status === "filling" || setLoad?.status === "done" ? setLoad.entry : null;
+  // Diffs whose chart analysis landed while the modal was open (see the poll
+  // below), by beatmap id, swapped in over the entry's copies.
+  const [analyzedDiffs, setAnalyzedDiffs] = useState<Record<number, LiveMapSearchEntry>>({});
+  const entry = useMemo(() => {
+    let next = entryProp;
+    if (next && loadedSet?.diffs && loadedSet.beatmapsetId === next.beatmapsetId && loadedSet.diffs.length > (next.diffs?.length ?? 1)) {
+      next = { ...next, diffs: loadedSet.diffs, diffCount: loadedSet.diffs.length };
+    }
+    if (!next || Object.keys(analyzedDiffs).length === 0) return next;
+    const own = analyzedDiffs[next.beatmapId];
+    return {
+      ...next,
+      ...(own ? { ...own, covers: next.covers, diffs: next.diffs, diffCount: next.diffCount } : {}),
+      diffs: next.diffs?.map((diff) => analyzedDiffs[diff.beatmapId] ? { ...analyzedDiffs[diff.beatmapId], covers: null } : diff),
+    };
+  }, [entryProp, loadedSet, analyzedDiffs]);
   const intlLocale = intlLocaleTag(useLocale());
   const compactPlays = (n: number) => new Intl.NumberFormat(intlLocale, { notation: "compact", maximumFractionDigits: 1 }).format(Math.max(0, n));
   // Which diff of the set is in focus; defaults to the entry's representative.
@@ -984,6 +1012,48 @@ export function MapDetailModal({
       cancelled = true;
     };
   }, [activeBeatmapId, analysisByBeatmap]);
+  // A chart just added from osu! has its quick pattern pass but not yet its
+  // full analysis (MSD, dan), which a job runs a moment later: poll the entry
+  // until it lands, then refetch the analysis detail for it.
+  // Only for a set loaded from osu! this visit, and only while the analysis
+  // row is still missing: a chart that was analyzed and has no MSD keeps its
+  // pattern profile.
+  const awaitingAnalysisId = status === "ready" && loadedSet != null && active && active.beatmapId > 0 && !active.msd
+    && (analysisByBeatmap[active.beatmapId] === undefined || analysisByBeatmap[active.beatmapId]?.status === "missing")
+    && !analysisGaveUp.has(active.beatmapId)
+    ? active.beatmapId : null;
+  const [, setGaveUpTick] = useState(0);
+  useEffect(() => {
+    if (awaitingAnalysisId == null) return;
+    const id = awaitingAnalysisId;
+    const startedAt = Date.now();
+    let timer = 0;
+    let cancelled = false;
+    const tick = async () => {
+      const fresh = await fetchFreshLiveMapSearchEntry(id);
+      if (cancelled) return;
+      if (fresh?.msd) {
+        setAnalyzedDiffs((prev) => ({ ...prev, [id]: fresh }));
+        setAnalysisByBeatmap((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        return;
+      }
+      if (Date.now() - startedAt > ANALYSIS_WAIT_MS) {
+        analysisGaveUp.add(id);
+        setGaveUpTick((n) => n + 1);
+        return;
+      }
+      timer = window.setTimeout(tick, ANALYSIS_POLL_MS);
+    };
+    timer = window.setTimeout(tick, ANALYSIS_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [awaitingAnalysisId]);
   const activeAnalysis = activeBeatmapId != null ? analysisByBeatmap[activeBeatmapId] ?? null : null;
   const activeOd = active?.od ?? activeAnalysis?.od ?? null;
   // True while a freshly selected diff's analysis is still being fetched (its
@@ -1208,8 +1278,30 @@ export function MapDetailModal({
   // Every matching diff of the set, easiest first. Shared by Map info and
   // Scores, where switching diffs switches the board. A lone diff still gets
   // its tab: it is the only place the modal names the diff.
+  // The catalog holds only the diffs someone played; this reads the rest of
+  // the set from osu!. Gone once it ran for the set this visit.
+  const remainingDiffs = setLoad?.status === "filling" ? Math.max(1, setLoad.total - (setLoad.entry.diffs?.length ?? 1)) : 0;
+  const canLoadSet = entry != null && numbersKnown && !local && entry.beatmapId > 0 && entry.beatmapsetId > 0 && setLoad?.status !== "done";
+  const loadSetButton = canLoadSet && entry ? (
+    <button
+      type="button"
+      disabled={setLoad?.status === "loading" || setLoad?.status === "filling"}
+      onClick={() => { void loadMapSet(`id=${entry.beatmapId}`, entry.beatmapsetId).catch(() => {}); }}
+      className="shrink-0 cursor-pointer px-2.5 pb-1.5 pt-1 text-[11.5px] font-semibold text-osu-f1 hover:text-osu-l1 disabled:cursor-default disabled:hover:text-osu-f1"
+    >
+      {setLoad?.status === "loading"
+        ? t`Loading difficulties...`
+        : setLoad?.status === "filling"
+          ? t`Loading ${remainingDiffs} more...`
+          : setLoad?.status === "failed"
+            ? t`Couldn't load them, try again`
+            : setLoad?.status === "busy"
+              ? t`Too many just now, try again later`
+            : t`Load all difficulties`}
+    </button>
+  ) : null;
   const diffPicker = active && diffs.length > 0 ? (
-    <DiffTabs diffs={diffs.map((diff) => ({ ...diff, stars: diffStars(diff) }))} activeId={active.beatmapId} mixedKeys={mixedKeys} onSelect={setSelectedDiffId} />
+    <DiffTabs diffs={diffs.map((diff) => ({ ...diff, stars: diffStars(diff) }))} activeId={active.beatmapId} mixedKeys={mixedKeys} onSelect={setSelectedDiffId} trailing={loadSetButton} />
   ) : null;
 
   if (typeof document === "undefined") return null;
@@ -1336,7 +1428,7 @@ export function MapDetailModal({
                       labelReport={local || playedInverse ? null : { filedTile: headerTiles[0] ?? (active.dan?.family === "ln" ? "ln" : null) }}
                     />
                   </div>
-                ) : pending || (offCatalog && ratePending) ? <PendingMsdBlock /> : null}
+                ) : pending || (offCatalog && ratePending) || awaitingAnalysisId != null ? <PendingMsdBlock /> : null}
                 <ClustersBlock analysis={activeAnalysis} pending={analysisPending} rate={playRate} />
 
                 {/* The card's filled primary chip (the index's family verdict)
@@ -1355,7 +1447,7 @@ export function MapDetailModal({
                 )}
 
                 {/* Pattern profile: radar + the raw numbers */}
-                {!active.msd && patterns.length > 0 && (
+                {!active.msd && awaitingAnalysisId == null && patterns.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-osu-f1/55">{t`Pattern profile`}</span>
                     <div className="grid items-center gap-3 rounded-lg bg-white/[0.04] p-3 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">

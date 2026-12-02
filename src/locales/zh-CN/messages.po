@@ -3719,6 +3719,10 @@ msgstr "送你一点小礼物"
 msgid "A live feed of your tracked plays, your playstyle fingerprint, when you play, and records the osu! profile never shows you."
 msgstr "实时显示你被追踪的成绩、你的打法特征、你什么时候打图，以及 osu! 个人资料从不告诉你的各项记录。"
 
+#: src/components/maps/AddMapPrompt.tsx
+msgid "A lot of maps were added just now. Try again in a few minutes."
+msgstr "刚刚添加的谱面太多了。请过几分钟再试。"
+
 #: src/routes/pull/$ownerId/$cardId.tsx
 msgid "A maniacard pulled from a booster pack. Open your own packs and build a collection."
 msgstr "从补充包中抽到的 maniacard。打开你自己的卡包，建立收藏册。"
@@ -4405,6 +4409,10 @@ msgstr "添加图层"
 msgid "Add link…"
 msgstr "添加链接…"
 
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "Add map"
+#~ msgstr "添加谱面"
+
 #: src/components/maps/UserCollectionEditor.tsx
 msgid "Add maps"
 msgstr "添加谱面"
@@ -4499,6 +4507,10 @@ msgstr "添加了 {0}"
 #: src/components/player/SkillsUntrackedNotice.tsx
 msgid "Adding you…"
 msgstr "正在加入…"
+
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "Adding..."
+#~ msgstr "正在添加..."
 
 #: src/routes/report.tsx
 #~ msgid "Additional information you sent"
@@ -8488,6 +8500,10 @@ msgstr "无法上传该文件。"
 msgid "Could not upload that image."
 msgstr "无法上传这张图片。"
 
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "Couldn't add it. Try again in a bit."
+#~ msgstr "无法添加。请稍后再试。"
+
 #: src/routes/recommendations.tsx
 msgid "Couldn't build recommendations"
 msgstr "无法生成推荐"
@@ -8655,6 +8671,10 @@ msgstr "无法加载上传列表，刷新重试。"
 msgid "Couldn't load the uploads."
 msgstr "无法加载上传的回放。"
 
+#: src/components/maps/MapDetailModal.tsx
+msgid "Couldn't load them, try again"
+msgstr "加载失败，请重试"
+
 #: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Couldn't load this beatmapset."
 msgstr "无法加载这个谱面集。"
@@ -8706,6 +8726,10 @@ msgstr "无法创建密钥。请重试。"
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Couldn't play chart preview audio"
 msgstr "无法播放谱面预览音频"
+
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Couldn't reach osu!. Try again in a bit."
+msgstr "无法连接 osu!。请稍后再试。"
 
 #: src/components/packs/GoatPoll.tsx
 msgid "Couldn't reach the server."
@@ -15840,6 +15864,10 @@ msgstr "在样式标签页加载自定义皮肤即可使用它的打击音。没
 msgid "Load a player's me! page"
 msgstr "加载某位玩家的 me! 页面"
 
+#: src/components/maps/MapDetailModal.tsx
+msgid "Load all difficulties"
+msgstr "加载全部难度"
+
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "Load into editor"
 msgstr "载入编辑器"
@@ -15913,6 +15941,10 @@ msgstr "加载 {0} 失败"
 msgid "Loading {countryName} snipes…"
 msgstr "正在加载 {countryName} 狙击…"
 
+#: src/components/maps/MapDetailModal.tsx
+msgid "Loading {remainingDiffs} more..."
+msgstr "还在加载 {remainingDiffs} 个..."
+
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading audio preview…"
 msgstr "正在加载试听音频…"
@@ -15946,6 +15978,10 @@ msgstr "正在加载收藏…"
 #: src/components/maps/UserCollectionsSection.tsx
 msgid "Loading collections..."
 msgstr "正在加载收藏夹…"
+
+#: src/components/maps/MapDetailModal.tsx
+msgid "Loading difficulties..."
+msgstr "正在加载难度..."
 
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading full audio…"
@@ -16221,9 +16257,17 @@ msgstr "最长连续天数"
 msgid "Look"
 msgstr "外观"
 
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Look it up on osu!"
+msgstr "在 osu! 上查找"
+
 #: src/routes/report.tsx
 msgid "looking into it"
 msgstr "正在排查"
+
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Looking it up..."
+msgstr "正在查找..."
 
 #: src/components/replay/ReplayBrowseView.tsx
 msgid "Looking up score #{scoreId}"
@@ -19266,6 +19310,10 @@ msgstr "没有叫这个名字的。"
 msgid "Nothing has been submitted yet."
 msgstr "还没有提交任何内容。"
 
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Nothing here with that id yet."
+msgstr "这里还没有这个 id 的谱面。"
+
 #: src/routes/recommendations.tsx
 msgid "Nothing here would move your total"
 msgstr "这里没有能提升你总 pp 的谱面"
@@ -20303,6 +20351,14 @@ msgstr "osu! 资源与数据"
 #: src/components/player/AddScoreModal.tsx
 msgid "osu! didn't answer. Try again in a minute."
 msgstr "osu! 没有响应，请一分钟后再试。"
+
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "osu! has no mania map at that link."
+#~ msgstr "该链接在 osu! 上没有 mania 谱面。"
+
+#: src/components/maps/AddMapPrompt.tsx
+msgid "osu! has no mania map with that id."
+msgstr "osu! 上没有这个 id 的 mania 谱面。"
 
 #: src/components/team/TeamProfilePage.tsx
 msgid "osu! has no team with this id."
@@ -30840,6 +30896,10 @@ msgstr "本列表"
 msgid "this map"
 msgstr "这张谱面"
 
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "This map hasn't been added yet."
+#~ msgstr "这张谱面还没有被添加。"
+
 #: src/routes/recommendations.tsx
 msgid "this map is below your level: targets on it will aim higher"
 msgstr "这张图低于你的水平：它的目标分会定得更高"
@@ -31336,6 +31396,10 @@ msgstr "「太难」会把该谱面从你的收益视图中隐藏，「刷够了
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Too heavy to run live: even a tiny frame takes too long. Lighten the loops or the fbm calls."
 msgstr "开销太大，无法实时运行：即使很小的画面也耗时过长。请精简循环或 fbm 调用。"
+
+#: src/components/maps/MapDetailModal.tsx
+msgid "Too many just now, try again later"
+msgstr "刚刚太多了，请稍后再试"
 
 #: src/components/settings/TranslationReportForm.tsx
 #: src/routes/report.tsx

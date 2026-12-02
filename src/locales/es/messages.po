@@ -3707,6 +3707,10 @@ msgstr "Un regalo para ti"
 msgid "A live feed of your tracked plays, your playstyle fingerprint, when you play, and records the osu! profile never shows you."
 msgstr "Un feed en vivo de tus jugadas trackeadas, tu huella de estilo de juego, cuándo juegas y récords que el perfil de osu! nunca te muestra."
 
+#: src/components/maps/AddMapPrompt.tsx
+msgid "A lot of maps were added just now. Try again in a few minutes."
+msgstr "Se agregaron muchos mapas hace un momento. Inténtalo en unos minutos."
+
 #: src/routes/pull/$ownerId/$cardId.tsx
 msgid "A maniacard pulled from a booster pack. Open your own packs and build a collection."
 msgstr "Una maniacard sacada de un pack booster. Abre tus propios packs y arma una colección."
@@ -4393,6 +4397,10 @@ msgstr "Agregar capa"
 msgid "Add link…"
 msgstr "Agregar enlace…"
 
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "Add map"
+#~ msgstr "Agregar mapa"
+
 #: src/components/maps/UserCollectionEditor.tsx
 msgid "Add maps"
 msgstr "Añadir mapas"
@@ -4487,6 +4495,10 @@ msgstr "Agregaste {0}"
 #: src/components/player/SkillsUntrackedNotice.tsx
 msgid "Adding you…"
 msgstr "Agregándote…"
+
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "Adding..."
+#~ msgstr "Agregando..."
 
 #: src/routes/report.tsx
 #~ msgid "Additional information you sent"
@@ -8476,6 +8488,10 @@ msgstr "No se pudo subir ese archivo."
 msgid "Could not upload that image."
 msgstr "No se pudo subir esa imagen."
 
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "Couldn't add it. Try again in a bit."
+#~ msgstr "No se pudo agregar. Inténtalo en un rato."
+
 #: src/routes/recommendations.tsx
 msgid "Couldn't build recommendations"
 msgstr "No se pudieron generar recomendaciones"
@@ -8643,6 +8659,10 @@ msgstr "No se pudieron cargar las subidas; actualiza para reintentar."
 msgid "Couldn't load the uploads."
 msgstr "No se pudieron cargar las repeticiones."
 
+#: src/components/maps/MapDetailModal.tsx
+msgid "Couldn't load them, try again"
+msgstr "No se pudieron cargar, inténtalo de nuevo"
+
 #: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Couldn't load this beatmapset."
 msgstr "No se pudo cargar este beatmapset."
@@ -8694,6 +8714,10 @@ msgstr "No se pudo crear la key. Intenta de nuevo."
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Couldn't play chart preview audio"
 msgstr "No se pudo reproducir el audio de la vista previa"
+
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Couldn't reach osu!. Try again in a bit."
+msgstr "No se pudo conectar con osu!. Inténtalo en un rato."
 
 #: src/components/packs/GoatPoll.tsx
 msgid "Couldn't reach the server."
@@ -15828,6 +15852,10 @@ msgstr "Carga una skin personalizada en la pestaña Estilo para usar sus hitsoun
 msgid "Load a player's me! page"
 msgstr "Cargar la página me! de un jugador"
 
+#: src/components/maps/MapDetailModal.tsx
+msgid "Load all difficulties"
+msgstr "Cargar todas las dificultades"
+
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "Load into editor"
 msgstr "Cargar en el editor"
@@ -15901,6 +15929,10 @@ msgstr "Error al cargar {0}"
 msgid "Loading {countryName} snipes…"
 msgstr "Cargando snipes de {countryName}…"
 
+#: src/components/maps/MapDetailModal.tsx
+msgid "Loading {remainingDiffs} more..."
+msgstr "Cargando {remainingDiffs} más..."
+
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading audio preview…"
 msgstr "Cargando preview de audio…"
@@ -15934,6 +15966,10 @@ msgstr "Cargando colección..."
 #: src/components/maps/UserCollectionsSection.tsx
 msgid "Loading collections..."
 msgstr "Cargando colecciones..."
+
+#: src/components/maps/MapDetailModal.tsx
+msgid "Loading difficulties..."
+msgstr "Cargando dificultades..."
 
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading full audio…"
@@ -16209,9 +16245,17 @@ msgstr "Racha más larga"
 msgid "Look"
 msgstr "Aspecto"
 
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Look it up on osu!"
+msgstr "Buscarlo en osu!"
+
 #: src/routes/report.tsx
 msgid "looking into it"
 msgstr "revisándolo"
+
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Looking it up..."
+msgstr "Buscándolo..."
 
 #: src/components/replay/ReplayBrowseView.tsx
 msgid "Looking up score #{scoreId}"
@@ -19254,6 +19298,10 @@ msgstr "No hay nada con ese nombre."
 msgid "Nothing has been submitted yet."
 msgstr "Todavía no se ha enviado nada."
 
+#: src/components/maps/AddMapPrompt.tsx
+msgid "Nothing here with that id yet."
+msgstr "Todavía no hay nada con ese id."
+
 #: src/routes/recommendations.tsx
 msgid "Nothing here would move your total"
 msgstr "Nada de esto movería tu total"
@@ -20291,6 +20339,14 @@ msgstr "Recursos y datos de osu!"
 #: src/components/player/AddScoreModal.tsx
 msgid "osu! didn't answer. Try again in a minute."
 msgstr "osu! no respondió. Inténtalo de nuevo en un minuto."
+
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "osu! has no mania map at that link."
+#~ msgstr "osu! no tiene un mapa de mania en ese link."
+
+#: src/components/maps/AddMapPrompt.tsx
+msgid "osu! has no mania map with that id."
+msgstr "osu! no tiene un mapa de mania con ese id."
 
 #: src/components/team/TeamProfilePage.tsx
 msgid "osu! has no team with this id."
@@ -30828,6 +30884,10 @@ msgstr "Esta lista"
 msgid "this map"
 msgstr "este mapa"
 
+#: src/components/maps/MapSearchSection.tsx
+#~ msgid "This map hasn't been added yet."
+#~ msgstr "Este mapa todavía no está agregado."
+
 #: src/routes/recommendations.tsx
 msgid "this map is below your level: targets on it will aim higher"
 msgstr "este mapa está por debajo de tu nivel: sus targets van a apuntar más alto"
@@ -31324,6 +31384,10 @@ msgstr "muy difícil oculta el mapa de tus vistas de ganancia, suficiente hace l
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Too heavy to run live: even a tiny frame takes too long. Lighten the loops or the fbm calls."
 msgstr "Demasiado pesado para correr en vivo: hasta un fotograma pequeño tarda demasiado. Aligera los bucles o las llamadas a fbm."
+
+#: src/components/maps/MapDetailModal.tsx
+msgid "Too many just now, try again later"
+msgstr "Demasiados por ahora, inténtalo más tarde"
 
 #: src/components/settings/TranslationReportForm.tsx
 #: src/routes/report.tsx

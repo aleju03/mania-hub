@@ -3476,6 +3476,27 @@ export async function lookupLiveMapSearchEntry(q: string): Promise<LiveMapSearch
   return result.status === "found" && result.entry ? result.entry : null;
 }
 
+/** Too many maps were added just now (the backend caps whole-set adds). */
+export class MapSetBusyError extends Error {
+  constructor() {
+    super("map_set_busy");
+  }
+}
+
+/* Every mania diff of the set a link or id names, for the /maps "Add map"
+   prompt and the map modal's "Load all difficulties". `total` is how many
+   diffs osu! lists; the ones past the first are indexed a moment later. */
+export async function lookupLiveMapSet(q: string): Promise<{ entry: LiveMapSearchEntry; total: number } | null> {
+  const result = await fetchLiveJson<{ status: string; entry?: LiveMapSearchEntry; total?: number }>("/api/map-search/lookup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ q, wholeSet: true }),
+  });
+  if (result.status === "busy") throw new MapSetBusyError();
+  if (result.status !== "found" || !result.entry) return null;
+  return { entry: result.entry, total: Math.max(1, Math.floor(Number(result.total) || 1)) };
+}
+
 // A negative id is a local chart (a chart osu! does not have that an app sent
 // a play on), served from its own analysis by the Companella endpoint, which
 // answers the same entry shape with status "local".
@@ -3511,6 +3532,19 @@ async function requestLiveMapSearchEntry(beatmapId: number): Promise<LiveMapSear
   } catch (error) {
     if (error instanceof LiveBackendRequestError && error.status === 404) return null;
     throw error;
+  }
+}
+
+/** The entry past every cache, for a set whose diffs are still being indexed. */
+export async function fetchFreshLiveMapSearchEntry(beatmapId: number): Promise<LiveMapSearchEntry | null> {
+  try {
+    const result = await fetchLiveJson<{ entry: LiveMapSearchEntry }>(
+      `/api/snapshots/map-search-entry?beatmapId=${Math.floor(beatmapId)}&fresh=1`,
+      { cache: "no-store" },
+    );
+    return result.entry ?? null;
+  } catch {
+    return null;
   }
 }
 
