@@ -282,6 +282,7 @@ It is null in every other state.
 | `429` | Honour `Retry-After`. Keep the queue; do not retry in parallel. |
 | `503` / `deferred` | Retryable. Never substitute a zero-valued result. |
 | `409 chart_environment_conflict` | A server-side data problem, not your file. Leave the play queued and report it. |
+| Rejected with `replay_too_old` | The play was made more than 72 hours before its submission was reserved. Permanent for this replay. |
 | `digest_mismatch`, `not_mania`, malformed file | Permanent for this input. Do not retry unchanged. |
 | Rejected with `contradictory_mods`, `replay_header_too_long`, `replay_malformed` or `beatmap_checksum_mismatch` | Permanent for this replay. Do not retry unchanged. |
 | Rejected with `processing_failed` | The server gave up after six attempts. Show it; the same idempotency key keeps returning this receipt. |
@@ -293,6 +294,10 @@ It is null in every other state.
 Persist a queue entry with its idempotency key **before** the first request, and
 bind it at capture time to the account, installation and environment that
 authorized it.
+
+Reserve a play as soon as you can reach the server: one made more than 72 hours
+before its reservation is rejected with `replay_too_old`. Uploading the files
+and completing it can come later.
 
 Never retarget a pending item because a different account connected later. If
 the account no longer matches, stop that item's automatic attribution and show

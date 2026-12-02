@@ -899,7 +899,7 @@ components:
             `game_client_mismatch`.
         capture_kind:
           type: string
-          enum: [automatic_completed_play, manual_import, beta_test]
+          enum: [automatic_completed_play, beta_test]
         replay:
           type: object
           properties:
@@ -950,7 +950,7 @@ components:
             `replay_header_too_long`, `replay_truncated`, `replay_no_frames`,
             `replay_too_large`, `replay_too_many_frames`, `replay_unknown_size`,
             `wrong_ruleset`, `beatmap_checksum_mismatch`, `chart_parse_failed`, `chart_missing`,
-            `replay_missing`, `duplicate_play`, `installation_revoked` and
+            `replay_missing`, `replay_too_old`, `duplicate_play`, `installation_revoked` and
             `processing_failed`. Show `message`; codes may be added.
           properties:
             code: { type: string }

@@ -329,6 +329,9 @@ transition and so left the row `queued`.
   a limit is `replay_header_too_long` ("This replay's player name is too
   long."); a checksum that is not hex is `replay_malformed`.
 - Ruleset is mania; the chart is native mania and parses.
+- A client's play was made at most 72 hours before its submission was reserved
+  (`MAX_REPLAY_AGE_MS`), by the replay's own timestamp; older, or with no date,
+  is `replay_too_old`. Site-made installations (`ADMIN_CLIENT_IDS`) are exempt.
 - LZMA output is bounded three times: declared dictionary size, declared output
   size, and the actual emitted byte count. The frame budget is spent on the
   declared size *before* decoding, because the decode allocates per frame.
@@ -1389,7 +1392,8 @@ up by id or username with where its imports stand.
 - **Staging.** Each file's header names its chart by md5, looked for in the
   import pool and the site's own `.osu` cache (no osu! call while staging).
   When found, it becomes a
-  normal submission (`manual_import`, idempotency key from the replay's
+  normal submission (`manual_import`, a kind the manifest parser takes from no
+  client; idempotency key from the replay's
   sha256, so the same file dropped again answers "already imported") with its
   replay stored, left in `awaiting_assets` for 30 days. The incomplete cap and
   the byte budgets do not apply to this path. An unfinished submission keeps
