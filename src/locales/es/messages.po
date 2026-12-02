@@ -1973,6 +1973,10 @@ msgstr "{name} no está jugando ahora mismo."
 #~ msgstr ""
 
 #: src/components/live/LiveSpectatePage.tsx
+msgid "{name} is on the results screen."
+msgstr"{name} está en la pantalla de resultados."
+
+#: src/components/live/LiveSpectatePage.tsx
 msgid "{name} is playing a converted map, which can't be spectated."
 msgstr "{name} está jugando un mapa convertido, y esos no se pueden espectear."
 

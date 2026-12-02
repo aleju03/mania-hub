@@ -1996,6 +1996,10 @@ msgstr "{name} is not playing right now."
 #~ msgstr "{name} is not streaming right now."
 
 #: src/components/live/LiveSpectatePage.tsx
+msgid "{name} is on the results screen."
+msgstr "{name} is on the results screen."
+
+#: src/components/live/LiveSpectatePage.tsx
 msgid "{name} is playing a converted map, which can't be spectated."
 msgstr "{name} is playing a converted map, which can't be spectated."
 

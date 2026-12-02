@@ -1985,6 +1985,10 @@ msgstr "{name} 现在没有在游玩。"
 #~ msgstr ""
 
 #: src/components/live/LiveSpectatePage.tsx
+msgid "{name} is on the results screen."
+msgstr"{name} 正在看结算画面。"
+
+#: src/components/live/LiveSpectatePage.tsx
 msgid "{name} is playing a converted map, which can't be spectated."
 msgstr "{name} 正在玩转谱，转谱无法观战。"
 

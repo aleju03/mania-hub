@@ -110,7 +110,8 @@ export function LiveSpectatePage({ user }: { user: string }) {
   const menuState = live.state?.state;
   if (play && live.end != null && menuState != null && menuState !== "playing" && menuState !== "results") leftRef.current = play.play_id;
   const left = play != null && leftRef.current === play.play_id;
-  const finished = left || (endedAt != null && (!Number.isFinite(endedAt) || now >= endedAt + FINISHED_SHOWN_MS + lagRef.current));
+  // The finished play stays up while the player is still on its results screen.
+  const finished = left || (menuState !== "results" && endedAt != null && (!Number.isFinite(endedAt) || now >= endedAt + FINISHED_SHOWN_MS + lagRef.current));
   // A finished convert goes back to waiting too: it was never drawn.
   const idle = live.status !== "live" || !play || live.end?.reason === "quit" || (play.convert === true && live.end != null) || finished;
   return (
@@ -152,7 +153,7 @@ function LiveIdle({ live, user, message }: { live: LiveSpectateState; user: stri
       style={{ background: "linear-gradient(180deg, #0a0a18 0%, #1a1016 50%, #0c0c14 100%)" }}
     >
       {waiting ? (
-        <SpectatorNotice text={convert ? t`${name} is playing a converted map, which can't be spectated.` : t`${name} is selecting a song.`} avatarUrl={avatarImageSrc(undefined, live.userId ?? undefined, { proxy: true })} dim={false} />
+        <SpectatorNotice text={convert ? t`${name} is playing a converted map, which can't be spectated.` : live.state?.state === "results" ? t`${name} is on the results screen.` : t`${name} is selecting a song.`} avatarUrl={avatarImageSrc(undefined, live.userId ?? undefined, { proxy: true })} dim={false} />
       ) : (
         <p className="text-[20px] font-semibold text-white">{line}</p>
       )}
