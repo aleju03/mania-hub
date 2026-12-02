@@ -1101,6 +1101,19 @@ padded copy, an ambiguous or deferred lookup, a copy with a gameplay setting
 changed) stays unsupported, since those are edits of official maps. The chart
 must parse as native mania with a key count the imports rate (1K-10K).
 
+A cut of an official chart stays unsupported too: a stretch of its notes at
+one speed, with at most the padding allowance of notes changed inside it
+(`excerptOf` in `features/chart-excerpt.ts`). The matcher compares whole
+charts, so it finds nothing for a section a player cut out to practise.
+`local-chart-cuts.ts` compares the chart against the cached mania
+difficulties of its key count in the set the file names, else in the sets
+with its title and artist (those only pick the files; the notes decide), and
+stores the answer on `companella_local_charts` (`cut_of_beatmap_id`, 0 for
+none, at `cut_check_version`). It runs before a chart's analysis, and the
+backfill's `cut` phase checks charts imported before it and queues their
+owners' merges. Official files the site has not cached are not fetched, so a
+cut of one of those still counts.
+
 `local-charts.ts` analyses such a chart at 1.0x through the function the
 official chart analysis uses (`analyzeChartText` in `chart-analysis.ts`):
 MinaCalc through `dan/msd.ts`, the classifier and lean classification, the
