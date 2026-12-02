@@ -18,3 +18,13 @@ export interface ManiaBridgeRelease {
   version: string;
   downloads: ManiaBridgeDownloads | null;
 }
+
+export type ManiaBridgeOs = "windows" | "linux";
+
+/** The system a user agent (or client-hint platform) names, null for anything Hashi doesn't run on. */
+export function maniaBridgeOs(platform: string): ManiaBridgeOs | null {
+  if (/Android|CrOS/i.test(platform)) return null;
+  if (/Windows/i.test(platform)) return "windows";
+  if (/Linux/i.test(platform)) return "linux";
+  return null;
+}
