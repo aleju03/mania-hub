@@ -506,8 +506,9 @@ check did not read then.
 
 Hashi sends Etterna plays as Etterna plays (`game_client: "etterna"`), not as
 osu! ones. The chart is an `.osu` Hashi converts from the Etterna chart (notes
-at Etterna's times, mines dropped, rolls as holds, OD 8 as a placeholder),
-stored as a local chart. The replay is a stable-format `.osr` built from
+at Etterna's times, rolls as holds, OD 8 as a placeholder, and the mines in
+an `[EtternaMines]` section of `time,column` lines that osu! and the site's
+other parsers skip), stored as a local chart. The replay is a stable-format `.osr` built from
 Etterna's input log, frames in chart time, mirror undone, header counts
 Etterna's judgements at the played judge (W1 to W5 in geki, 300, katu, 100,
 50). Shuffle and other note-changing mods are never sent.
@@ -520,17 +521,27 @@ Etterna's judgements at the played judge (W1 to W5 in geki, 300, katu, 100,
   their old form. The header's mod bits must be empty or the chart's own key
   mod (`etterna_header_mods`), and a lazer-format file is
   `game_client_mismatch`. Presence and live spectating stay osu!-only.
-- **Judge** (`etterna-judge.ts`). A press takes the closest unjudged note in
-  its column within the miss window (the earlier on a tie). Windows are J4's
-  22.5/45/90/135/180 ms times the judge's scale (J1 1.5 to J9 0.2), in real
-  time. A hold's head is a tap and its tail is not judged: it is let go after
-  250 ms up (real time, not scaled), and missed with its head. Wife3 per head,
-  -4.5 per hold let go or missed, -7 per mine (`mines_hit`, the one count
-  taken as sent: mines are not in the chart), over 2 a note. Presses pair at
+- **Judge** (`etterna-judge.ts`, following Etterna's `Player::Step`). A
+  press takes the nearer of the closest unjudged note or mine before it and
+  after it in its column: the later on a tie, never a mine already passed,
+  and "before" measured from the press rounded to its row (1/48 beat). It
+  does nothing when that target is out of reach (180 ms for a note, 75 ms for
+  a mine), so a press on a mine is not used on the notes around it. W1 to W4
+  are J4's 22.5/45/90/135 ms times the judge's scale (J1 1.5 to J9 0.2),
+  capped at 180; anything else inside 180 ms is a W5 at every judge; all in
+  real time. A mine is hit by a press within 75 ms or by a key held as it
+  passes. A hold's head is a tap and its tail is not judged: it is let go
+  after 250 ms up (real time, not scaled), and missed with its head. Wife3
+  per head, -4.5 per hold let go or missed, -7 per mine hit, over 2 a note.
+  A chart without the mines section is judged without mines and takes
+  `mines_hit` as sent. Etterna picks the note at the moment it processed the
+  press, a millisecond or so after it, so a press within about a millisecond
+  of halfway between two targets can go the other way (on the first real
+  plays: 85.30 vs Etterna's 85.262, 98.185 vs 98.1855). Presses pair at
   the played judge; the rating reads the J4 re-score, as Etterna's
   SSRNormPercent does, and the site shows Wife3 at the played judge. The
   header-vs-frames review check compares the header with the played-judge
-  counts. The sent `wife` and `holds` are stored, never used; a Wife3 gap
+  counts. The sent `wife`, `holds` and `mines_hit` are stored, and only `mines_hit` is ever used (as above); a Wife3 gap
   over 0.5 points is logged (`companella_etterna_wife_disagrees`).
 - **Stored.** `game_client = 'etterna'`, `runtime_rate` from the manifest.
   The osu! count and accuracy columns hold the same presses judged by osu!
