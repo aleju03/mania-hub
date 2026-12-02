@@ -184,7 +184,8 @@ export function useGuestChainRun(enabled: boolean): ChainRunApi {
       if (!pool) return { ok: false, error: "pool_unavailable", view: saved.state ? chainRunView(saved.state) : null };
     }
     const now = Date.now();
-    const applied = applyChainAction(saved.state, action, { pool, seed: randomSeed(), now, lastRunNo: saved.lastRunNo });
+    // A guest has no pack wallet to pay a Wallet prize into.
+    const applied = applyChainAction(saved.state, action, { pool, seed: randomSeed(), now, lastRunNo: saved.lastRunNo, walletPrize: false });
     if (!applied.ok) return { ok: false, error: applied.error, view: saved.state ? chainRunView(saved.state) : null };
     const state = applied.state;
     const newPool = action.kind === "start" && pool !== null;
