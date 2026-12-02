@@ -59,11 +59,15 @@ function fallbackCoverStyle(score: OsuScore): CSSProperties {
   return { filter: `hue-rotate(${seed % 360}deg)`, objectPosition: `${Math.floor(seed / 360) % 101}% 50%` };
 }
 
-/** An Etterna play's judge label ("J5", none on J4) and osu! accuracy, or null on any other play. */
-function etternaFacts(score: OsuScore): { judgeTag: string | null; osuAccuracy: number | null } | null {
+/** An Etterna play's judge label ("J5", none on J4), osu! accuracy and the OD it was judged at, or null on any other play. */
+function etternaFacts(score: OsuScore): { judgeTag: string | null; osuAccuracy: number | null; osuOd: number } | null {
   if (score.companella?.client !== "etterna") return null;
   const judge = score.companella.etterna?.judge ?? 4;
-  return { judgeTag: judge !== 4 ? `J${judge}` : null, osuAccuracy: score.companella.etterna?.osuAccuracy ?? null };
+  return {
+    judgeTag: judge !== 4 ? `J${judge}` : null,
+    osuAccuracy: score.companella.etterna?.osuAccuracy ?? null,
+    osuOd: score.companella.etterna?.osuOd ?? 8,
+  };
 }
 
 export function ScoreThumbnail({ score }: { score: OsuScore }) {
@@ -380,7 +384,7 @@ export function ScoreRow({
           <SetArtist set={score.beatmapset} /> &middot;{" "}
           {etterna?.judgeTag ? <>{etterna.judgeTag} &middot;{" "}</> : null}
           {etterna && etterna.osuAccuracy != null
-            ? <><span className="tabular-nums">{t`${formatAccuracy(etterna.osuAccuracy)} on osu!`}</span> &middot;{" "}</> : null}
+            ? <><span className="tabular-nums">{t`${formatAccuracy(etterna.osuAccuracy)} on osu! (OD ${etterna.osuOd})`}</span> &middot;{" "}</> : null}
           {/* Fresh scores are minutes old, so this half drifts between SSR and
               hydration; the artist name stays hydration-checked. */}
           {/* pointer-events-auto opts this one span back into hit testing: the
@@ -668,7 +672,7 @@ export function ScoreDetailModal({ score, onClose, extra, showPlayer = false }: 
                   <div className="text-2xl font-bold leading-none tabular-nums text-white sm:text-3xl">
                     {etterna.osuAccuracy != null ? formatAccuracy(etterna.osuAccuracy) : "-"}
                   </div>
-                  <div className="mt-1.5 text-[9px] uppercase tracking-wider text-osu-f1 font-semibold">{t`osu! accuracy`}</div>
+                  <div className="mt-1.5 text-[9px] uppercase tracking-wider text-osu-f1 font-semibold">{t`osu! accuracy (OD ${etterna.osuOd})`}</div>
                 </div>
               ) : <div className="ml-auto text-right">
                 <div

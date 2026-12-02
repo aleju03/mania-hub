@@ -917,8 +917,14 @@ msgstr "{0} off the board"
 
 #. placeholder {0}: formatAccuracy(etterna.osuAccuracy)
 #: src/components/player/ScoreRows.tsx
-msgid "{0} on osu!"
-msgstr "{0} on osu!"
+#~ msgid "{0} on osu!"
+#~ msgstr "{0} on osu!"
+
+#. placeholder {0}: formatAccuracy(etterna.osuAccuracy)
+#. placeholder {1}: etterna.osuOd
+#: src/components/player/ScoreRows.tsx
+msgid "{0} on osu! (OD {1})"
+msgstr "{0} on osu! (OD {1})"
 
 #. placeholder {0}: pendingRevoke.appName
 #: src/components/settings/CompanellaGroup.tsx
@@ -20388,8 +20394,15 @@ msgstr "Original song titles"
 
 #: src/components/maps/PlayResults.tsx
 #: src/components/player/ScoreRows.tsx
-msgid "osu! accuracy"
-msgstr "osu! accuracy"
+#~ msgid "osu! accuracy"
+#~ msgstr "osu! accuracy"
+
+#. placeholder {0}: etterna.osuOd
+#. placeholder {0}: play.etterna.osuOd ?? 8
+#: src/components/maps/PlayResults.tsx
+#: src/components/player/ScoreRows.tsx
+msgid "osu! accuracy (OD {0})"
+msgstr "osu! accuracy (OD {0})"
 
 #: src/routes/legal.tsx
 #: src/routes/terms.tsx

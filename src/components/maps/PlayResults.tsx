@@ -126,7 +126,7 @@ export function PlayResults({ play }: { play: MapDetailPlayContext }) {
           <ResultStat label={t`Max combo`} value={score?.maxCombo != null ? `${formatNumber(score.maxCombo, locale)}x` : "—"} />
           {/* An Etterna play has no osu! score; the osu! accuracy of its presses stands there instead. */}
           {play.etterna ? (
-            <ResultStat label={t`osu! accuracy`} value={play.etterna.osuAccuracy != null ? formatAccuracy(play.etterna.osuAccuracy) : "—"} />
+            <ResultStat label={t`osu! accuracy (OD ${play.etterna.osuOd ?? 8})`} value={play.etterna.osuAccuracy != null ? formatAccuracy(play.etterna.osuAccuracy) : "—"} />
           ) : (
             <ResultStat label={t`Score`} value={score?.totalScore != null ? formatNumber(score.totalScore, locale) : "—"} />
           )}
