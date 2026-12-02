@@ -13,7 +13,7 @@ export type LiveHitCounts = { perfect: number; great: number; good: number; ok: 
 
 export interface LivePlay {
   play_id: string;
-  client: "stable" | "lazer";
+  client: "stable" | "lazer" | "etterna";
   beatmap: { md5: string; title: string; artist: string; creator: string; version: string; keys: number };
   mods: string[];
   rate: number;
@@ -23,6 +23,8 @@ export interface LivePlay {
   retries?: number;
   /** An osu!standard map played as mania; not drawn. */
   convert?: boolean;
+  /** An Etterna play: its chart key and judge. Its stats' acc is Wife3 at that judge, and can be negative. */
+  etterna?: { chart_key: string; judge: number } | null;
 }
 
 export interface LiveMap {

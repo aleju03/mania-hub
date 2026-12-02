@@ -1990,7 +1990,7 @@ export interface CompanellaPresence {
   username: string;
   avatar_url: string | null;
   country_code: string | null;
-  game_client: "stable" | "lazer";
+  game_client: "stable" | "lazer" | "etterna";
   state: CompanellaPresenceState;
   ruleset: "osu" | "taiko" | "fruits" | "mania";
   beatmap: {
