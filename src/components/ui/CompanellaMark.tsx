@@ -168,3 +168,22 @@ export function useMarkTip(label: string) {
   ) : null;
   return { hover, tapTip, tooltip };
 }
+
+/** Etterna's own logo (etternagame/etterna, Docs/images/etterna-logo-light.svg, MIT), on a play made in Etterna. */
+export function EtternaMark({ className = "h-[18px] w-[18px]" }: { className?: string }) {
+  const { t } = useLingui();
+  const label = t`Played on Etterna`;
+  const { hover, tooltip } = useMarkTip(label);
+  return (
+    <>
+      <span className="pointer-events-auto relative z-10 inline-flex flex-shrink-0 cursor-default" {...hover}>
+        <svg viewBox="0 0 256 256" role="img" aria-label={label} className={`inline-block rounded-full align-middle ${className}`}>
+          <path fill="#333" d="M0 0h256v256H0z" />
+          <path fill="#fff" d="M195.3 78.7V39.2h-63.6l-70.4 70.4V216h134v-39.5h-82.4v-28.9h72.3v-40.1h-72.3V78.7z" />
+          <path fill="#805faf" d="M61.3 39.2h49.8L61.3 88.9z" />
+        </svg>
+      </span>
+      {tooltip}
+    </>
+  );
+}

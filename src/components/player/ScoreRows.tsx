@@ -27,7 +27,7 @@ import {
   getScoreUrl,
   scoreHasReplay,
 } from "../../lib/score";
-import { CompanellaMark, VideoMark } from "../ui/CompanellaMark";
+import { CompanellaMark, EtternaMark, VideoMark } from "../ui/CompanellaMark";
 import { GradeImg } from "../ui/GradeImg";
 import { UsernameText } from "../ui/UsernameText";
 import { StarRatingBadge } from "../ui/StarRating";
@@ -57,6 +57,13 @@ function fallbackCoverStyle(score: OsuScore): CSSProperties {
   for (let index = 0; index < key.length; index += 1) hash = (hash * 31 + key.charCodeAt(index)) | 0;
   const seed = Math.abs(hash);
   return { filter: `hue-rotate(${seed % 360}deg)`, objectPosition: `${Math.floor(seed / 360) % 101}% 50%` };
+}
+
+/** An Etterna play's judge label ("J5", none on J4) and osu! accuracy, or null on any other play. */
+function etternaFacts(score: OsuScore): { judgeTag: string | null; osuAccuracy: number | null } | null {
+  if (score.companella?.client !== "etterna") return null;
+  const judge = score.companella.etterna?.judge ?? 4;
+  return { judgeTag: judge !== 4 ? `J${judge}` : null, osuAccuracy: score.companella.etterna?.osuAccuracy ?? null };
 }
 
 export function ScoreThumbnail({ score }: { score: OsuScore }) {
@@ -322,6 +329,9 @@ export function ScoreRow({
   const ratingKeyCount = Math.round(Number(score.beatmap?.cs)) || 4;
 
   const player = showPlayer ? score.user ?? null : null;
+  // An Etterna play shows Wife3 where the accuracy goes, and its judge (when
+  // not J4) and osu! accuracy in the line under the title.
+  const etterna = etternaFacts(score);
   const content = (
     <>
       {player ? (
@@ -333,7 +343,14 @@ export function ScoreRow({
         />
       ) : null}
       <GradeImg grade={display.rank} size={28} />
-      {showAppMark && (score.companella || score.companellaTimed) ? (
+      {etterna ? (
+        <span className="relative flex-shrink-0">
+          <ScoreThumbnail score={score} />
+          <span className="absolute -bottom-1 -right-1 flex">
+            <EtternaMark className="h-4 w-4" />
+          </span>
+        </span>
+      ) : showAppMark && (score.companella || score.companellaTimed) ? (
         <span className="relative flex-shrink-0">
           <ScoreThumbnail score={score} />
           <span className="absolute -bottom-1 -right-1 flex">
@@ -361,6 +378,9 @@ export function ScoreRow({
         <span className="glow-room block truncate text-[11px] text-osu-f1">
           {player ? <><UsernameText username={player.username} avatarUrl={player.avatar_url} className="font-semibold text-osu-l2" /> &middot;{" "}</> : null}
           <SetArtist set={score.beatmapset} /> &middot;{" "}
+          {etterna?.judgeTag ? <>{etterna.judgeTag} &middot;{" "}</> : null}
+          {etterna && etterna.osuAccuracy != null
+            ? <><span className="tabular-nums">{t`${formatAccuracy(etterna.osuAccuracy)} on osu!`}</span> &middot;{" "}</> : null}
           {/* Fresh scores are minutes old, so this half drifts between SSR and
               hydration; the artist name stays hydration-checked. */}
           {/* pointer-events-auto opts this one span back into hit testing: the
@@ -514,6 +534,7 @@ export function ScoreDetailModal({ score, onClose, extra, showPlayer = false }: 
   const locale = useLocale();
   const scoreTitleFallback = t`Score`;
   const display = getScoreDisplayValues(score);
+  const etterna = etternaFacts(score);
   /* A play whose judgement counts were never stored (a tracked play from
      before the day-best rows kept them) would otherwise draw six zeros, which
      reads as a real score of nothing. The grid is dropped instead. */
@@ -608,7 +629,8 @@ export function ScoreDetailModal({ score, onClose, extra, showPlayer = false }: 
                       {keymodeLabel}
                     </span>
                   )}
-                  {score.companella ? <CompanellaMark app={score.companella.app} />
+                  {etterna ? <EtternaMark />
+                    : score.companella ? <CompanellaMark app={score.companella.app} />
                     : score.companellaTimed ? <CompanellaMark app={score.companellaTimed.app} /> : null}
                   <DanBadge score={score} />
                 </div>
@@ -637,9 +659,18 @@ export function ScoreDetailModal({ score, onClose, extra, showPlayer = false }: 
                 <div className="text-2xl font-bold leading-none tabular-nums text-white sm:text-3xl">
                   {formatAccuracy(display.accuracy)}
                 </div>
-                <div className="mt-1.5 text-[9px] uppercase tracking-wider text-osu-f1 font-semibold">{t`Accuracy`}</div>
+                <div className="mt-1.5 text-[9px] uppercase tracking-wider text-osu-f1 font-semibold">
+                  {etterna ? (etterna.judgeTag ? `Wife3 · ${etterna.judgeTag}` : "Wife3") : t`Accuracy`}
+                </div>
               </div>
-              <div className="ml-auto text-right">
+              {etterna ? (
+                <div className="ml-auto text-right">
+                  <div className="text-2xl font-bold leading-none tabular-nums text-white sm:text-3xl">
+                    {etterna.osuAccuracy != null ? formatAccuracy(etterna.osuAccuracy) : "-"}
+                  </div>
+                  <div className="mt-1.5 text-[9px] uppercase tracking-wider text-osu-f1 font-semibold">{t`osu! accuracy`}</div>
+                </div>
+              ) : <div className="ml-auto text-right">
                 <div
                   className={`text-2xl font-bold leading-none tabular-nums sm:text-3xl ${hasPp ? "text-osu-pink-light" : "text-white"}`}
                 >
@@ -650,7 +681,7 @@ export function ScoreDetailModal({ score, onClose, extra, showPlayer = false }: 
                       profile total, which beats repeating the raw pp. */}
                   {hasPp ? (score.weight ? t`${Math.round(score.weight.percentage)}% weighted` : t`PP`) : t`Score`}
                 </div>
-              </div>
+              </div>}
             </div>
 
             {/* Narrow screens wrap these into 3x2 and 2x2 blocks; centring the
@@ -705,7 +736,7 @@ export function ScoreDetailModal({ score, onClose, extra, showPlayer = false }: 
                   </Link>
                 ) : null}
                 <span className="text-[11px] text-osu-f1" suppressHydrationWarning title={formatDate(playedAt, viewerTimeZone)}>
-                  <Trans>Played {formatDetailedTimeAgo(playedAt, locale)} on {display.isLazer ? "Lazer" : "Stable"}</Trans>
+                  <Trans>Played {formatDetailedTimeAgo(playedAt, locale)} on {etterna ? "Etterna" : display.isLazer ? "Lazer" : "Stable"}</Trans>
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">

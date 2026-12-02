@@ -915,6 +915,11 @@ msgstr "{0} of them are on {charts} that changed on osu! and are waiting for a f
 msgid "{0} off the board"
 msgstr "{0} off the board"
 
+#. placeholder {0}: formatAccuracy(etterna.osuAccuracy)
+#: src/components/player/ScoreRows.tsx
+msgid "{0} on osu!"
+msgstr "{0} on osu!"
+
 #. placeholder {0}: pendingRevoke.appName
 #: src/components/settings/CompanellaGroup.tsx
 msgid "{0} on that computer stops sending plays right away."
@@ -8687,8 +8692,8 @@ msgid "Couldn't load the uploads."
 msgstr "Couldn't load the uploads."
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Couldn't load them, try again"
-msgstr "Couldn't load them, try again"
+#~ msgid "Couldn't load them, try again"
+#~ msgstr "Couldn't load them, try again"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Couldn't load this beatmapset."
@@ -15903,8 +15908,8 @@ msgid "Load a player's me! page"
 msgstr "Load a player's me! page"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Load all difficulties"
-msgstr "Load all difficulties"
+#~ msgid "Load all difficulties"
+#~ msgstr "Load all difficulties"
 
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "Load into editor"
@@ -15980,8 +15985,8 @@ msgid "Loading {countryName} snipes…"
 msgstr "Loading {countryName} snipes…"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Loading {remainingDiffs} more..."
-msgstr "Loading {remainingDiffs} more..."
+#~ msgid "Loading {remainingDiffs} more..."
+#~ msgstr "Loading {remainingDiffs} more..."
 
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading audio preview…"
@@ -16018,8 +16023,8 @@ msgid "Loading collections..."
 msgstr "Loading collections..."
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Loading difficulties..."
-msgstr "Loading difficulties..."
+#~ msgid "Loading difficulties..."
+#~ msgstr "Loading difficulties..."
 
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading full audio…"
@@ -20381,6 +20386,10 @@ msgstr "Order number from the receipt"
 msgid "Original song titles"
 msgstr "Original song titles"
 
+#: src/components/player/ScoreRows.tsx
+msgid "osu! accuracy"
+msgstr "osu! accuracy"
+
 #: src/routes/legal.tsx
 #: src/routes/terms.tsx
 msgid "osu! Assets And Data"
@@ -21655,7 +21664,7 @@ msgid "Played"
 msgstr "Played"
 
 #. placeholder {0}: formatDetailedTimeAgo(playedAt, locale)
-#. placeholder {1}: display.isLazer ? "Lazer" : "Stable"
+#. placeholder {1}: etterna ? "Etterna" : display.isLazer ? "Lazer" : "Stable"
 #: src/components/player/ScoreRows.tsx
 msgid "Played {0} on {1}"
 msgstr "Played {0} on {1}"
@@ -21691,6 +21700,10 @@ msgstr "Played on {name}"
 #: src/components/replay/LazerResultsScreen.tsx
 msgid "Played on {playedOn}"
 msgstr "Played on {playedOn}"
+
+#: src/components/ui/CompanellaMark.tsx
+msgid "Played on Etterna"
+msgstr "Played on Etterna"
 
 #: src/components/player/ScorePlayDetailModal.tsx
 msgid "played on Lazer"
@@ -31452,8 +31465,8 @@ msgid "Too heavy to run live: even a tiny frame takes too long. Lighten the loop
 msgstr "Too heavy to run live: even a tiny frame takes too long. Lighten the loops or the fbm calls."
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Too many just now, try again later"
-msgstr "Too many just now, try again later"
+#~ msgid "Too many just now, try again later"
+#~ msgstr "Too many just now, try again later"
 
 #: src/components/settings/TranslationReportForm.tsx
 #: src/routes/report.tsx

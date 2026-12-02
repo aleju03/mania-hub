@@ -909,6 +909,11 @@ msgstr "其中 {0} 个成绩所在的 {charts} 在 osu! 上有改动，正在等
 msgid "{0} off the board"
 msgstr "{0} 张离开展板"
 
+#. placeholder {0}: formatAccuracy(etterna.osuAccuracy)
+#: src/components/player/ScoreRows.tsx
+msgid "{0} on osu!"
+msgstr "osu! {0}"
+
 #. placeholder {0}: pendingRevoke.appName
 #: src/components/settings/CompanellaGroup.tsx
 msgid "{0} on that computer stops sending plays right away."
@@ -8672,8 +8677,8 @@ msgid "Couldn't load the uploads."
 msgstr "无法加载上传的回放。"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Couldn't load them, try again"
-msgstr "加载失败，请重试"
+#~ msgid "Couldn't load them, try again"
+#~ msgstr "加载失败，请重试"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Couldn't load this beatmapset."
@@ -15865,8 +15870,8 @@ msgid "Load a player's me! page"
 msgstr "加载某位玩家的 me! 页面"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Load all difficulties"
-msgstr "加载全部难度"
+#~ msgid "Load all difficulties"
+#~ msgstr "加载全部难度"
 
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "Load into editor"
@@ -15942,8 +15947,8 @@ msgid "Loading {countryName} snipes…"
 msgstr "正在加载 {countryName} 狙击…"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Loading {remainingDiffs} more..."
-msgstr "还在加载 {remainingDiffs} 个..."
+#~ msgid "Loading {remainingDiffs} more..."
+#~ msgstr "还在加载 {remainingDiffs} 个..."
 
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading audio preview…"
@@ -15980,8 +15985,8 @@ msgid "Loading collections..."
 msgstr "正在加载收藏夹…"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Loading difficulties..."
-msgstr "正在加载难度..."
+#~ msgid "Loading difficulties..."
+#~ msgstr "正在加载难度..."
 
 #: src/components/maps/ChartPreviewPanel.tsx
 msgid "Loading full audio…"
@@ -20343,6 +20348,10 @@ msgstr "收据上的订单号"
 msgid "Original song titles"
 msgstr "原文歌曲标题"
 
+#: src/components/player/ScoreRows.tsx
+msgid "osu! accuracy"
+msgstr "osu! 准确率"
+
 #: src/routes/legal.tsx
 #: src/routes/terms.tsx
 msgid "osu! Assets And Data"
@@ -21617,7 +21626,7 @@ msgid "Played"
 msgstr "游玩于"
 
 #. placeholder {0}: formatDetailedTimeAgo(playedAt, locale)
-#. placeholder {1}: display.isLazer ? "Lazer" : "Stable"
+#. placeholder {1}: etterna ? "Etterna" : display.isLazer ? "Lazer" : "Stable"
 #: src/components/player/ScoreRows.tsx
 msgid "Played {0} on {1}"
 msgstr "{0}在 {1} 上游玩"
@@ -21653,6 +21662,10 @@ msgstr "在 {name} 上游玩"
 #: src/components/replay/LazerResultsScreen.tsx
 msgid "Played on {playedOn}"
 msgstr "游玩于 {playedOn}"
+
+#: src/components/ui/CompanellaMark.tsx
+msgid "Played on Etterna"
+msgstr "在 Etterna 上游玩"
 
 #: src/components/player/ScorePlayDetailModal.tsx
 msgid "played on Lazer"
@@ -31398,8 +31411,8 @@ msgid "Too heavy to run live: even a tiny frame takes too long. Lighten the loop
 msgstr "开销太大，无法实时运行：即使很小的画面也耗时过长。请精简循环或 fbm 调用。"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Too many just now, try again later"
-msgstr "刚刚太多了，请稍后再试"
+#~ msgid "Too many just now, try again later"
+#~ msgstr "刚刚太多了，请稍后再试"
 
 #: src/components/settings/TranslationReportForm.tsx
 #: src/routes/report.tsx

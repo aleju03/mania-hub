@@ -472,6 +472,11 @@ function getPreferredRank(score: ScoreLike, isLazer: boolean): string {
 
 export function getScoreDisplayValues(score: ScoreLike): ScoreDisplayValues {
   const lazer = isLazerScore(score);
+  // An Etterna import shows Wife3 as Etterna did, and the grade the backend
+  // gave it from the osu! accuracy of the same presses.
+  if ((score as { companella?: { client?: string } }).companella?.client === "etterna") {
+    return { accuracy: score.accuracy, isLazer: false, passed: score.passed, rank: score.rank, totalScore: getPreferredTotalScore(score, false) };
+  }
   const rank = getPreferredRank(score, lazer);
 
   return {
