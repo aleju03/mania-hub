@@ -83,6 +83,12 @@ export function PlayResults({ play }: { play: MapDetailPlayContext }) {
                 <span>{play.playedAt ? formatTimeAgo(play.playedAt, locale) : "—"}</span>
                 <Hairline />
                 <span>{play.sourceLabel ?? (play.source === "top" ? t`profile top play` : t`tracked history`)}</span>
+                {play.etterna && play.etterna.judge !== 4 ? (
+                  <>
+                    <Hairline />
+                    <span>J{play.etterna.judge}</span>
+                  </>
+                ) : null}
                 {play.sentThrough ? (
                   <>
                     <Hairline />
@@ -118,7 +124,12 @@ export function PlayResults({ play }: { play: MapDetailPlayContext }) {
           {/* On a phone the ratio joins this row instead of taking a header row of its own. */}
           {ratio ? <ResultStat label="MAX:300" value={ratio} className="sm:hidden" /> : null}
           <ResultStat label={t`Max combo`} value={score?.maxCombo != null ? `${formatNumber(score.maxCombo, locale)}x` : "—"} />
-          <ResultStat label={t`Score`} value={score?.totalScore != null ? formatNumber(score.totalScore, locale) : "—"} />
+          {/* An Etterna play has no osu! score; the osu! accuracy of its presses stands there instead. */}
+          {play.etterna ? (
+            <ResultStat label={t`osu! accuracy`} value={play.etterna.osuAccuracy != null ? formatAccuracy(play.etterna.osuAccuracy) : "—"} />
+          ) : (
+            <ResultStat label={t`Score`} value={score?.totalScore != null ? formatNumber(score.totalScore, locale) : "—"} />
+          )}
           {play.pp != null ? <ResultStat label={t`PP`} value={formatPP(play.pp)} /> : null}
           {danAccuracy != null && danAccuracy !== accuracy ? (
             <ResultStat

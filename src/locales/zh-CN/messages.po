@@ -20348,6 +20348,7 @@ msgstr "收据上的订单号"
 msgid "Original song titles"
 msgstr "原文歌曲标题"
 
+#: src/components/maps/PlayResults.tsx
 #: src/components/player/ScoreRows.tsx
 msgid "osu! accuracy"
 msgstr "osu! 准确率"
@@ -21662,6 +21663,10 @@ msgstr "在 {name} 上游玩"
 #: src/components/replay/LazerResultsScreen.tsx
 msgid "Played on {playedOn}"
 msgstr "游玩于 {playedOn}"
+
+#: src/components/player/ScorePlayDetailModal.tsx
+msgid "played on Etterna"
+msgstr "在 Etterna 上游玩"
 
 #: src/components/ui/CompanellaMark.tsx
 msgid "Played on Etterna"

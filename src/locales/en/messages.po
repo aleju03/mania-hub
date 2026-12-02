@@ -20386,6 +20386,7 @@ msgstr "Order number from the receipt"
 msgid "Original song titles"
 msgstr "Original song titles"
 
+#: src/components/maps/PlayResults.tsx
 #: src/components/player/ScoreRows.tsx
 msgid "osu! accuracy"
 msgstr "osu! accuracy"
@@ -21700,6 +21701,10 @@ msgstr "Played on {name}"
 #: src/components/replay/LazerResultsScreen.tsx
 msgid "Played on {playedOn}"
 msgstr "Played on {playedOn}"
+
+#: src/components/player/ScorePlayDetailModal.tsx
+msgid "played on Etterna"
+msgstr "played on Etterna"
 
 #: src/components/ui/CompanellaMark.tsx
 msgid "Played on Etterna"
