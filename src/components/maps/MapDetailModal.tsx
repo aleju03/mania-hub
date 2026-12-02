@@ -38,7 +38,7 @@ import { HoverTip } from "../ui/HoverTip";
 import { ChartLabelSection } from "./ChartLabelReport";
 import { useAuth } from "../../lib/auth-context";
 import { resolveShownMsd } from "../../lib/shown-msd";
-import { loadMapSet, useMapSetLoad } from "../../lib/map-set-loader";
+import { useMapSetLoad } from "../../lib/map-set-loader";
 import { DiffTabs, InlineStats, MapDetailHeader, type DetailStars, type InlineStat } from "./MapDetailHeader";
 
 // The banner art lands after the modal does, so it fades in rather than
@@ -892,7 +892,7 @@ export function MapDetailModal({
   status?: "ready" | "pending" | "missing" | "error";
 }) {
   const { t, i18n } = useLingui();
-  // "Load all difficulties" (here or from the /maps Add map prompt) swaps in
+  // A set loaded from the /maps Add map prompt swaps in
   // the set's fuller diff list as it is indexed; the rest of the entry stays.
   const setLoad = useMapSetLoad(entryProp && entryProp.beatmapId > 0 ? entryProp.beatmapsetId : null);
   const loadedSet = setLoad?.status === "filling" || setLoad?.status === "done" ? setLoad.entry : null;
@@ -1278,30 +1278,8 @@ export function MapDetailModal({
   // Every matching diff of the set, easiest first. Shared by Map info and
   // Scores, where switching diffs switches the board. A lone diff still gets
   // its tab: it is the only place the modal names the diff.
-  // The catalog holds only the diffs someone played; this reads the rest of
-  // the set from osu!. Gone once it ran for the set this visit.
-  const remainingDiffs = setLoad?.status === "filling" ? Math.max(1, setLoad.total - (setLoad.entry.diffs?.length ?? 1)) : 0;
-  const canLoadSet = entry != null && numbersKnown && !local && entry.beatmapId > 0 && entry.beatmapsetId > 0 && setLoad?.status !== "done";
-  const loadSetButton = canLoadSet && entry ? (
-    <button
-      type="button"
-      disabled={setLoad?.status === "loading" || setLoad?.status === "filling"}
-      onClick={() => { void loadMapSet(`id=${entry.beatmapId}`, entry.beatmapsetId).catch(() => {}); }}
-      className="shrink-0 cursor-pointer px-2.5 pb-1.5 pt-1 text-[11.5px] font-semibold text-osu-f1 hover:text-osu-l1 disabled:cursor-default disabled:hover:text-osu-f1"
-    >
-      {setLoad?.status === "loading"
-        ? t`Loading difficulties...`
-        : setLoad?.status === "filling"
-          ? t`Loading ${remainingDiffs} more...`
-          : setLoad?.status === "failed"
-            ? t`Couldn't load them, try again`
-            : setLoad?.status === "busy"
-              ? t`Too many just now, try again later`
-            : t`Load all difficulties`}
-    </button>
-  ) : null;
   const diffPicker = active && diffs.length > 0 ? (
-    <DiffTabs diffs={diffs.map((diff) => ({ ...diff, stars: diffStars(diff) }))} activeId={active.beatmapId} mixedKeys={mixedKeys} onSelect={setSelectedDiffId} trailing={loadSetButton} />
+    <DiffTabs diffs={diffs.map((diff) => ({ ...diff, stars: diffStars(diff) }))} activeId={active.beatmapId} mixedKeys={mixedKeys} onSelect={setSelectedDiffId} />
   ) : null;
 
   if (typeof document === "undefined") return null;
