@@ -530,14 +530,15 @@ Etterna's judgements at the played judge (W1 to W5 in geki, 300, katu, 100,
   are J4's 22.5/45/90/135 ms times the judge's scale (J1 1.5 to J9 0.2),
   capped at 180; anything else inside 180 ms is a W5 at every judge; all in
   real time. A mine is hit by a press within 75 ms or by a key held as it
-  passes. A hold's head is a tap and its tail is not judged: it is let go
+  passes. While a hold in the column runs (head passed, tail not yet), a
+  press judges a tap only within 135 ms of it. A hold's head is a tap and its tail is not judged: it is let go
   after 250 ms up (real time, not scaled), and missed with its head. Wife3
   per head, -4.5 per hold let go or missed, -7 per mine hit, over 2 a note.
   A chart without the mines section is judged without mines and takes
   `mines_hit` as sent. Etterna picks the note at the moment it processed the
   press, a millisecond or so after it, so a press within about a millisecond
   of halfway between two targets can go the other way (on the first real
-  plays: 85.30 vs Etterna's 85.262, 98.185 vs 98.1855). Presses pair at
+  plays: 85.30 vs Etterna's 85.262, 98.185 vs 98.1855, 94.644 vs 94.645). Presses pair at
   the played judge; the rating reads the J4 re-score, as Etterna's
   SSRNormPercent does, and the site shows Wife3 at the played judge. The
   header-vs-frames review check compares the header with the played-judge
