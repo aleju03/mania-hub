@@ -4983,6 +4983,8 @@ export function ReplayViewer({
   const liveStartRef = useRef(startPlayback);
   liveStartRef.current = startPlayback;
   const [livePaused, setLivePaused] = useState(false);
+  // The spectated player's name where stable's spectator notices say "Host".
+  const liveHostName = replayInfo.player?.name ?? null;
   // Lazer counts 3, 2, 1 before it carries on. The stage shows that count the
   // same delay behind the player as everything else, and lets it finish even
   // though the reading that the game moved again lands partway through it.
@@ -6268,9 +6270,9 @@ export function ReplayViewer({
             which is also how a fail reads on either client. */}
         <AnimatePresence>
           {isLive && liveFailed ? (
-            <SpectatorNotice key="live-failed" text={t`Host failed!`} avatarUrl={replayInfo.player?.avatarUrl} />
+            <SpectatorNotice key="live-failed" text={liveHostName ? t`${liveHostName} failed!` : t`Host failed!`} avatarUrl={replayInfo.player?.avatarUrl} />
           ) : isLive && livePaused && !judgeAsLazer ? (
-            <SpectatorNotice key="live-paused-stable" text={t`Host is paused.`} avatarUrl={replayInfo.player?.avatarUrl} />
+            <SpectatorNotice key="live-paused-stable" text={liveHostName ? t`${liveHostName} is paused.` : t`Host is paused.`} avatarUrl={replayInfo.player?.avatarUrl} />
           ) : null}
         </AnimatePresence>
         <AnimatePresence>

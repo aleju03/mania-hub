@@ -137,8 +137,8 @@ function LiveIdle({ live, user, message }: { live: LiveSpectateState; user: stri
     return () => { cancelled = true; };
   }, [needsName, user]);
   const name = live.username ?? storedName ?? user;
-  // In the menus the stage says what stable's spectator screen says, and
-  // nothing about the map being browsed.
+  // In the menus the stage says what stable's spectator screen says, with the
+  // player's name for "Host", and nothing about the map being browsed.
   const waiting = live.status === "live" && !message;
   const convert = live.status === "live" && live.play?.convert === true && live.end == null;
   const line = message ?? (
@@ -152,7 +152,7 @@ function LiveIdle({ live, user, message }: { live: LiveSpectateState; user: stri
       style={{ background: "linear-gradient(180deg, #0a0a18 0%, #1a1016 50%, #0c0c14 100%)" }}
     >
       {waiting ? (
-        <SpectatorNotice text={convert ? t`Host is playing a converted map, which can't be spectated.` : t`Host is selecting a song.`} avatarUrl={avatarImageSrc(undefined, live.userId ?? undefined, { proxy: true })} dim={false} />
+        <SpectatorNotice text={convert ? t`${name} is playing a converted map, which can't be spectated.` : t`${name} is selecting a song.`} avatarUrl={avatarImageSrc(undefined, live.userId ?? undefined, { proxy: true })} dim={false} />
       ) : (
         <p className="text-[20px] font-semibold text-white">{line}</p>
       )}

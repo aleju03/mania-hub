@@ -1847,6 +1847,14 @@ msgstr "{listed, plural, other {# 名玩家}}"
 msgid "{listed, plural, one {+# player} other {+# players}}"
 msgstr "{listed, plural, other {+# 名玩家}}"
 
+#: src/routes/replay.tsx
+msgid "{liveHostName} failed!"
+msgstr "{liveHostName} 失败了。"
+
+#: src/routes/replay.tsx
+msgid "{liveHostName} is paused."
+msgstr "{liveHostName} 已暂停。"
+
 #: src/components/player/maniacard3d/ManiacardHistory.tsx
 msgid "{mapCount, plural, one {# top play} other {# top plays}}"
 msgstr "{mapCount, plural, other {# 条最佳成绩}}"
@@ -1976,9 +1984,17 @@ msgstr "{name} 现在没有在游玩。"
 #~ msgid "{name} is not streaming right now."
 #~ msgstr ""
 
+#: src/components/live/LiveSpectatePage.tsx
+msgid "{name} is playing a converted map, which can't be spectated."
+msgstr "{name} 正在玩转谱，转谱无法观战。"
+
 #: src/components/LiveDataEmptyState.tsx
 msgid "{name} is ready"
 msgstr "{name} 已就绪"
+
+#: src/components/live/LiveSpectatePage.tsx
+msgid "{name} is selecting a song."
+msgstr "{name} 正在选歌。"
 
 #: src/components/SnipesNotTracked.tsx
 msgid "{name} isn't one of them, so the snipes below are older history and won't update."
@@ -13657,12 +13673,12 @@ msgid "Host is paused."
 msgstr "主机已暂停。"
 
 #: src/components/live/LiveSpectatePage.tsx
-msgid "Host is playing a converted map, which can't be spectated."
-msgstr "主机正在玩转谱，转谱无法观战。"
+#~ msgid "Host is playing a converted map, which can't be spectated."
+#~ msgstr "主机正在玩转谱，转谱无法观战。"
 
 #: src/components/live/LiveSpectatePage.tsx
-msgid "Host is selecting a song."
-msgstr "主机正在选歌。"
+#~ msgid "Host is selecting a song."
+#~ msgstr "主机正在选歌。"
 
 #: src/lib/pack-run.ts
 msgid "Hot Streak"
