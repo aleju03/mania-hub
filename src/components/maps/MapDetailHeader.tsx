@@ -145,14 +145,11 @@ export function DiffTabs({
   activeId,
   mixedKeys,
   onSelect,
-  trailing,
 }: {
   diffs: DiffTabItem[];
   activeId: number;
   mixedKeys: boolean;
   onSelect: (beatmapId: number) => void;
-  /** Right of the tabs, on the last row's baseline. */
-  trailing?: ReactNode;
 }) {
   const { t } = useLingui();
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
@@ -241,18 +238,15 @@ export function DiffTabs({
   };
 
   return (
-    <div className="flex shrink-0 items-end gap-2 border-b border-white/[0.07] pb-1">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {modes.map((keys) => mixedKeys ? (
-          <div key={keys} className="flex items-baseline gap-2">
-            <span className="w-7 shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] tabular-nums text-osu-f1/55">{keys}K</span>
-            {row(keys, diffs.filter((diff) => diff.keyCount === keys))}
-          </div>
-        ) : (
-          <Fragment key={keys}>{row(keys, diffs)}</Fragment>
-        ))}
-      </div>
-      {trailing}
+    <div className="flex shrink-0 flex-col gap-1 border-b border-white/[0.07] pb-1">
+      {modes.map((keys) => mixedKeys ? (
+        <div key={keys} className="flex items-baseline gap-2">
+          <span className="w-7 shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] tabular-nums text-osu-f1/55">{keys}K</span>
+          {row(keys, diffs.filter((diff) => diff.keyCount === keys))}
+        </div>
+      ) : (
+        <Fragment key={keys}>{row(keys, diffs)}</Fragment>
+      ))}
     </div>
   );
 }
