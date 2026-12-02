@@ -34,11 +34,11 @@ export function SharedRecentPlay({ userId, username }: { userId: number; usernam
     return () => { cancelled = true; };
   }, [userId, importId, retry]);
 
-  if (!importId || state === "closed") return null;
+  if (!importId || state === "closed" || state === "loading") return null;
   if (state === "ready" && score) return <ScorePlayDetailModal score={score} username={username} onClose={() => setState("closed")} />;
   return (
     <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-osu-b4 p-4 text-sm text-osu-l2">
-      <span>{state === "loading" ? t`Loading shared score…` : state === "error" ? t`Could not load this score.` : t`This score is no longer on the player's profile.`}</span>
+      <span>{state === "error" ? t`Could not load this score.` : t`This score is no longer on the player's profile.`}</span>
       {state === "error" && <button type="button" onClick={() => setRetry((value) => value + 1)} className="text-osu-pink"><Trans>Retry</Trans></button>}
       <button type="button" onClick={() => setState("closed")} className="text-osu-f1"><Trans>Dismiss</Trans></button>
     </div>

@@ -77,11 +77,11 @@ export function SharedSkillPlay({ userId, username }: { userId: number; username
     return () => controller.abort();
   }, [userId, username, scoreId, keys, map, rating, retry, i18n]);
 
-  if (!scoreId || state === "closed") return null;
+  if (!scoreId || state === "closed" || state === "loading") return null;
   if (state === "ready" && result) return <MapDetailModal entry={result.entry} play={result.play} status={result.missingMap ? "missing" : "ready"} onClose={dismiss} />;
   return (
     <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-osu-b4 p-4 text-sm text-osu-l2">
-      <span>{state === "loading" ? t`Loading shared score…` : state === "error" ? t`Could not load this score.` : t`This score is no longer in the player's rated history.`}</span>
+      <span>{state === "error" ? t`Could not load this score.` : t`This score is no longer in the player's rated history.`}</span>
       {state === "error" && <button type="button" onClick={() => setRetry((value) => value + 1)} className="text-osu-pink"><Trans>Retry</Trans></button>}
       <button type="button" onClick={dismiss} className="text-osu-f1"><Trans>Dismiss</Trans></button>
     </div>

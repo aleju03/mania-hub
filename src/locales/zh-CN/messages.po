@@ -16051,8 +16051,8 @@ msgstr "正在加载成绩…"
 
 #: src/components/player/SharedRecentPlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
-msgid "Loading shared score…"
-msgstr "正在加载分享的成绩…"
+#~ msgid "Loading shared score…"
+#~ msgstr "正在加载分享的成绩…"
 
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "Loading skin…"

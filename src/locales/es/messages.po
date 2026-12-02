@@ -16039,8 +16039,8 @@ msgstr "Cargando scores..."
 
 #: src/components/player/SharedRecentPlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
-msgid "Loading shared score…"
-msgstr "Cargando puntuación compartida…"
+#~ msgid "Loading shared score…"
+#~ msgstr "Cargando puntuación compartida…"
 
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "Loading skin…"
