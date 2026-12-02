@@ -3840,7 +3840,7 @@ msgstr "Una imagen que colocas, escalas y giras, y que puede mecerse o dar vuelt
 
 #: src/routes/hashi.tsx
 msgid "A play being spectated on a profile"
-msgstr "Un play siendo espectado en un perfil"
+msgstr "Un play siendo especteado en un perfil"
 
 #: src/routes/dan-estimates.tsx
 msgid "A play under its ladder's minimum OD earns nothing: 5.5 on regular charts, 7 on 4K LN and 5 on 7K LN. <0/> never counts."
@@ -13646,7 +13646,7 @@ msgstr "El host está en pausa."
 
 #: src/components/live/LiveSpectatePage.tsx
 msgid "Host is playing a converted map, which can't be spectated."
-msgstr "El host está jugando un mapa convertido, y esos no se pueden espectar."
+msgstr "El host está jugando un mapa convertido, y esos no se pueden espectear."
 
 #: src/components/live/LiveSpectatePage.tsx
 msgid "Host is selecting a song."
@@ -15433,7 +15433,7 @@ msgstr "Menos vistas"
 
 #: src/components/companella/AuthorizePage.tsx
 msgid "Let anyone spectate your plays live from your profile"
-msgstr "Que cualquiera pueda espectar tus plays en vivo desde tu perfil"
+msgstr "Que cualquiera pueda espectear tus plays en vivo desde tu perfil"
 
 #: src/components/prism/PrismUpdates.tsx
 #~ msgid "Letting go of a hold on its own costs less"
@@ -27319,12 +27319,12 @@ msgstr "Especificación"
 
 #: src/routes/player/$username.tsx
 msgid "Spectate"
-msgstr "Espectar"
+msgstr "Espectear"
 
 #. placeholder {0}: params.username
 #: src/routes/player/$username_.live.tsx
 msgid "Spectate {0} playing osu!mania live."
-msgstr "Especta a {0} jugando osu!mania en vivo."
+msgstr "Espectea a {0} jugando osu!mania en vivo."
 
 #: src/routes/replay.tsx
 #~ msgid "Spectate with sound"
@@ -27332,17 +27332,17 @@ msgstr "Especta a {0} jugando osu!mania en vivo."
 
 #: src/components/player/LivePresence.tsx
 msgid "Spectating"
-msgstr "Espectando"
+msgstr "Especteando"
 
 #: src/routes/hashi.tsx
 msgctxt "Hashi feature"
 msgid "Spectating"
-msgstr "Espectar"
+msgstr "Espectear"
 
 #. placeholder {0}: params.username
 #: src/routes/player/$username_.live.tsx
 msgid "Spectating {0}"
-msgstr "Espectando a {0}"
+msgstr "Especteando a {0}"
 
 #: src/components/live/LiveSpectatePage.tsx
 #~ msgid "Spectating {name}"
@@ -27350,11 +27350,11 @@ msgstr "Espectando a {0}"
 
 #: src/components/player/LivePresence.tsx
 msgid "Spectating {player}"
-msgstr "Espectando a {player}"
+msgstr "Especteando a {player}"
 
 #: src/components/live/LiveSpectatePage.tsx
 msgid "Spectating is not available here."
-msgstr "Espectar no está disponible aquí."
+msgstr "Espectear no está disponible aquí."
 
 #: src/lib/pack-run.ts
 msgid "Spectator"
@@ -31867,7 +31867,7 @@ msgstr "Encender"
 
 #: src/routes/hashi.tsx
 msgid "Turn on <0>{liveSetting}</0> and anyone can spectate your plays from your profile, without opening osu!."
-msgstr "Activa <0>{liveSetting}</0> y cualquiera puede espectar tus plays desde tu perfil, sin abrir osu!."
+msgstr "Activa <0>{liveSetting}</0> y cualquiera puede espectear tus plays desde tu perfil, sin abrir osu!."
 
 #: src/routes/hashi.tsx
 msgid "Turn on <0>{shareSetting}</0> and your profile and the rankings show what you're doing in osu!."
