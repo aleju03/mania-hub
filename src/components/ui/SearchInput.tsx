@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { avatarImageSrc } from "./Avatar";
 import { CountryFlag } from "./CountryFlag";
 import { UsernameText } from "./UsernameText";
+import { osuProfileKeyFromQuery } from "../../lib/player-search";
 
 interface SearchResult {
   id: number;
@@ -99,6 +100,7 @@ export function SearchInput({
   const trimmedQuery = query.trim();
   const offerOsuSearch = Boolean(onSearchOsu)
     && results.length > 0
+    && !osuProfileKeyFromQuery(trimmedQuery)
     && !results.some((u) => u.username.toLowerCase() === trimmedQuery.toLowerCase());
 
   const runOsuSearch = async () => {

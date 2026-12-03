@@ -1,5 +1,5 @@
 import { fetchLiveUserSearch, isLiveBackendConfigured } from "./live-backend";
-import { searchUsers } from "./osu";
+import { getUser, searchUsers } from "./osu";
 
 /* One place for "who is this player", because the search boxes are the site's
    most-typed control and osu!'s /search costs an API call per query out of the
@@ -35,6 +35,9 @@ export async function searchPlayers(
   if (trimmed.length < 2) return [];
   const limit = options.limit ?? 6;
 
+  const profileKey = osuProfileKeyFromQuery(trimmed);
+  if (profileKey) return lookupPlayerByKey(profileKey);
+
   if (isLiveBackendConfigured()) {
     try {
       const stored = await fetchLiveUserSearch(trimmed, limit);
@@ -60,6 +63,8 @@ export async function searchPlayers(
 export async function searchPlayersOnOsu(query: string, limit = 6): Promise<PlayerSearchResult[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
+  const profileKey = osuProfileKeyFromQuery(trimmed);
+  if (profileKey) return lookupPlayerByKey(profileKey);
   const response = await searchUsers({ data: { query: trimmed } });
   return (response.user?.data ?? [])
     .slice(0, limit)
@@ -76,4 +81,35 @@ export async function searchPlayersOnOsu(query: string, limit = 6): Promise<Play
 export function hasExactPlayerMatch(results: readonly { username: string }[], query: string): boolean {
   const wanted = query.trim().toLowerCase();
   return results.some((user) => user.username.toLowerCase() === wanted);
+}
+
+const OSU_PROFILE_URL = /^(?:https?:\/\/)?(?:osu|old)\.ppy\.sh\/(?:users|u)\/([^/?#\s]+)/i;
+
+/** The id or name in a pasted osu! profile link (osu.ppy.sh/users/123,
+    /u/name, with or without a mode or tab after it), or null for anything else. */
+export function osuProfileKeyFromQuery(query: string): string | null {
+  const match = OSU_PROFILE_URL.exec(query.trim());
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/* A pasted link names one account, so it resolves straight to that profile
+   (one cached osu! lookup) rather than going through the name search, which
+   cannot match an id. */
+async function lookupPlayerByKey(key: string): Promise<PlayerSearchResult[]> {
+  try {
+    const user = await getUser({ data: { key } });
+    return [{
+      id: user.id,
+      username: user.username,
+      avatar_url: user.avatar_url,
+      country_code: user.country_code,
+    }];
+  } catch {
+    return [];
+  }
 }
