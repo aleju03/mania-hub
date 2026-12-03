@@ -289,3 +289,88 @@ export function etternaScoreDate(date: Date): string {
   const suffix = day % 10 === 1 && day !== 11 ? "st" : day % 10 === 2 && day !== 12 ? "nd" : day % 10 === 3 && day !== 13 ? "rd" : "th";
   return `${months[date.getMonth()]} ${day}${suffix}, ${date.getFullYear()}`;
 }
+
+/**
+ * The theme's [OptionNames] entries that rename a modifier (Rebirth's en.ini
+ * over _fallback's); a modifier without one is shown as written.
+ */
+const OPTION_NAMES: Record<string, string> = {
+  "Add": "Additive",
+  "AllDifficulties": "All Difficulties",
+  "AllGroups": "All Groups",
+  "Arbitrary Remap Columns": "Arbitrarily Remap",
+  "AutosyncMachine": "AutosyncGlobal",
+  "BorderlessWindow": "Borderless Window",
+  "Connect": "Connect...",
+  "CoverDistort": "Cover Distort",
+  "CoverPreserve": "Cover Preserve",
+  "DifficultCourses": "Difficult",
+  "Don'tSave": "Don't Save",
+  "EffectPitch": "Pitch",
+  "EffectSpeed": "Speed",
+  "Event": "Event Mode",
+  "ExclusiveFullscreen": "Exclusive",
+  "FailImmediateContinue": "ImmediateContinue",
+  "FastNoteRendering": "Fast Note Rendering",
+  "FitInside": "Fit Inside",
+  "FitInsideAvoidLetter": "Avoid Letter",
+  "FitInsideAvoidPillar": "Avoid Pillar",
+  "Five Key Menu": "Five Key",
+  "HIDE": "Hide",
+  "HRanShuffle": "H-Ran Shuffle",
+  "HoldReleases": "Hold Releases",
+  "HoldsToRolls": "Holds To Rolls",
+  "ImmediateContinue": "Delayed",
+  "LifeTime": "Survival",
+  "NPSDisplay": "NPS Display",
+  "NPSGraph": "NPS Graph",
+  "NewEdit": "-New Edit-",
+  "NextEffect": "Effect Options",
+  "NextGameplay": "Gameplay",
+  "NextMain": "Main Options",
+  "NextRow": "&nextrow;",
+  "NextTheme": "Theme Options",
+  "NoAttacks": "No Attacks",
+  "NoFakes": "No Fakes",
+  "NoHands": "No Hands",
+  "NoHolds": "No Holds",
+  "NoJumps": "No Jumps",
+  "NoLifts": "No Lifts",
+  "NoMines": "No Mines",
+  "NoQuads": "No Quads",
+  "NoRecover": "No Recover",
+  "NoRolls": "No Rolls",
+  "NoStretch": "No Stretch",
+  "PercentageScoring": "Percentage Scoring",
+  "PersonalBest": "Personal Best",
+  "PersonalBestReplay": "PB (Replay)",
+  "RandomAttacks": "Random Attacks",
+  "RandomBG": "Random Backgrounds",
+  "RegularCourses": "Regular",
+  "RemoveCombinations": "Remove",
+  "RemoveFeatures": "Remove",
+  "ReverseDownscroll": "Reverse (Downscroll)",
+  "Romanization": "Transliterate",
+  "SHOW": "Show",
+  "SN2": "Supernova 2",
+  "SetPercent": "Set Percent",
+  "SoftShuffle": "Soft Shuffle",
+  "SongAttacks": "Step Attacks",
+  "StaticBG": "Static Background",
+  "StepAttacks": "Step Attacks",
+  "Subtract": "Subtractive",
+  "SuddenDeath": "Sudden Death",
+  "SuperShuffle": "Cement Mixer",
+  "Sync Machine": "Sync Global",
+  "Three Key Menu": "Three Key",
+};
+
+/** getModifierTranslations: each comma-separated modifier trimmed and renamed by the theme, joined with ", ". */
+export function etternaModifierString(raw: string): string {
+  return raw
+    .split(",")
+    .map((mod) => mod.trim())
+    .filter((mod) => mod.length > 0)
+    .map((mod) => (Object.prototype.hasOwnProperty.call(OPTION_NAMES, mod) ? OPTION_NAMES[mod] : mod))
+    .join(", ");
+}

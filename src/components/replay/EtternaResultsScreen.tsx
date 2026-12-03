@@ -17,6 +17,7 @@ import {
   etternaGrade,
   etternaJudgeScaleOf,
   etternaLifeRecord,
+  etternaModifierString,
   etternaMsdColor,
   etternaOffsetColor,
   etternaPercentString,
@@ -333,7 +334,7 @@ export function EtternaResultsScreen({
             </div>
 
             <Label x={18} y={358 + (419 - 358) / 2 + 2} cap={LARGE_CAP * 0.6} maxWidth={739}>
-              {modifiers ?? `${rateString.slice(0, -1)}xMusic`}
+              {modifiers ? etternaModifierString(modifiers) : `${rateString.slice(0, -1)}xMusic`}
             </Label>
 
             {/* Judgment bars. */}

@@ -6,6 +6,7 @@ import {
   etternaComboRuns,
   etternaGrade,
   etternaLifeRecord,
+  etternaModifierString,
   etternaPercentString,
   etternaRateString,
   etternaScoreDate,
@@ -78,5 +79,11 @@ describe("Etterna results", () => {
     const life = etternaLifeRecord(timeline);
     expect(life[0].life).toBe(0.5);
     expect(life[3].life).toBeCloseTo(0.5 + 0.008 + 0.004 - 0.16, 6);
+  });
+
+  it("renames modifiers as the theme does", () => {
+    expect(etternaModifierString(" C794, -56% Mini,Reverse, Overhead, NoMines, SuperShuffle, Hashi, 1.25xMusic ")).toBe(
+      "C794, -56% Mini, Reverse, Overhead, No Mines, Cement Mixer, Hashi, 1.25xMusic",
+    );
   });
 });
