@@ -5,6 +5,7 @@
  * and text, scaled to the stage. Text is Darker Grotesque, the theme's font.
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { StableOutroBackdrop, stableOutroContentStyle, useStableOutroPhase } from "./StableResultsScreen";
 import {
   type ReplayEtternaStats,
   ETTERNA_JUDGMENT_COLORS,
@@ -147,6 +148,7 @@ export function EtternaResultsScreen({
   msd,
   ssr,
   backgroundUrl,
+  startBrightness = 1,
   bannerUrl = null,
   failed = false,
   playedAt,
@@ -161,6 +163,8 @@ export function EtternaResultsScreen({
   msd: number | null;
   ssr: number | null;
   backgroundUrl: string | null;
+  /** The background's brightness during play, where stable's outro starts from. */
+  startBrightness?: number;
   /** The song's banner; without one the background stands in, cropped to the banner's shape. */
   bannerUrl?: string | null;
   /** The player failed: Etterna plays on, then grades the play F and calls it Failed. */
@@ -170,7 +174,9 @@ export function EtternaResultsScreen({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [shown, setShown] = useState(false);
+  // The play leaves for the results the way an osu! stable play does.
+  const phase = useStableOutroPhase();
+  const shown = phase === "shown";
   const [highlight, setHighlight] = useState(0);
 
   useLayoutEffect(() => {
@@ -182,11 +188,6 @@ export function EtternaResultsScreen({
     observer.observe(root);
     return () => observer.disconnect();
   }, []);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
   const scale = etternaJudgeScaleOf(stats.judge);
   // Column highlights for the offset plot, as Up and Down cycle them: every
   // column, each hand (left, middle, right on odd keymodes), then each column.
@@ -283,11 +284,13 @@ export function EtternaResultsScreen({
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.stopPropagation()}
-      style={{ position: "absolute", inset: 0, zIndex: 60, overflow: "hidden", userSelect: "none", background: "#000000", fontFamily: FONT, fontWeight: 700, color: "#ffffff" }}
+      style={{ position: "absolute", inset: 0, zIndex: 60, overflow: "hidden", userSelect: "none", fontFamily: FONT, fontWeight: 700, color: "#ffffff" }}
     >
+      <StableOutroBackdrop phase={phase} backgroundUrl={backgroundUrl} startBrightness={startBrightness} />
+      <div style={{ position: "absolute", inset: 0, ...stableOutroContentStyle(phase) }}>
       {backgroundUrl ? (
         <div
-          style={{ position: "absolute", inset: 0, backgroundSize: "cover", backgroundPosition: "center", backgroundImage: `url(${JSON.stringify(backgroundUrl)})`, opacity: shown ? 0.3 : 0, transition: "opacity 500ms ease-out" }}
+          style={{ position: "absolute", inset: 0, backgroundSize: "cover", backgroundPosition: "center", backgroundImage: `url(${JSON.stringify(backgroundUrl)})`, opacity: 0.3 }}
         />
       ) : null}
       {sx > 0 && sy > 0 ? (
@@ -357,10 +360,10 @@ export function EtternaResultsScreen({
                   />
                   <Label x={25} y={BAR.h / 2} cap={LARGE_CAP * 0.63}>{ETTERNA_JUDGMENT_NAMES[i]}</Label>
                   <Label x={BAR.w - 95 - 1} y={BAR.h / 2} cap={LARGE_CAP * 0.63} align="right">
-                    <Rolling target={count} format={(value) => String(Math.round(value))} />
+                    <Rolling target={shown ? count : 0} format={(value) => String(Math.round(value))} />
                   </Label>
                   <Label x={BAR.w - 95 + 1} y={BAR.h / 2} cap={LARGE_CAP * 0.325}>
-                    <Rolling target={percent} format={(value) => `(${value.toFixed(2).padStart(4, "0")}%)`} />
+                    <Rolling target={shown ? percent : 0} format={(value) => `(${value.toFixed(2).padStart(4, "0")}%)`} />
                   </Label>
                 </div>
               );
@@ -371,11 +374,11 @@ export function EtternaResultsScreen({
               <div key={name}>
                 <Label x={18} y={statLine(i)} cap={NORMAL_CAP * 0.75} valign={0}>{name}</Label>
                 <Label x={18 + 170 - 5} y={statLine(i)} cap={NORMAL_CAP * 0.75} valign={0} align="right">
-                  <Rolling target={value} format={pad3} seconds={1} />
+                  <Rolling target={shown ? value : 0} format={pad3} seconds={1} />
                 </Label>
                 <Label x={18 + 170} y={statLine(i)} cap={NORMAL_CAP * 0.75} valign={0} align="center">/</Label>
                 <Label x={18 + 170 + 5} y={statLine(i)} cap={NORMAL_CAP * 0.75} valign={0}>
-                  <Rolling target={total} format={pad3} seconds={1} />
+                  <Rolling target={shown ? total : 0} format={pad3} seconds={1} />
                 </Label>
               </div>
             ))}
@@ -491,6 +494,7 @@ export function EtternaResultsScreen({
         </div>
         </TextStretch.Provider>
       ) : null}
+      </div>
     </div>
   );
 }

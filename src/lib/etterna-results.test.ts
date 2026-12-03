@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   etternaAccuracyStats,
   etternaCalculatedStats,
+  etternaCachedMsd,
   etternaClearType,
   etternaComboRuns,
+  etternaHasMirror,
+  etternaMsdAtRate,
   etternaGrade,
   etternaLifeRecord,
   etternaModifierString,
   etternaPercentString,
   etternaRateString,
   etternaScoreDate,
+  mirrorManiaOsuText,
 } from "./etterna-results";
 
 describe("Etterna results", () => {
@@ -87,5 +91,24 @@ describe("Etterna results", () => {
     expect(etternaModifierString(" C794, -56% Mini,Reverse, Overhead, NoMines, SuperShuffle, Hashi, 1.25xMusic ")).toBe(
       "C794, -56% Mini, Reverse, Overhead, No Mines, Cement Mixer, Hashi, 1.25xMusic",
     );
+  });
+
+  it("reads MSD back the way Etterna's song cache stores it", async () => {
+    expect(etternaCachedMsd(Math.fround(25.7853))).toBe(25.78);
+    expect(etternaCachedMsd(Math.fround(9.7))).toBe(9.7);
+    expect(etternaCachedMsd(Math.fround(39.4383))).toBe(39.43);
+    const table: Record<string, number> = { "1.2": 25.7853, "1.3": 27.4059 };
+    const asked: number[] = [];
+    const at = async (rate: number) => { asked.push(rate); return Math.fround(table[rate.toFixed(1)]); };
+    expect(await etternaMsdAtRate(1.2, at)).toBe(25.78);
+    expect(await etternaMsdAtRate(1.25, at)).toBeCloseTo(26.59, 5);
+    expect(asked).toEqual([1.2, 1.2, 1.3]);
+  });
+
+  it("flips a chart for Mirror", () => {
+    const text = "[General]\nMode: 3\n\n[HitObjects]\n64,192,1000,1,0,0:0:0:0:\n448,192,1100,1,0,0:0:0:0:";
+    expect(mirrorManiaOsuText(text, 4).split("\n").slice(-2)).toEqual(["448,192,1000,1,0,0:0:0:0:", "64,192,1100,1,0,0:0:0:0:"]);
+    expect(etternaHasMirror("C820, -56% Mini, Reverse, Mirror, Overhead")).toBe(true);
+    expect(etternaHasMirror("C820, Reverse")).toBe(false);
   });
 });

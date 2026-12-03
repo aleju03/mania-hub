@@ -197,7 +197,7 @@ import { LazerPauseOverlay, LazerResumeCountdown, SpectatorNotice } from "../com
 import { liveClockBarrier, liveClockPosition, type LiveClockSegment } from "../lib/live-spectate";
 import { LazerResultsScreen, lazerManiaRank, normalizeLazerRank, preloadLazerResultsSounds, type LazerResultsScore } from "../components/replay/LazerResultsScreen";
 import { EtternaResultsScreen } from "../components/replay/EtternaResultsScreen";
-import type { ReplayEtternaStats } from "../lib/etterna-results";
+import { etternaHasMirror, etternaMsdAtRate, mirrorManiaOsuText, type ReplayEtternaStats } from "../lib/etterna-results";
 import { STABLE_RESULTS_CONTENT_DELAY_MS, StableResultsScreen, preloadStableResultsArt, stableManiaAccuracy, stableManiaGrade, stableModElements, type StableResultsScore } from "../components/replay/StableResultsScreen";
 import type { OskRankingArt } from "../lib/replay-skin-import";
 import { importReplayOgImagePath, pageSeo, replayOgImagePath, uploadedReplayOgImagePath } from "../lib/seo";
@@ -4818,7 +4818,9 @@ export function ReplayViewer({
     return own ? { ...lazerResults, position: own.position } : lazerResults;
   }, [lazerResults, lazerResultsOthers]);
   // The chart's MSD at the play's rate and the play's SSR, as Etterna's
-  // calc (0.75) gives them; the screen shows dashes until they land.
+  // calc (0.75) gives them; the screen shows dashes until they land. Etterna
+  // rates the chart as written, so a Mirror play is flipped back first; the
+  // MSD is read the way Etterna reads its song cache.
   const etternaResultsKey = etternaResults ? `${etternaResults.playedAt.getTime()}` : null;
   useEffect(() => {
     if (!etternaResults || !beatmapFileContent || etternaResults.msd != null) return;
@@ -4827,14 +4829,16 @@ export function ReplayViewer({
     void (async () => {
       try {
         const { analyzeEtternaFromText } = await import("#leoblack/ett/index.js");
-        const options = { musicRate: stats.rate, keyOverride: stats.keyCount, etternaVersion: "0.75.0" };
-        const [msd, ssr] = await Promise.all([
-          analyzeEtternaFromText(beatmapFileContent, options),
-          analyzeEtternaFromText(beatmapFileContent, { ...options, scoreGoal: Math.min(0.965, Math.max(0, stats.wifeJ4 / 100)) }),
-        ]);
+        const chartText = etternaHasMirror(etterna?.modifiers) ? mirrorManiaOsuText(beatmapFileContent, stats.keyCount) : beatmapFileContent;
+        const options = { keyOverride: stats.keyCount, etternaVersion: "0.75.0", etterna: true };
+        const msd = await etternaMsdAtRate(stats.rate, async (rate) =>
+          (await analyzeEtternaFromText(chartText, { ...options, musicRate: rate })).values.Overall ?? 0);
+        const ssr = await analyzeEtternaFromText(chartText, {
+          ...options, musicRate: stats.rate, scoreGoal: Math.min(0.965, Math.max(0, stats.wifeJ4 / 100)),
+        });
         if (cancelled) return;
         setEtternaResults((current) => current && `${current.playedAt.getTime()}` === etternaResultsKey
-          ? { ...current, msd: msd.values.Overall ?? null, ssr: ssr.values.Overall ?? null }
+          ? { ...current, msd, ssr: ssr.values.Overall ?? null }
           : current);
       } catch {
         // The screen keeps its dashes.
@@ -6277,6 +6281,7 @@ export function ReplayViewer({
             msd={etternaResults.msd}
             ssr={etternaResults.ssr}
             backgroundUrl={bgSrc}
+            startBrightness={storyboardActive ? 0.5 : 1 - bgDim / 100}
             bannerUrl={etternaBannerUrl}
             failed={etternaFailed}
             playedAt={etternaResults.playedAt}

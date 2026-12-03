@@ -52,6 +52,49 @@ const GRADES: Array<[number, string, string]> = [
   [0.6, "C", "#c97bff"],
 ];
 
+/** An MSD as Etterna reads it back from its song cache, which keeps the first
+ * five characters of std::to_string (NotesWriterSSC::MSDsAtRateToString). */
+export function etternaCachedMsd(value: number): number {
+  return Number(value.toFixed(6).slice(0, 5));
+}
+
+/**
+ * The MSD Etterna shows at a rate (Steps::GetMSD over its cached table): whole
+ * tenths read the cache, rates between two tenths interpolate the two cached
+ * values in float math. `msdAt` rates the chart at a whole tenth; a rate
+ * outside 0.7x..2.0x is rated directly.
+ */
+export async function etternaMsdAtRate(rate: number, msdAt: (rate: number) => Promise<number>): Promise<number> {
+  const f = Math.fround;
+  const r = f(rate);
+  if (r > 2 || r < f(0.7)) return etternaCachedMsd(await msdAt(rate));
+  const r10 = f(r * 10);
+  const step = Math.trunc(r10);
+  const prop = f(r10 % 1);
+  const low = etternaCachedMsd(await msdAt(step / 10));
+  if (prop === 0) return low;
+  const high = etternaCachedMsd(await msdAt((step + 1) / 10));
+  return f(f(prop * f(high - low)) + low);
+}
+
+/** The chart flipped left to right, as Etterna's Mirror modifier plays it. */
+export function mirrorManiaOsuText(text: string, keyCount: number): string {
+  let inHitObjects = false;
+  return text.split("\n").map((line) => {
+    if (line.startsWith("[")) inHitObjects = line.trim() === "[HitObjects]";
+    if (!inHitObjects || !line.includes(",")) return line;
+    const fields = line.split(",");
+    const column = Math.min(keyCount - 1, Math.max(0, Math.floor(Number(fields[0]) * keyCount / 512)));
+    fields[0] = String(Math.floor((keyCount - 1 - column + 0.5) * 512 / keyCount));
+    return fields.join(",");
+  }).join("\n");
+}
+
+/** Whether Etterna's modifier string has Mirror on. */
+export function etternaHasMirror(modifiers: string | null | undefined): boolean {
+  return (modifiers ?? "").split(",").some((part) => part.trim().toLowerCase() === "mirror");
+}
+
 export function etternaGrade(percent: number, failed = false): { grade: string; color: string } {
   // A failed play is an F whatever its Wife3.
   if (failed) return { grade: "F", color: "#cdcdcd" };

@@ -355,6 +355,58 @@ function DefaultBackButton({ hovered }: { hovered: boolean }) {
   );
 }
 
+export type StableOutroPhase = "start" | "outro" | "black" | "shown";
+
+/** Stable's walk from the finished play to the ranking, timed as above. */
+export function useStableOutroPhase(): StableOutroPhase {
+  const [phase, setPhase] = useState<StableOutroPhase>("start");
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setPhase("outro"));
+    const black = window.setTimeout(() => setPhase("black"), OUTRO_HOLD_MS);
+    const shown = window.setTimeout(() => setPhase("shown"), STABLE_RESULTS_CONTENT_DELAY_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(black);
+      window.clearTimeout(shown);
+    };
+  }, []);
+  return phase;
+}
+
+/** The play behind the outro: the playfield fades out, the map's background
+ *  eases to a dim, then the screen cuts to black. */
+export function StableOutroBackdrop({ phase, backgroundUrl, startBrightness }: {
+  phase: StableOutroPhase;
+  backgroundUrl: string | null;
+  /** The background's brightness during play. */
+  startBrightness: number;
+}) {
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: phase === "start" ? 0 : 1, transition: `opacity ${PLAYFIELD_FADE_MS}ms linear` }}>
+        {backgroundUrl && (
+          <img
+            src={backgroundUrl}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{
+              opacity: phase === "start" ? Math.max(0, Math.min(1, startBrightness)) : OUTRO_BRIGHTNESS,
+              transition: `opacity ${OUTRO_BRIGHTEN_MS}ms cubic-bezier(0.25, 0.46, 0.45, 0.94)`,
+            }}
+          />
+        )}
+      </div>
+      <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: phase === "black" || phase === "shown" ? 1 : 0, transition: `opacity ${FADE_TO_BLACK_MS}ms linear` }} />
+    </>
+  );
+}
+
+/** The ranking's own fade in, once the outro reaches it. */
+export function stableOutroContentStyle(phase: StableOutroPhase): CSSProperties {
+  return { opacity: phase === "shown" ? 1 : 0, transition: `opacity ${FADE_IN_MS}ms linear`, pointerEvents: phase === "shown" ? undefined : "none" };
+}
+
 export function StableResultsScreen({
   score,
   beatmap,
@@ -377,7 +429,7 @@ export function StableResultsScreen({
   const { t } = useLingui();
   const rootRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [phase, setPhase] = useState<"start" | "outro" | "black" | "shown">("start");
+  const phase = useStableOutroPhase();
   const [gradeReady, setGradeReady] = useState(false);
   const [replayHover, setReplayHover] = useState(false);
   const [backHover, setBackHover] = useState(false);
@@ -391,17 +443,6 @@ export function StableResultsScreen({
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setPhase("outro"));
-    const black = window.setTimeout(() => setPhase("black"), OUTRO_HOLD_MS);
-    const shown = window.setTimeout(() => setPhase("shown"), STABLE_RESULTS_CONTENT_DELAY_MS);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(black);
-      window.clearTimeout(shown);
-    };
   }, []);
 
   useEffect(() => {
@@ -468,22 +509,8 @@ export function StableResultsScreen({
       style={{ fontFamily: "Aller, sans-serif", lineHeight: 1 }}
     >
       {/* The play with its playfield gone: just the map's background. */}
-      <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: phase === "start" ? 0 : 1, transition: `opacity ${PLAYFIELD_FADE_MS}ms linear` }}>
-        {backgroundUrl && (
-          <img
-            src={backgroundUrl}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 h-full w-full object-cover"
-            style={{
-              opacity: phase === "start" ? Math.max(0, Math.min(1, startBrightness)) : OUTRO_BRIGHTNESS,
-              transition: `opacity ${OUTRO_BRIGHTEN_MS}ms cubic-bezier(0.25, 0.46, 0.45, 0.94)`,
-            }}
-          />
-        )}
-      </div>
-      <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: phase === "black" || phase === "shown" ? 1 : 0, transition: `opacity ${FADE_TO_BLACK_MS}ms linear` }} />
-      <div className="absolute inset-0" style={{ opacity: phase === "shown" ? 1 : 0, transition: `opacity ${FADE_IN_MS}ms linear`, pointerEvents: phase === "shown" ? undefined : "none" }}>
+      <StableOutroBackdrop phase={phase} backgroundUrl={backgroundUrl} startBrightness={startBrightness} />
+      <div className="absolute inset-0" style={stableOutroContentStyle(phase)}>
       {backgroundUrl && (
         // Over the black layer, so the opacity dims it: full strength read too
         // bright behind the panel.
