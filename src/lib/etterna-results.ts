@@ -15,7 +15,8 @@ export interface ReplayEtternaStats {
   /** W1 to W5, then misses. */
   counts: [number, number, number, number, number, number];
   holds: { total: number; held: number };
-  mines: { total: number; hit: number };
+  /** `reached`: mines at or before the play's end (all of them unless it failed). */
+  mines: { total: number; hit: number; reached?: number };
   maxCombo: number;
   /** Each judged tap's offset in real milliseconds (null for a miss), with its chart time and column. */
   offsets: Array<{ time: number; column: number; offsetMs: number | null }>;

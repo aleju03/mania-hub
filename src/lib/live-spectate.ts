@@ -345,9 +345,9 @@ export function useLiveSpectate(user: string): LiveSpectateState {
     let slowBefore = false;
     // A new play of the same map, held back until its first clock reading
     // says whether the map really started over.
-    let pending: { play: LivePlay; map: LiveMap; frames: ReplayFrame[] | null } | null = null;
+    let pending: { play: LivePlay; map: LiveMap; frames: ReplayFrame[] | null; judgements: LiveJudgement[] } | null = null;
     const owns = (s: LiveSpectateState, playId: string) => s.playIds.includes(playId);
-    const freshPlay = (s: LiveSpectateState, play: LivePlay, map: LiveMap, frames: ReplayFrame[] = []): LiveSpectateState => ({
+    const freshPlay = (s: LiveSpectateState, play: LivePlay, map: LiveMap, frames: ReplayFrame[] = [], judgements: LiveJudgement[] = []): LiveSpectateState => ({
       ...s,
       status: "live",
       play,
@@ -361,7 +361,7 @@ export function useLiveSpectate(user: string): LiveSpectateState {
       stats: null,
       end: null,
       endedAt: null,
-      judgements: [],
+      judgements,
       judgementsVersion: s.judgementsVersion + 1,
     });
     const path = `${base}/api/live/spectate/${encodeURIComponent(user)}`;
@@ -385,7 +385,7 @@ export function useLiveSpectate(user: string): LiveSpectateState {
       state: (data) => update((s) => ({ ...s, status: "live", state: data })),
       play_start: (data: { play: LivePlay; map: LiveMap }) => update((s) => {
         if (s.play && s.play.beatmap.md5 === data.play.beatmap.md5 && s.clock) {
-          pending = { play: data.play, map: data.map, frames: null };
+          pending = { play: data.play, map: data.map, frames: null, judgements: [] };
           return s;
         }
         pending = null;
@@ -439,12 +439,12 @@ export function useLiveSpectate(user: string): LiveSpectateState {
               framesVersion: added > 0 ? s.framesVersion + 1 : s.framesVersion,
               end: null,
               endedAt: null,
-              judgements: [],
+              judgements: held.judgements,
               judgementsVersion: s.judgementsVersion + 1,
             };
             if (lastRaw) lastRaw = { ...lastRaw, playId: data.play_id };
           } else {
-            s = freshPlay(s, held.play, held.map, held.frames ?? []);
+            s = freshPlay(s, held.play, held.map, held.frames ?? [], held.judgements);
           }
         }
         if (!owns(s, data.play_id)) return s;
@@ -475,6 +475,11 @@ export function useLiveSpectate(user: string): LiveSpectateState {
       }),
       stats: (data: LiveStats) => update((s) => (owns(s, data.play_id) ? { ...s, stats: data } : s)),
       judgements: (data: { play_id: string; judgements: LiveJudgement[] }) => update((s) => {
+        // A retry still waiting on its first clock keeps its results for then.
+        if (pending?.play.play_id === data.play_id && Array.isArray(data.judgements)) {
+          for (const judgement of data.judgements) pending.judgements.push(judgement);
+          return s;
+        }
         // Only the newest of a run of retries (the play the stage is on) has its own results.
         if (s.playIds[s.playIds.length - 1] !== data.play_id || !Array.isArray(data.judgements)) return s;
         for (const judgement of data.judgements) s.judgements.push(judgement);

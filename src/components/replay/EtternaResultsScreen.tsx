@@ -254,7 +254,7 @@ export function EtternaResultsScreen({
   const statLine = (index: number) => BOTTOM_Y + STAT_STEP * index;
   const subTypes: Array<[string, number, number]> = [
     ["Holds", stats.holds.held, stats.holds.total],
-    ["Mines", stats.mines.total - stats.mines.hit, stats.mines.total],
+    ["Mines", Math.max(0, (stats.mines.reached ?? stats.mines.total) - stats.mines.hit), stats.mines.total],
     ["Rolls", 0, 0],
     ["Lifts", 0, 0],
     ["Fakes", 0, 0],

@@ -4831,8 +4831,11 @@ export function ReplayViewer({
         const { analyzeEtternaFromText } = await import("#leoblack/ett/index.js");
         const chartText = etternaHasMirror(etterna?.modifiers) ? mirrorManiaOsuText(beatmapFileContent, stats.keyCount) : beatmapFileContent;
         const options = { keyOverride: stats.keyCount, etternaVersion: "0.75.0", etterna: true };
-        const msd = await etternaMsdAtRate(stats.rate, async (rate) =>
-          (await analyzeEtternaFromText(chartText, { ...options, musicRate: rate })).values.Overall ?? 0);
+        const msd = await etternaMsdAtRate(stats.rate, async (rate) => {
+          const overall = (await analyzeEtternaFromText(chartText, { ...options, musicRate: rate })).values.Overall;
+          if (overall == null) throw new Error("no overall MSD");
+          return overall;
+        });
         const ssr = await analyzeEtternaFromText(chartText, {
           ...options, musicRate: stats.rate, scoreGoal: Math.min(0.965, Math.max(0, stats.wifeJ4 / 100)),
         });
@@ -5059,10 +5062,16 @@ export function ReplayViewer({
   const [liveFailed, setLiveFailed] = useState(false);
   // Etterna goes from a fail straight to its results screen, graded F: the
   // stage holds on the fail notice a moment, then shows them.
+  // Once per fail: a viewer who closes them stays on the stage.
+  const etternaFailResultsShownRef = useRef(false);
+  if (!liveFailed) etternaFailResultsShownRef.current = false;
   const etternaFailResults = isLive && liveFailed && etterna != null && etternaResults == null;
   useEffect(() => {
-    if (!etternaFailResults) return;
-    const id = window.setTimeout(() => openStableResults(), ETTERNA_FAIL_RESULTS_DELAY_MS);
+    if (!etternaFailResults || etternaFailResultsShownRef.current) return;
+    const id = window.setTimeout(() => {
+      etternaFailResultsShownRef.current = true;
+      openStableResults();
+    }, ETTERNA_FAIL_RESULTS_DELAY_MS);
     return () => window.clearTimeout(id);
   }, [etternaFailResults, openStableResults]);
   const liveFailFallbackRef = useRef<number | null>(null);

@@ -2042,12 +2042,20 @@ export class ManiaReplayRenderer {
     let notes = 0;
     let holdTotal = 0;
     let holdsDropped = 0;
-    for (const note of this.notes) if (note.isHold && note.endTime > note.time) holdTotal++;
+    // A failed play never reached its later holds and mines: only the ones up
+    // to its end count as held or avoided.
+    let holdsReached = 0;
+    for (const note of this.notes) {
+      if (!note.isHold || !(note.endTime > note.time)) continue;
+      holdTotal++;
+      if (note.endTime <= time) holdsReached++;
+    }
     for (const event of this.judgmentEvents) {
       if (event.time > time) break;
       if (event.judgment == null) {
         if (event.part === "hold-break") {
-          holdsDropped++;
+          const held = this.notes[event.noteIndex];
+          if (!held || held.endTime <= time) holdsDropped++;
           points += WIFE3_HOLD_DROP_WEIGHT;
           pointsJ4 += WIFE3_HOLD_DROP_WEIGHT;
         }
@@ -2088,8 +2096,8 @@ export class ManiaReplayRenderer {
       wife: percent(points),
       wifeJ4: percent(pointsJ4),
       counts,
-      holds: { total: holdTotal, held: Math.max(0, holdTotal - holdsDropped) },
-      mines: { total: this.etterna.mines.length, hit: minesHit },
+      holds: { total: holdTotal, held: Math.max(0, holdsReached - holdsDropped) },
+      mines: { total: this.etterna.mines.length, hit: minesHit, reached: this.etterna.mines.filter((mine) => mine.time <= time).length },
       maxCombo: this.maxComboSoFar,
       offsets,
       timeline,
@@ -2682,6 +2690,11 @@ export class ManiaReplayRenderer {
     this.render(true);
   }
 
+  /** Live Etterna: the game's own note results so far, which the judge uses where they fit the frames. */
+  setEtternaRecorded(results: EtternaRecordedResult[]) {
+    this.etternaRecorded = results.length ? results : null;
+  }
+
   /**
    * Live spectating: the play so far has grown. Judges it again from the
    * frames received and carries on from where the stage is. Unlike
@@ -2691,10 +2704,6 @@ export class ManiaReplayRenderer {
    * the judgements. `notes`, when given, replaces the chart's notes (the
    * columns a Random shuffle put them in, once worked out from the presses).
    */
-  setEtternaRecorded(results: EtternaRecordedResult[]) {
-    this.etternaRecorded = results.length ? results : null;
-  }
-
   setLiveFrames(frames: ReplayFrame[], lifeBarFrames: ReplayLifeBarFrame[] = [], notes?: ManiaNote[]) {
     if (notes) this.notes = notes;
     this.frames = frames;
@@ -5024,8 +5033,10 @@ export class ManiaReplayRenderer {
       const { x, width } = this.getColumnLayout(mine.column, layout);
       const alpha = this.getHiddenAlphaAtY(y, layout);
       if (alpha <= 0) continue;
+      // A texture still loading draws nothing, and the pool's last sprite is then another's.
+      const before = pool.cursor;
       this.drawSkinImage(ETTERNA_MINE_SHEET, x + width / 2, y, width, width, 0.5, 0.5, alpha);
-      const sprite = pool.sprites[pool.cursor - 1];
+      const sprite = pool.cursor > before ? pool.sprites[pool.cursor - 1] : null;
       if (sprite) {
         sprite.texture = texture;
         sprite.width = width;
@@ -5048,9 +5059,10 @@ export class ManiaReplayRenderer {
       const progress = elapsed / span;
       const alpha = progress < 0.5 ? 1 : 1 - (progress - 0.5) / 0.5;
       const { x, width } = this.getColumnLayout(etterna.mines[hit.mine].column, layout);
-      this.drawSkinImage(ETTERNA_MINE_EXPLOSION, x + width / 2, layout.judgmentY, width * 2, width * 2, 0.5, 0.5, alpha);
       const pool = this.activeSkinSprites;
-      const sprite = pool.sprites[pool.cursor - 1];
+      const before = pool.cursor;
+      this.drawSkinImage(ETTERNA_MINE_EXPLOSION, x + width / 2, layout.judgmentY, width * 2, width * 2, 0.5, 0.5, alpha);
+      const sprite = pool.cursor > before ? pool.sprites[pool.cursor - 1] : null;
       if (sprite) sprite.rotation = progress * Math.PI;
     }
     this.activeSkinSprites = previousPool;

@@ -112,8 +112,10 @@ export function LiveSpectatePage({ user }: { user: string }) {
   const menuState = live.state?.state;
   if (play && live.end != null && menuState != null && menuState !== "playing" && menuState !== "results") leftRef.current = play.play_id;
   const left = play != null && leftRef.current === play.play_id;
-  // The finished play stays up while the player is still on its results screen.
-  const finished = left || (menuState !== "results" && endedAt != null && (!Number.isFinite(endedAt) || now >= endedAt + FINISHED_SHOWN_MS + lagRef.current));
+  // A play that ended while watched stays up while the player is still on its
+  // results screen; one that had ended before the page opened is never replayed.
+  const finished = left || (endedAt != null && (!Number.isFinite(endedAt)
+    || (menuState !== "results" && now >= endedAt + FINISHED_SHOWN_MS + lagRef.current)));
   // A finished convert goes back to waiting too: it was never drawn.
   const idle = live.status !== "live" || !play || live.end?.reason === "quit" || (play.convert === true && live.end != null) || finished;
   return (
