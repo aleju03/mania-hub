@@ -262,6 +262,8 @@ const REPLAY_END_AUDIO_FADE_MS = 1500;
 // Player.RESULTS_DISPLAY_DELAY (1000 ms) less the miss-window tail the
 // renderer already runs past the last judgement.
 const LAZER_RESULTS_DISPLAY_DELAY_MS = 700;
+/** How long a live Etterna fail shows its notice before Etterna's results screen. */
+const ETTERNA_FAIL_RESULTS_DELAY_MS = 1_500;
 // Stable leaves gameplay this long (real time) after the chart's last note
 // ends, measured off an in-game replay; its outro (StableResultsScreen) then
 // holds the background before the ranking.
@@ -2371,7 +2373,7 @@ export function ReplayViewer({
   etterna?: ReplayEtternaOptions | null;
   /** The song's banner for Etterna's results screen; without one it shows the background. */
   etternaBannerUrl?: string | null;
-  /** The Etterna play was failed (it plays on to the end in Etterna, then shows an F). */
+  /** The Etterna play was failed: Etterna goes from the fail to its results screen, graded F. */
   etternaFailed?: boolean;
   // Mobile-only content (the score info card) slotted between the sticky
   // stage and the settings card so it scrolls under the pinned player.
@@ -5051,6 +5053,14 @@ export function ReplayViewer({
   // though the reading that the game moved again lands partway through it.
   const [liveCountdownAt, setLiveCountdownAt] = useState<number | null>(null);
   const [liveFailed, setLiveFailed] = useState(false);
+  // Etterna goes from a fail straight to its results screen, graded F: the
+  // stage holds on the fail notice a moment, then shows them.
+  const etternaFailResults = isLive && liveFailed && etterna != null && etternaResults == null;
+  useEffect(() => {
+    if (!etternaFailResults) return;
+    const id = window.setTimeout(() => openStableResults(), ETTERNA_FAIL_RESULTS_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [etternaFailResults, openStableResults]);
   const liveFailFallbackRef = useRef<number | null>(null);
   // While the stage is in a map's lead-in, the clock it runs on.
   const liveLeadInClockRef = useRef<(() => number | null) | null>(null);

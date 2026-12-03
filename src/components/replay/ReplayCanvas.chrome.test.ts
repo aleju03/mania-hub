@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ManiaReplayRenderer } from "./ReplayCanvas";
+import { ManiaReplayRenderer, etternaFollowsBpm } from "./ReplayCanvas";
 import { DEFAULT_REPLAY_OVERLAY_SETTINGS, type ReplayOverlayId } from "../../lib/replay-overlays";
 
 type Box = { id: ReplayOverlayId; x: number; y: number; width: number; height: number };
@@ -106,5 +106,14 @@ describe("replay toolbar access around overlays", () => {
     // A subsequent lost-capture event is harmless.
     renderer.finishOverlayPointerInteraction(1);
     expect(blocksToolbar(renderer, 800, 850)).toBe(false);
+  });
+});
+
+describe("etternaFollowsBpm", () => {
+  it("follows the BPM on an XMod or MMod only", () => {
+    expect(etternaFollowsBpm("C820, -56% Mini, Reverse, Overhead, Hashi, 1.35xMusic")).toBe(false);
+    expect(etternaFollowsBpm("1.5x, Reverse, 1.25xMusic")).toBe(true);
+    expect(etternaFollowsBpm("m500, Overhead")).toBe(true);
+    expect(etternaFollowsBpm(null)).toBe(false);
   });
 });

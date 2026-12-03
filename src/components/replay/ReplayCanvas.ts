@@ -467,6 +467,16 @@ const ETTERNA_MINE_FRAMES = 8;
 /** HitMineCommand: added on top, half a turn over 0.6 s, fading over the last 0.3 s. */
 const ETTERNA_MINE_EXPLOSION_MS = 600;
 
+/**
+ * Whether an Etterna player's notes speed up and slow down with the BPM: an
+ * XMod ("1.5x") or MMod ("m500") does, a CMod ("C820") does not. Without the
+ * modifier string, a CMod, which nearly every Etterna player uses.
+ */
+export function etternaFollowsBpm(modifiers: string | null | undefined): boolean {
+  if (!modifiers) return false;
+  return modifiers.split(",").some((mod) => /^(\d+(\.\d+)?x|m\d+(\.\d+)?)$/i.test(mod.trim()));
+}
+
 export interface ReplayEtternaOptions {
   /** The judge the play is made on, 1 to 9. */
   judge: number;
@@ -895,6 +905,7 @@ export class ManiaReplayRenderer {
   private ruleset: ManiaReplayRuleset;
   private hitWindows: ManiaReplayHitWindows;
   private etterna: { judge: number; scale: number; mines: EtternaMine[] } | null = null;
+  private etternaModifiers: string | null = null;
   /** Live: Etterna's own note results so far (setEtternaRecorded). */
   private etternaRecorded: EtternaRecordedResult[] | null = null;
   /** Mine hits, in hit order: the mine's index in `etterna.mines` and when it was hit. */
@@ -1297,13 +1308,16 @@ export class ManiaReplayRenderer {
     this.updateSkinCache();
     // Constant Speed removes every BPM/SV-driven scroll change; the renderer's
     // base scroll is already constant-time, so dropping the SVs is the mod.
-    this.scrollVelocities = mods.has("CS") ? [] : options?.scrollVelocities ?? [];
+    // An Etterna player scrolls at one speed whatever the BPM (a CMod) unless
+    // their modifiers name an XMod or MMod, which follow it like osu!.
+    this.scrollVelocities = mods.has("CS") || (options?.etterna && !etternaFollowsBpm(options.etterna.modifiers)) ? [] : options?.scrollVelocities ?? [];
     this.prepareScrollVelocities();
     this.receptorFlashTimestamps = new Array(keyCount).fill(0);
     if (options?.etterna) {
       const judge = etternaJudge(options.etterna.judge);
       const mines = (options.etterna.mines ?? []).filter((mine) => mine.column >= 0 && mine.column < keyCount).sort((a, b) => a.time - b.time);
       this.etterna = { judge, scale: etternaJudgeScale(judge), mines };
+      this.etternaModifiers = options.etterna.modifiers ?? null;
     }
     this.hitWindows = this.getHitWindows();
 
@@ -2604,7 +2618,7 @@ export class ManiaReplayRenderer {
     this.initialCombo = Math.max(0, Math.floor(options?.initialCombo ?? 0));
     this.combo = this.initialCombo;
     this.maxComboSoFar = this.combo;
-    this.scrollVelocities = options?.scrollVelocities ?? [];
+    this.scrollVelocities = this.etterna && !etternaFollowsBpm(this.etternaModifiers) ? [] : options?.scrollVelocities ?? [];
     this.receptorFlashTimestamps = new Array(this.keyCount).fill(0);
     this.hudCachedKeyKps = new Array(this.keyCount).fill("0");
     this.resetColumnStats();

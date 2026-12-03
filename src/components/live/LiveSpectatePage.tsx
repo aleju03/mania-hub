@@ -226,8 +226,7 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
       localAt: live.clock.localAt,
       timeline: scale === 1 ? live.clock.timeline : live.clock.timeline.map((segment) => ({ ...segment, time: segment.time * scale })),
       dataTime: live.clock.dataTime * scale,
-      // An Etterna play that failed played on to its end all the same.
-      ended: live.end?.reason === "passed" || (play.client === "etterna" && live.end?.reason === "failed"),
+      ended: live.end?.reason === "passed",
       resumingAt: live.clock.resumingAt,
     }
     : null;
@@ -247,15 +246,14 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
   framesVersionRef.current = live.framesVersion * 1000 + Math.round(scale * 100);
   const notesVersionRef = useRef(0);
   notesVersionRef.current = notesVersion;
-  // Etterna plays on after a fail, so its stage never stops at one.
-  const failed = live.end?.reason === "failed" && play.client !== "etterna";
+  const failed = live.end?.reason === "failed";
   // Where the play failed, as soon as it shows: the game's word when it gives
   // one, else the start of the health bar's final empty run (a fail without
   // No Fail or Easy, whose extra lives refill it; health that comes back was
   // an extra life, not a fail).
   const failTimeRef = useRef<number | null>(null);
   const songUrl = map?.song_stream && userId != null && chart?.md5 === map.md5 ? liveSpectateSongUrl(userId, map.md5) : null;
-  failTimeRef.current = play.client === "etterna" ? null : failed && live.end?.time != null ? live.end.time * scale : healthFailTime(healthRef.current, play.mods);
+  failTimeRef.current = failed && live.end?.time != null ? live.end.time * scale : healthFailTime(healthRef.current, play.mods);
   // Etterna's own note results, on the stage's timeline; the judge takes them where the presses back them.
   const etternaRecordedRef = useRef<EtternaRecordedResult[]>([]);
   const etternaRecordedVersionRef = useRef(-1);
