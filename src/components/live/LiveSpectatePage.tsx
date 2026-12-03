@@ -8,13 +8,13 @@ import { avatarImageSrc } from "../ui/Avatar";
 import { MemoReplayViewer, type ReplayLiveFeed } from "../../routes/replay";
 import { parseManiaBeatmap, type ManiaBeatmap, type ManiaNote } from "../../lib/beatmap-parser";
 import { inferRandomColumnMap } from "../../lib/live-random-columns";
-import { liveSpectateChartUrl, liveSpectateSongUrl, useLiveSpectate, type LivePlay, type LiveMap, type LiveSpectateState } from "../../lib/live-spectate";
+import { liveSpectateArtUrl, liveSpectateChartUrl, liveSpectateSongUrl, useLiveSpectate, type LivePlay, type LiveMap, type LiveSpectateState } from "../../lib/live-spectate";
 import { fetchLivePlayerSummaryDirect } from "../../lib/live-backend";
 import { getBeatmapFile } from "../../lib/osu";
 import type { ServerReplay } from "../../lib/replay-types";
 import type { OsuMod, ReplayFrame } from "../../lib/types";
 import type { ReplayEtternaOptions } from "../replay/ReplayCanvas";
-import { parseEtternaMines } from "#replay-judge/etterna-judgement";
+import { parseEtternaMines, type EtternaRecordedResult } from "#replay-judge/etterna-judgement";
 
 /** How far behind the player the stage runs: the batching gap plus room for a late batch. */
 const DELAY_MS = 1_000;
@@ -226,7 +226,8 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
       localAt: live.clock.localAt,
       timeline: scale === 1 ? live.clock.timeline : live.clock.timeline.map((segment) => ({ ...segment, time: segment.time * scale })),
       dataTime: live.clock.dataTime * scale,
-      ended: live.end?.reason === "passed",
+      // An Etterna play that failed played on to its end all the same.
+      ended: live.end?.reason === "passed" || (play.client === "etterna" && live.end?.reason === "failed"),
       resumingAt: live.clock.resumingAt,
     }
     : null;
@@ -246,14 +247,26 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
   framesVersionRef.current = live.framesVersion * 1000 + Math.round(scale * 100);
   const notesVersionRef = useRef(0);
   notesVersionRef.current = notesVersion;
-  const failed = live.end?.reason === "failed";
+  // Etterna plays on after a fail, so its stage never stops at one.
+  const failed = live.end?.reason === "failed" && play.client !== "etterna";
   // Where the play failed, as soon as it shows: the game's word when it gives
   // one, else the start of the health bar's final empty run (a fail without
   // No Fail or Easy, whose extra lives refill it; health that comes back was
   // an extra life, not a fail).
   const failTimeRef = useRef<number | null>(null);
   const songUrl = map?.song_stream && userId != null && chart?.md5 === map.md5 ? liveSpectateSongUrl(userId, map.md5) : null;
-  failTimeRef.current = failed && live.end?.time != null ? live.end.time * scale : healthFailTime(healthRef.current, play.mods);
+  failTimeRef.current = play.client === "etterna" ? null : failed && live.end?.time != null ? live.end.time * scale : healthFailTime(healthRef.current, play.mods);
+  // Etterna's own note results, on the stage's timeline; the judge takes them where the presses back them.
+  const etternaRecordedRef = useRef<EtternaRecordedResult[]>([]);
+  const etternaRecordedVersionRef = useRef(-1);
+  if (etternaRecordedVersionRef.current !== live.judgementsVersion) {
+    etternaRecordedVersionRef.current = live.judgementsVersion;
+    etternaRecordedRef.current = live.judgements.flatMap((judgement) => judgement.time == null ? [] : [{
+      column: judgement.column,
+      time: judgement.time * scale,
+      offsetMs: judgement.offset == null ? null : judgement.offset * 1000,
+    }]);
+  }
   const feed = useMemo<ReplayLiveFeed>(
     () => ({
       clockRef,
@@ -269,6 +282,8 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
       failed,
       failTimeRef,
       songUrl,
+      etternaRecordedRef,
+      etternaRecordedVersionRef,
     }),
     [live.viewers, failed, songUrl],
   );
@@ -362,6 +377,10 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
 
   const sourceIsLazer = play.client === "lazer";
   infoStore.set(infoReplay);
+  // An Etterna chart's banner and background, as the player's app sent them.
+  const artFor = (kind: "banner" | "background") => (map?.art?.[kind] && userId != null && map.md5 === chart.md5 ? liveSpectateArtUrl(userId, map.md5, kind) : null);
+  const artBackgroundUrl = artFor("background");
+  const artBannerUrl = artFor("banner");
   return (
     <MemoReplayViewer
       replay={replay}
@@ -378,6 +397,9 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
       onClear={back}
       live={feed}
       etterna={etterna}
+      localBackgroundUrl={artBackgroundUrl}
+      etternaBannerUrl={artBannerUrl}
+      etternaFailed={play.client === "etterna" && live.end?.reason === "failed"}
     >
       {infoSlot}
     </MemoReplayViewer>

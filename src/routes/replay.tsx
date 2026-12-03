@@ -11,6 +11,7 @@ import { searchPlayers } from "../lib/player-search";
 import { calculateManiaStarRating } from "../lib/mania-star-rating";
 import { loadReplayRenderer, preloadReplayRenderer } from "../lib/replay-renderer-loader";
 import type { ReplayEtternaOptions } from "../components/replay/ReplayCanvas";
+import type { EtternaRecordedResult } from "#replay-judge/etterna-judgement";
 import { filterBeatmapSearchResults } from "../lib/beatmap-search";
 import { getDisplayedAccuracy, getDisplayedRank, getEffectiveManiaKeyCount, getManiaKeyModCount, getManiaParseKeyCount, getModAcronyms, getModDisplayList, getScoreRate, modShiftsPitchWithRate, scoreHasReplay, scoreUsesLazerScoring, beatmapStatusAwardsPp } from "../lib/score";
 import { useAppStore, useHiddenUserIds, useNoDans, useSelectedCountry, useWholeDans } from "../store";
@@ -2298,6 +2299,9 @@ export interface ReplayLiveFeed {
   failTimeRef?: { current: number | null };
   /** The song the player's app is sending, for a chart with no song to fetch. */
   songUrl?: string | null;
+  /** An Etterna play's own note results so far; `etternaRecordedVersion` moves when they change. */
+  etternaRecordedRef?: { current: EtternaRecordedResult[] };
+  etternaRecordedVersionRef?: { current: number };
 }
 
 /**
@@ -2327,6 +2331,8 @@ export function ReplayViewer({
   onClear,
   live = null,
   etterna = null,
+  etternaBannerUrl = null,
+  etternaFailed = false,
   children,
 }: {
   replay: ServerReplay;
@@ -2363,6 +2369,10 @@ export function ReplayViewer({
   live?: ReplayLiveFeed | null;
   /** An Etterna play: judged, drawn and scored by Etterna's rules at this judge, with the chart's mines. */
   etterna?: ReplayEtternaOptions | null;
+  /** The song's banner for Etterna's results screen; without one it shows the background. */
+  etternaBannerUrl?: string | null;
+  /** The Etterna play was failed (it plays on to the end in Etterna, then shows an F). */
+  etternaFailed?: boolean;
   // Mobile-only content (the score info card) slotted between the sticky
   // stage and the settings card so it scrolls under the pinned player.
   children?: ReactNode;
@@ -5386,9 +5396,10 @@ export function ReplayViewer({
       const r = rendererRef.current;
       if (!feed || !r?.setLiveFrames) return;
       const notes = feed.notesRef?.current ?? null;
-      const version = `${feed.framesVersionRef.current}:${feed.healthRef.current.length}:${notes ? feed.notesVersionRef?.current ?? 0 : 0}`;
+      const version = `${feed.framesVersionRef.current}:${feed.healthRef.current.length}:${notes ? feed.notesVersionRef?.current ?? 0 : 0}:${feed.etternaRecordedVersionRef?.current ?? 0}`;
       if (version === built) return;
       built = version;
+      if (feed.etternaRecordedRef) r.setEtternaRecorded?.(feed.etternaRecordedRef.current);
       r.setLiveFrames([...feed.framesRef.current], feed.healthRef.current, notes ?? undefined);
     }, 250);
     return () => window.clearInterval(id);
@@ -6256,6 +6267,8 @@ export function ReplayViewer({
             msd={etternaResults.msd}
             ssr={etternaResults.ssr}
             backgroundUrl={bgSrc}
+            bannerUrl={etternaBannerUrl}
+            failed={etternaFailed}
             playedAt={etternaResults.playedAt}
             onBack={closeLazerResults}
           />

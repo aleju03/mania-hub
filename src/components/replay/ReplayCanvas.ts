@@ -3,7 +3,7 @@ import type { ReplayFrame, ReplayLifeBarFrame } from "../../lib/types";
 import type { ManiaNote, ManiaScrollVelocity, ManiaTimingPoint } from "../../lib/beatmap-parser";
 import type { Judgment, ManiaReplayHitWindows, ManiaReplayRuleset, ReplayJudgementEvent, ReplayNoteState } from "#replay-judge/mania-replay-judgement";
 import { applyManiaReplayModsToNotes, buildReplaySegments, calculateReplayAccuracy, getManiaReplayHitWindows, getManiaReplayRuleset, simulateManiaReplayJudgements } from "#replay-judge/mania-replay-judgement";
-import type { EtternaMine } from "#replay-judge/etterna-judgement";
+import type { EtternaMine, EtternaRecordedResult } from "#replay-judge/etterna-judgement";
 import { ETTERNA_JUDGMENT_COLORS, ETTERNA_JUDGMENT_NAMES, type ReplayEtternaStats } from "../../lib/etterna-results";
 import { ETTERNA_MISS_WINDOW_MS, WIFE3_HOLD_DROP_WEIGHT, WIFE3_MAX_POINTS, WIFE3_MINE_WEIGHT, WIFE3_MISS_WEIGHT, etternaJudge, etternaJudgeScale, etternaWindowsMs, simulateEtternaJudgements, wife3Points } from "#replay-judge/etterna-judgement";
 import { calculateManiaPp, getManiaPpModMultiplier } from "../../lib/mania-pp";
@@ -895,6 +895,8 @@ export class ManiaReplayRenderer {
   private ruleset: ManiaReplayRuleset;
   private hitWindows: ManiaReplayHitWindows;
   private etterna: { judge: number; scale: number; mines: EtternaMine[] } | null = null;
+  /** Live: Etterna's own note results so far (setEtternaRecorded). */
+  private etternaRecorded: EtternaRecordedResult[] | null = null;
   /** Mine hits, in hit order: the mine's index in `etterna.mines` and when it was hit. */
   private etternaMineHits: Array<{ mine: number; at: number }> = [];
   private etternaMineHitAt = new Map<number, number>();
@@ -1973,6 +1975,7 @@ export class ManiaReplayRenderer {
         judge: this.etterna.judge,
         mines: this.etterna.mines,
         timingPoints: this.bpmTimingPoints,
+        recorded: this.etternaRecorded,
       });
       const byKey = new Map<string, number>();
       this.etterna.mines.forEach((mine, index) => byKey.set(`${mine.column}:${mine.time}`, index));
@@ -2674,6 +2677,10 @@ export class ManiaReplayRenderer {
    * the judgements. `notes`, when given, replaces the chart's notes (the
    * columns a Random shuffle put them in, once worked out from the presses).
    */
+  setEtternaRecorded(results: EtternaRecordedResult[]) {
+    this.etternaRecorded = results.length ? results : null;
+  }
+
   setLiveFrames(frames: ReplayFrame[], lifeBarFrames: ReplayLifeBarFrame[] = [], notes?: ManiaNote[]) {
     if (notes) this.notes = notes;
     this.frames = frames;
@@ -6911,13 +6918,19 @@ export class ManiaReplayRenderer {
       return;
     }
 
-    const frame = this.getOverlayFrame(layout, "judgements", 50 * scale, 108 * scale);
+    // Etterna's names are longer than osu!'s, so its counts sit after the
+    // widest name, in a four-digit column, rather than at a fixed spot.
+    const countRight = this.etterna
+      ? Math.max(...items.map((item) => this.measureTextWidth(item.label, fontSize, "700"))) + 6 * scale
+        + Math.max(...Array.from({ length: 10 }, (_, digit) => this.measureTextWidth(String(digit).repeat(4), fontSize, "700")))
+      : 44 * scale;
+    const frame = this.getOverlayFrame(layout, "judgements", this.etterna ? countRight : 50 * scale, 108 * scale);
     if (!frame) return;
 
     items.forEach((item, index) => {
       const y = frame.y + index * 15.5 * scale;
       this.addText(item.label, frame.x, y, { fontSize, fill: item.color, fontWeight: "700" });
-      this.addText(item.value, frame.x + 44 * scale, y, {
+      this.addText(item.value, frame.x + countRight, y, {
         fontSize,
         fill: "#ffffff",
         alpha: 0.88,

@@ -52,7 +52,9 @@ const GRADES: Array<[number, string, string]> = [
   [0.6, "C", "#c97bff"],
 ];
 
-export function etternaGrade(percent: number): { grade: string; color: string } {
+export function etternaGrade(percent: number, failed = false): { grade: string; color: string } {
+  // A failed play is an F whatever its Wife3.
+  if (failed) return { grade: "F", color: "#cdcdcd" };
   const fraction = percent / 100;
   for (const [min, grade, color] of GRADES) if (fraction >= min - 1e-9) return { grade, color };
   return { grade: "D", color: "#8c6239" };
@@ -60,11 +62,12 @@ export function etternaGrade(percent: number): { grade: string; color: string } 
 
 const CLEAR_TYPE_COLORS: Record<string, string> = {
   MFC: "#66ccff", WF: "#dddddd", SDP: "#cc8800", PFC: "#eeaa00", BF: "#999999", SDG: "#448844",
-  FC: "#66cc66", MF: "#cc6666", SDCB: "#33bbff", Clear: "#33aaff",
+  FC: "#66cc66", MF: "#cc6666", SDCB: "#33bbff", Clear: "#33aaff", Failed: "#e61e25",
 };
 
 /** The clear type Etterna gives the counts (W1 to W5, then misses). */
-export function etternaClearType(counts: readonly number[]): { label: string; color: string } {
+export function etternaClearType(counts: readonly number[], failed = false): { label: string; color: string } {
+  if (failed) return { label: "Failed", color: CLEAR_TYPE_COLORS.Failed };
   const [, perfects, greats, goods, bads, misses] = counts;
   const breaks = goods + bads + misses;
   let label: string;

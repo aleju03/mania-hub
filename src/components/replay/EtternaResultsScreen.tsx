@@ -147,6 +147,8 @@ export function EtternaResultsScreen({
   msd,
   ssr,
   backgroundUrl,
+  bannerUrl = null,
+  failed = false,
   playedAt,
   onBack,
 }: {
@@ -159,6 +161,10 @@ export function EtternaResultsScreen({
   msd: number | null;
   ssr: number | null;
   backgroundUrl: string | null;
+  /** The song's banner; without one the background stands in, cropped to the banner's shape. */
+  bannerUrl?: string | null;
+  /** The player failed: Etterna plays on, then grades the play F and calls it Failed. */
+  failed?: boolean;
   playedAt: Date;
   onBack: () => void;
 }) {
@@ -216,8 +222,8 @@ export function EtternaResultsScreen({
 
   const totalTaps = stats.counts.reduce((sum, count) => sum + count, 0);
   const percentDecimals = stats.wife > 99 ? 4 : 2;
-  const grade = etternaGrade(floorTo(stats.wife, percentDecimals));
-  const clear = etternaClearType(stats.counts);
+  const grade = etternaGrade(floorTo(stats.wife, percentDecimals), failed);
+  const clear = etternaClearType(stats.counts, failed);
   const difficulty = etternaDifficulty(chart.difficulty);
   const tapOffsets = stats.offsets.map((tap) => tap.offsetMs);
   const accuracy = etternaAccuracyStats(tapOffsets, scale);
@@ -296,13 +302,13 @@ export function EtternaResultsScreen({
             <Quad x={RIGHT_X} y={254} w={RIGHT_W} h={2} color="#ffffff" />
             <Quad x={RIGHT_X} y={544} w={RIGHT_W} h={2} color="#ffffff" />
 
-            {/* Banner: the song's background, cropped to the banner's 3.2:1. */}
+            {/* Banner: the song's banner, else its background cropped to the banner's 3.2:1. */}
             <div
               style={{
                 position: "absolute", left: 18, top: 18, width: 739, height: 231,
                 backgroundColor: "#000000",
-                backgroundImage: backgroundUrl ? `url(${JSON.stringify(backgroundUrl)})` : undefined,
-                backgroundSize: "cover", backgroundPosition: "center",
+                backgroundImage: bannerUrl ?? backgroundUrl ? `url(${JSON.stringify(bannerUrl ?? backgroundUrl)})` : undefined,
+                backgroundSize: bannerUrl ? "100% 100%" : "cover", backgroundPosition: "center",
               }}
             />
 

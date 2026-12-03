@@ -28,6 +28,8 @@ describe("Etterna results", () => {
     expect(etternaClearType([100, 20, 1, 0, 0, 0]).label).toBe("BF");
     expect(etternaClearType([100, 20, 0, 0, 0, 1]).label).toBe("MF");
     expect(etternaClearType([100, 20, 0, 0, 0, 12]).label).toBe("Clear");
+    expect(etternaClearType([100, 20, 0, 0, 0, 0], true).label).toBe("Failed");
+    expect(etternaGrade(97.71, true).grade).toBe("F");
   });
 
   it("writes the rate and the percent as the theme does", () => {

@@ -41,7 +41,16 @@ export interface LiveMap {
   } | null;
   /** No song to fetch: the player's app sends its own copy, read at liveSpectateSongUrl(). */
   song_stream?: boolean;
+  /** The song's images the app sent (an Etterna chart has no set to take them from), read at liveSpectateArtUrl(). */
+  art?: { banner: boolean; background: boolean };
 }
+
+/**
+ * Etterna's own result for one note, as the game recorded it: the note's
+ * column, row and chart time on the uploaded chart's timeline (null when the
+ * app cannot place it), and its offset in real seconds, null for a miss.
+ */
+export interface LiveJudgement { column: number; row: number; time: number | null; offset: number | null }
 
 /** `resuming`: still paused, with the game counting down to carry on (lazer's 3, 2, 1). */
 export interface LiveClock { play_id: string; time: number; paused: boolean; resuming?: boolean; health?: number | null; received_at: number }
@@ -197,6 +206,7 @@ interface LiveSnapshot {
   clock?: LiveClock | null;
   stats?: LiveStats | null;
   end?: LiveEnd | null;
+  judgements?: LiveJudgement[];
 }
 
 /**
@@ -229,6 +239,9 @@ export interface LiveSpectateState {
   end: LiveEnd | null;
   /** When the play's end arrived here (performance.now()); -Infinity for one that had ended before this page saw it. */
   endedAt: number | null;
+  /** An Etterna play's own note results so far; mutable, grows in place, with `judgementsVersion` moving whenever it changes. */
+  judgements: LiveJudgement[];
+  judgementsVersion: number;
 }
 
 const INITIAL: LiveSpectateState = {
@@ -248,6 +261,8 @@ const INITIAL: LiveSpectateState = {
   stats: null,
   end: null,
   endedAt: null,
+  judgements: [],
+  judgementsVersion: 0,
 };
 
 function unpackFrames(flat: number[] | undefined): ReplayFrame[] {
@@ -290,12 +305,19 @@ function fromSnapshot(snapshot: LiveSnapshot, previous: LiveSpectateState): Live
     stats: snapshot.stats ?? null,
     end: snapshot.end ?? null,
     endedAt: snapshot.end ? -Infinity : null,
+    judgements: snapshot.judgements ?? [],
+    judgementsVersion: previous.judgementsVersion + 1,
   };
 }
 
 export function liveSpectateChartUrl(userId: number, md5: string): string | null {
   const base = getLiveBackendUrl();
   return base ? `${base}/api/live/spectate/${userId}/chart/${md5}` : null;
+}
+
+export function liveSpectateArtUrl(userId: number, md5: string, kind: "banner" | "background"): string | null {
+  const base = getLiveBackendUrl();
+  return base ? `${base}/api/live/spectate/${userId}/art/${md5}/${kind}` : null;
 }
 
 export function liveSpectateSongUrl(userId: number, md5: string): string | null {
@@ -339,6 +361,8 @@ export function useLiveSpectate(user: string): LiveSpectateState {
       stats: null,
       end: null,
       endedAt: null,
+      judgements: [],
+      judgementsVersion: s.judgementsVersion + 1,
     });
     const path = `${base}/api/live/spectate/${encodeURIComponent(user)}`;
 
@@ -415,6 +439,8 @@ export function useLiveSpectate(user: string): LiveSpectateState {
               framesVersion: added > 0 ? s.framesVersion + 1 : s.framesVersion,
               end: null,
               endedAt: null,
+              judgements: [],
+              judgementsVersion: s.judgementsVersion + 1,
             };
             if (lastRaw) lastRaw = { ...lastRaw, playId: data.play_id };
           } else {
@@ -448,6 +474,12 @@ export function useLiveSpectate(user: string): LiveSpectateState {
         return { ...s, clock: { ...data, localAt, timeline, dataTime, resumingAt } };
       }),
       stats: (data: LiveStats) => update((s) => (owns(s, data.play_id) ? { ...s, stats: data } : s)),
+      judgements: (data: { play_id: string; judgements: LiveJudgement[] }) => update((s) => {
+        // Only the newest of a run of retries (the play the stage is on) has its own results.
+        if (s.playIds[s.playIds.length - 1] !== data.play_id || !Array.isArray(data.judgements)) return s;
+        for (const judgement of data.judgements) s.judgements.push(judgement);
+        return { ...s, judgementsVersion: s.judgementsVersion + 1 };
+      }),
       play_end: (data: LiveEnd) => update((s) => (owns(s, data.play_id) ? { ...s, end: data, endedAt: performance.now() } : s)),
       viewers: (data: { count: number }) => update((s) => ({ ...s, viewers: Number(data.count) || 0 })),
       offline: () => update((s) => {

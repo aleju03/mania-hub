@@ -7,6 +7,7 @@ import type { ReplayInfoData } from "./replay-info-overlay";
 import type { ReplayStoryboardData } from "./storyboard/types";
 import type { ManiaNote } from "./beatmap-parser";
 import type { ReplayEtternaStats } from "./etterna-results";
+import type { EtternaRecordedResult } from "#replay-judge/etterna-judgement";
 import type { ReplayFrame, ReplayLifeBarFrame, OsuScore } from "./types";
 
 export interface ServerReplay {
@@ -88,6 +89,8 @@ export interface ReplayViewportSnapshot {
 export interface ReplayRendererLike {
   /** Live spectating: judges the frames received so far again without disturbing playback. */
   setLiveFrames?: (frames: ReplayFrame[], lifeBarFrames?: ReplayLifeBarFrame[], notes?: ManiaNote[]) => void;
+  /** Live spectating an Etterna play: the game's own note results so far, taken by the next setLiveFrames. */
+  setEtternaRecorded?: (results: EtternaRecordedResult[]) => void;
   /** Live spectating: lets the stage run this far before 0:00 for a map's lead-in. */
   setLeadIn?: (ms: number) => void;
   readonly duration: number;
