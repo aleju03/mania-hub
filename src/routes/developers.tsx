@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { Check, Copy, Eye, EyeOff, Plus } from "lucide-react";
 
 import { PageHeader } from "#/components/layout/PageHeader";
@@ -61,7 +62,9 @@ const BATCH_PATH = "/api/public/v1/players/skills?users={users}";
 const MAX_BATCH = 50;
 const DEFAULT_RATE = 60;
 const BEATMAP_PATH = "/api/public/v1/beatmaps/{beatmap}";
+const MAX_RATES = 4;
 const BEATMAPS_PATH = "/api/public/v1/beatmaps?ids={ids}";
+const BEATMAP_SCORES_PATH = "/api/public/v1/beatmaps/{beatmap}/scores";
 const SKILL_RANKINGS_PATH = "/api/public/v1/rankings/skills";
 const DAN_RANKINGS_PATH = "/api/public/v1/rankings/dan";
 const RANKING_PAGE_SIZE = 50;
@@ -197,7 +200,72 @@ const BEATMAP_RESPONSE = `{
   },
   "patterns": ["jumpstream", "bracket"],
   "vibro": false,
-  "unrateable": false
+  "unrateable": false,
+  "stars": 4.82,
+  "sunnyStars": 5.1,
+  "noteBpm": 180,
+  "playCount": 34120,
+  "rankedDate": "2025-03-14T09:12:40Z",
+  "lnCount": 12,
+  "lnShare": 0.01,
+  "lnChart": false,
+  "primaryPattern": "jumpstream",
+  "patternStrengths": {
+    "jumpstream": 0.92,
+    "stream": 0.71
+  },
+  "secondaryDan": null,
+  "analysis": {
+    "verdict": "Gamma mid/low",
+    "mode": "RC",
+    "category": "Jumpstream Tech",
+    "clusters": [
+      {
+        "label": "180BPM Jumpstream",
+        "pattern": "Jumpstream",
+        "bpm": 180,
+        "mixed": false,
+        "amount": 2210
+      }
+    ]
+  },
+  "rates": [
+    {
+      "rate": 1.2,
+      "stars": null,
+      "sunnyStars": null,
+      "dan": { "label": "8+", "family": "rc", "value": 8.71 },
+      "secondaryDan": null,
+      "msd": { "Overall": 25.1, "Stream": 25.8 }
+    }
+  ]
+}`;
+
+const BEATMAP_SCORES_RESPONSE = `{
+  "beatmapId": 123456,
+  "country": null,
+  "page": 1,
+  "pageSize": 50,
+  "total": 214,
+  "scores": [
+    {
+      "position": 1,
+      "userId": 31,
+      "username": "Player",
+      "countryCode": "US",
+      "scoreId": 4412345678,
+      "accuracy": 0.9912,
+      "grade": "S",
+      "mods": [],
+      "maxCombo": 1840,
+      "totalScore": 991204,
+      "pp": 512.35,
+      "rate": 1,
+      "lazer": true,
+      "playedAt": "2026-11-24T17:42:10Z"
+    }
+  ],
+  "user": null
 }`;
 
 const SKILL_RANKINGS_RESPONSE = `{
@@ -300,11 +368,20 @@ function samples(base: string): Record<string, string> {
 }
 
 function beatmapSamples(base: string): Record<string, string> {
-  const url = `${base}/api/public/v1/beatmaps/123456`;
+  const url = `${base}/api/public/v1/beatmaps/123456?rates=1.2`;
   return {
-    cURL: `curl ${url} \\\n  -H "Authorization: Bearer $MANIA_TRACKER_KEY"`,
+    cURL: `curl "${url}" \\\n  -H "Authorization: Bearer $MANIA_TRACKER_KEY"`,
     Node: `const res = await fetch(\n  "${url}",\n  { headers: { Authorization: \`Bearer \${process.env.MANIA_TRACKER_KEY}\` } },\n);\nconst beatmap = await res.json();`,
     Python: `import os, requests\n\nres = requests.get(\n    "${url}",\n    headers={"Authorization": f"Bearer {os.environ['MANIA_TRACKER_KEY']}"},\n)\nbeatmap = res.json()`,
+  };
+}
+
+function beatmapScoresSamples(base: string): Record<string, string> {
+  const url = `${base}/api/public/v1/beatmaps/123456/scores?user=@Player`;
+  return {
+    cURL: `curl "${url}" \\\n  -H "Authorization: Bearer $MANIA_TRACKER_KEY"`,
+    Node: `const res = await fetch(\n  "${url}",\n  { headers: { Authorization: \`Bearer \${process.env.MANIA_TRACKER_KEY}\` } },\n);\nconst { scores, user } = await res.json();`,
+    Python: `import os, requests\n\nres = requests.get(\n    "${base}/api/public/v1/beatmaps/123456/scores",\n    params={"user": "@Player"},\n    headers={"Authorization": f"Bearer {os.environ['MANIA_TRACKER_KEY']}"},\n)\nscores = res.json()["scores"]`,
   };
 }
 
@@ -335,7 +412,7 @@ function snipesSamples(base: string): Record<string, string> {
   };
 }
 
-const SECTIONS = ["keys", "webhooks", "auth", "skills", "batch", "beatmaps", "rankings", "top-plays", "snipes", "limits", "errors"] as const;
+const SECTIONS = ["keys", "webhooks", "auth", "skills", "batch", "beatmaps", "scores", "rankings", "top-plays", "snipes", "limits", "errors", "changelog"] as const;
 type SectionId = (typeof SECTIONS)[number];
 
 function DevelopersPage() {
@@ -350,11 +427,13 @@ function DevelopersPage() {
       ["skills", t`Player skills`],
       ["batch", t`Several players`],
       ["beatmaps", t`Beatmaps`],
+      ["scores", t`Beatmap scores`],
       ["rankings", t`Rankings`],
       ["top-plays", t`Top plays`],
       ["snipes", t`Snipes`],
       ["limits", t`Rate limits`],
       ["errors", t`Errors`],
+      ["changelog", t`Changelog`],
     ]],
   ];
 
@@ -392,6 +471,7 @@ function DevelopersPage() {
             <SkillsSection apiBase={apiBase} />
             <BatchSection apiBase={apiBase} />
             <BeatmapsSection apiBase={apiBase} />
+            <BeatmapScoresSection apiBase={apiBase} />
             <RankingsSection apiBase={apiBase} />
             <TopPlaysSection apiBase={apiBase} />
             <SnipesSection apiBase={apiBase} />
@@ -399,14 +479,15 @@ function DevelopersPage() {
               <H2 id="limits"><Trans>Rate limits</Trans></H2>
               <p className="max-w-2xl text-sm leading-6">
                 <Trans>
-                  {DEFAULT_RATE} requests a minute per key, and each player or beatmap in a batch counts as one request.
-                  Responses can be cached for 10 minutes, rankings for 5 and top plays for 1. Over the limit you get a 429 with
+                  {DEFAULT_RATE} requests a minute per key. Each player or beatmap in a batch counts as one request, and so does each rate asked for one beatmap.
+                  Responses can be cached for 10 minutes, rankings for 5, and top plays, snipes and beatmap scores for 1. Over the limit you get a 429 with
                   a{" "}
                   <Code>Retry-After</Code> header.
                 </Trans>
               </p>
             </section>
             <ErrorsSection />
+            <ChangelogSection />
           </main>
         </div>
       </div>
@@ -424,7 +505,7 @@ function useActiveSection(): SectionId {
         const element = document.getElementById(id);
         if (element && element.getBoundingClientRect().top < 140) current = id;
       }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = "errors";
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = SECTIONS[SECTIONS.length - 1];
       setActive(current);
     };
     update();
@@ -1315,6 +1396,16 @@ function BeatmapsSection({ apiBase }: { apiBase: string }) {
     ["patterns", "string[]", t`Detected pattern tags, strongest first.`],
     ["vibro", "boolean", t`Player ratings leave the chart's vibro sections out.`],
     ["unrateable", "boolean", t`Player ratings leave the whole chart out.`],
+    ["stars / sunnyStars", "number | null", t`osu!'s star rating and Sunny's star rating at 1.0x.`],
+    ["noteBpm", "number | null", <Trans key="noteBpm">The BPM under the notes. It differs from <Code>bpm</Code> on charts with gimmick timing.</Trans>],
+    ["playCount / rankedDate", "number / string | null", t`Plays on osu!, and when the set was ranked or loved.`],
+    ["lnCount / lnShare", "number / number | null", t`Long notes, and their share of the chart's objects, 0 to 1.`],
+    ["lnChart", "boolean | null", t`The site rates it as an LN chart.`],
+    ["primaryPattern", "string | null", t`The pattern the map search files it under.`],
+    ["patternStrengths", "object", t`How strongly each pattern shows, 0 to 1.`],
+    ["secondaryDan", "object | null", <Trans key="secondaryDan">On a chart with both rice and LN, the dan of the other side, shaped like <Code>dan</Code>.</Trans>],
+    ["analysis", "object | null", <Trans key="analysis">The pattern clusters from the map card (<Code>clusters</Code>, BPM at 1.0x), with the chart's <Code>verdict</Code>, <Code>mode</Code> (<Code>RC</Code>, <Code>LN</Code>, <Code>HB</Code> or <Code>Mix</Code>) and <Code>category</Code>.</Trans>],
+    ["rates", "object[]", <Trans key="rates">The chart at each speed in <Code>rates</Code>, in the order asked: <Code>dan</Code>, <Code>secondaryDan</Code> and <Code>msd</Code>, plus <Code>stars</Code> and <Code>sunnyStars</Code> at 0.75x, 1.0x and 1.5x. Empty when you don't ask for any.</Trans>],
   ];
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_440px]">
@@ -1326,7 +1417,7 @@ function BeatmapsSection({ apiBase }: { apiBase: string }) {
             <Endpoint path={BEATMAPS_PATH} />
           </div>
           <p className="mt-3 text-sm leading-6">
-            <Trans>How the site files a chart: its dan, skillsets, MSD and patterns, the same as the map card. Up to {MAX_BATCH} beatmaps in one request.</Trans>
+            <Trans>How the site files a chart: its dan, skillsets, MSD, patterns and pattern clusters, the same as the map card, and at other speeds if you ask. Up to {MAX_BATCH} beatmaps in one request.</Trans>
           </p>
         </div>
         <div>
@@ -1335,6 +1426,7 @@ function BeatmapsSection({ apiBase }: { apiBase: string }) {
             rows={[
               ["beatmap", "integer", t`An osu! beatmap id (one difficulty, not the set).`],
               ["ids", "string", t`Beatmap ids separated by commas.`],
+              ["rates", "string", <Trans key="rates">Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <Code>0.75,1.2</Code>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD.</Trans>],
             ]}
           />
         </div>
@@ -1352,6 +1444,49 @@ function BeatmapsSection({ apiBase }: { apiBase: string }) {
       <div className="min-w-0 space-y-4 xl:sticky xl:top-20 xl:self-start">
         <CodeWindow tabs={beatmapSamples(apiBase)} />
         <CodeWindow response={BEATMAP_RESPONSE} status="200 OK" />
+      </div>
+    </section>
+  );
+}
+
+function BeatmapScoresSection({ apiBase }: { apiBase: string }) {
+  const { t } = useLingui();
+  return (
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="min-w-0 space-y-6">
+        <div>
+          <H2 id="scores"><Trans>Beatmap scores</Trans></H2>
+          <div className="mt-3"><Endpoint path={BEATMAP_SCORES_PATH} /></div>
+          <p className="mt-3 text-sm leading-6">
+            <Trans>A chart's leaderboard from its Scores tab, {RANKING_PAGE_SIZE} plays a page: every tracked player's best osu! play, ranked by accuracy.</Trans>
+          </p>
+        </div>
+        <div>
+          <SubHeading><Trans>Query parameters</Trans></SubHeading>
+          <FieldList
+            rows={[
+              ["user", "string", <Trans key="user">A player id or <Code>@username</Code>. Their best comes back as <Code>user</Code> when it isn't on the page.</Trans>],
+              ["country", "string", t`A two-letter country code, ranking that country's players among themselves. Leave it out for every player.`],
+              ["page", "integer", t`1 if left out, up to 101.`],
+            ]}
+          />
+        </div>
+        <div>
+          <SubHeading><Trans>Response</Trans></SubHeading>
+          <FieldList
+            rows={[
+              ["total", "integer", t`Players on the board.`],
+              ["scores.*.accuracy", "number", t`0 to 1, the same accuracy for stable and lazer plays.`],
+              ["scores.*.rate", "number", t`The speed the play ran at: 1, 1.5 or 0.75.`],
+              ["scores.*.lazer", "boolean", t`Set on lazer.`],
+              ["user", "object | null", <Trans key="user">The asked player's best, when it isn't on the page. Shaped like a score.</Trans>],
+            ]}
+          />
+        </div>
+      </div>
+      <div className="min-w-0 space-y-4 xl:sticky xl:top-20 xl:self-start">
+        <CodeWindow tabs={beatmapScoresSamples(apiBase)} />
+        <CodeWindow response={BEATMAP_SCORES_RESPONSE} status="200 OK" />
       </div>
     </section>
   );
@@ -1505,6 +1640,7 @@ function ErrorsSection() {
     ["400", "too_many_users", t`More than ${MAX_BATCH} players in one request.`],
     ["400", "invalid_beatmap_id", t`The beatmap isn't a number.`],
     ["400", "too_many_ids", t`More than ${MAX_BATCH} beatmaps in one request.`],
+    ["400", "invalid_rate / too_many_rates", t`A rate outside 0.5 to 2, or more than ${MAX_RATES} rates.`],
     ["400", "invalid_keys", t`The rankings don't cover that key count.`],
     ["400", "invalid_axis / invalid_skillset", t`Not one of that ranking's choices. The response lists them.`],
     ["400", "invalid_country", t`Not a two-letter country code.`],
@@ -1525,6 +1661,54 @@ function ErrorsSection() {
               <span className="text-osu-f1">{name}</span>
             </div>
             <div className="text-sm leading-6">{what}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* Every change to the API, newest first. Add a line in the same commit as the
+   change. Names in backticks render as code. */
+const API_CHANGELOG: Array<{ date: string; lines: MessageDescriptor[] }> = [
+  {
+    date: "2026-12-03",
+    lines: [
+      msg`Added \`rates\` to beatmaps, which gives the dan and MSD at up to ${MAX_RATES} speeds.`,
+      msg`Added \`analysis\`, \`secondaryDan\`, \`lnChart\`, \`stars\`, \`sunnyStars\`, \`noteBpm\`, \`playCount\`, \`rankedDate\`, \`lnCount\`, \`lnShare\`, \`primaryPattern\` and \`patternStrengths\` to beatmaps.`,
+      msg`Added beatmap scores.`,
+    ],
+  },
+  {
+    date: "2026-11-24",
+    lines: [
+      msg`Added webhooks for top plays, snipes and skill changes.`,
+      msg`Added beatmaps, rankings, top plays and snipes.`,
+    ],
+  },
+  {
+    date: "2026-11-23",
+    lines: [msg`Opened the API with player skills, by id or \`@username\`, up to ${MAX_BATCH} players at a time.`],
+  },
+];
+
+function withCode(text: string): ReactNode[] {
+  return text.split("`").map((part, index) => (index % 2 === 1 ? <Code key={index}>{part}</Code> : part));
+}
+
+function ChangelogSection() {
+  const { i18n } = useLingui();
+  const locale = useLocale();
+  return (
+    <section className="space-y-2">
+      <H2 id="changelog"><Trans>Changelog</Trans></H2>
+      <div className="max-w-3xl divide-y divide-white/[0.07]">
+        {API_CHANGELOG.map((entry) => (
+          <div key={entry.date} className="grid items-baseline gap-1 py-3 sm:grid-cols-[13rem_1fr]">
+            <div className="text-[13px] font-semibold text-white">{formatDate(entry.date, "UTC", locale)}</div>
+            <ul className="space-y-1.5 text-sm leading-6">
+              {entry.lines.map((line) => <li key={line.id}>{withCode(i18n._(line))}</li>)}
+            </ul>
           </div>
         ))}
       </div>

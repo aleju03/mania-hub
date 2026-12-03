@@ -1610,12 +1610,20 @@ msgstr "从此处 {DEFAULT_EXPORT_CLIP_SECONDS}s"
 #~ msgstr "每个密钥每分钟 {DEFAULT_RATE} 次请求，批量请求中的每位玩家计为一次请求。响应可缓存 10 分钟。超出限制会返回 429，并带有 <0>Retry-After</0> 头。"
 
 #: src/routes/developers.tsx
-msgid "{DEFAULT_RATE} requests a minute per key, and each player or beatmap in a batch counts as one request. Responses can be cached for 10 minutes, rankings for 5 and top plays for 1. Over the limit you get a 429 with a <0>Retry-After</0> header."
-msgstr "每个密钥每分钟可发送 {DEFAULT_RATE} 次请求，批量请求中的每位玩家或每张谱面各算一次请求。响应可缓存 10 分钟，排行榜为 5 分钟，最佳成绩为 1 分钟。超出限制会收到 429，并附带 <0>Retry-After</0> 响应头。"
+#~ msgid "{DEFAULT_RATE} requests a minute per key, and each player or beatmap in a batch counts as one request. Responses can be cached for 10 minutes, rankings for 5 and top plays for 1. Over the limit you get a 429 with a <0>Retry-After</0> header."
+#~ msgstr "每个密钥每分钟可发送 {DEFAULT_RATE} 次请求，批量请求中的每位玩家或每张谱面各算一次请求。响应可缓存 10 分钟，排行榜为 5 分钟，最佳成绩为 1 分钟。超出限制会收到 429，并附带 <0>Retry-After</0> 响应头。"
+
+#: src/routes/developers.tsx
+#~ msgid "{DEFAULT_RATE} requests a minute per key, and each player or beatmap in a batch counts as one request. Responses can be cached for 10 minutes, rankings for 5, and top plays, snipes and beatmap scores for 1. Over the limit you get a 429 with a <0>Retry-After</0> header."
+#~ msgstr "每个密钥每分钟 {DEFAULT_RATE} 次请求，批量请求中的每位玩家或每张谱面都算一次请求。响应可缓存 10 分钟，排行榜 5 分钟，最佳成绩、狙击和谱面成绩 1 分钟。超出限制会收到 429，并带有 <0>Retry-After</0> 头。"
 
 #: src/routes/developers.tsx
 #~ msgid "{DEFAULT_RATE} requests a minute per key, and each player or beatmap in a batch counts as one request. Responses can be cached for 10 minutes, rankings for 5. Over the limit you get a 429 with a <0>Retry-After</0> header."
 #~ msgstr "每个密钥每分钟可发送 {DEFAULT_RATE} 次请求，批量请求中的每位玩家或每张谱面各算一次请求。响应可缓存 10 分钟，排行榜为 5 分钟。超出限制会收到 429，并附带 <0>Retry-After</0> 响应头。"
+
+#: src/routes/developers.tsx
+msgid "{DEFAULT_RATE} requests a minute per key. Each player or beatmap in a batch counts as one request, and so does each rate asked for one beatmap. Responses can be cached for 10 minutes, rankings for 5, and top plays, snipes and beatmap scores for 1. Over the limit you get a 429 with a <0>Retry-After</0> header."
+msgstr "每个密钥每分钟 {DEFAULT_RATE} 次请求。批量请求中的每位玩家或每张谱面都算一次请求，单张谱面请求的每个倍速也各算一次。响应可缓存 10 分钟，排行榜 5 分钟，最佳成绩、狙击和谱面成绩 1 分钟。超出限制会收到 429，并带有 <0>Retry-After</0> 头。"
 
 #: src/components/skins/SkinCard.tsx
 msgid "{downloadCountLabel} downloads"
@@ -1986,7 +1994,7 @@ msgstr "{name} 现在没有在游玩。"
 
 #: src/components/live/LiveSpectatePage.tsx
 msgid "{name} is on the results screen."
-msgstr"{name} 正在看结算画面。"
+msgstr "{name} 正在看结算画面。"
 
 #: src/components/live/LiveSpectatePage.tsx
 msgid "{name} is playing a converted map, which can't be spectated."
@@ -3104,6 +3112,10 @@ msgstr "$4 可购买一个月的支持者时长，每次付款都会累加时间
 #~ msgstr "$4 即一个月"
 
 #: src/routes/developers.tsx
+msgid "0 to 1, the same accuracy for stable and lazer plays."
+msgstr "0 到 1，stable 和 lazer 成绩使用同一种准确率。"
+
+#: src/routes/developers.tsx
 msgid "0 to 1."
 msgstr "0 到 1。"
 
@@ -3130,6 +3142,10 @@ msgstr "1 个难度"
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "1 error in the code"
 msgstr "代码中有 1 处错误"
+
+#: src/routes/developers.tsx
+msgid "1 if left out, up to 101."
+msgstr "不填则为 1，最大 101。"
 
 #: src/routes/developers.tsx
 msgid "1 if left out, up to 20."
@@ -3626,6 +3642,10 @@ msgstr "以 HT 或 DT 发布的谱面按该 mod 下的星数计算。"
 msgid "A chart where mashing carries most of its hardest parts shows as Unrateable, and plays on it don't count toward skill or dan ratings."
 msgstr "如果一张谱面最难的部分大多能靠乱拍蒙过，它会显示为无法评分，其成绩不计入技能评分和段位。"
 
+#: src/routes/developers.tsx
+msgid "A chart's leaderboard from its Scores tab, {RANKING_PAGE_SIZE} plays a page: every tracked player's best osu! play, ranked by accuracy."
+msgstr "谱面「成绩」标签页中的排行榜，每页 {RANKING_PAGE_SIZE} 条：每位被追踪玩家在 osu! 上的最佳成绩，按准确率排序。"
+
 #: src/components/prism/PrismClip.tsx
 #~ msgid "A chart's releases in v25 and v26"
 #~ msgstr ""
@@ -3883,6 +3903,10 @@ msgstr "低于所属段位表最低 OD 的成绩不计分：常规谱面为 5.5�
 #~ msgstr ""
 
 #: src/routes/developers.tsx
+msgid "A player id or <0>@username</0>. Their best comes back as <1>user</1> when it isn't on the page."
+msgstr "玩家 id 或 <0>@username</0>。其最佳成绩不在本页时，会以 <1>user</1> 返回。"
+
+#: src/routes/developers.tsx
 msgid "A player's ratings by key count, the same numbers as the Skills tab on their profile."
 msgstr "按键数列出玩家的评分，与其个人资料「技能」页的数值相同。"
 
@@ -3901,6 +3925,10 @@ msgstr "显示玩家正在游玩谱面的个人资料"
 #: src/routes/dan-estimates.tsx
 #~ msgid "A quick reminder of what a dan is"
 #~ msgstr "先说清楚段位是什么"
+
+#: src/routes/developers.tsx
+msgid "A rate outside 0.5 to 2, or more than {MAX_RATES} rates."
+msgstr "倍速不在 0.5 到 2 之间，或超过 {MAX_RATES} 个倍速。"
 
 #: src/components/player/RecentPlayRatingCells.tsx
 msgid "A rating is not supported for this chart or mod combination."
@@ -4026,6 +4054,10 @@ msgstr "一个主题最多放八张图片。"
 #: src/routes/discord.tsx
 #~ msgid "A Top plays or Dan clears feed turned on from here posts players from this country until you choose its players."
 #~ msgstr ""
+
+#: src/routes/developers.tsx
+msgid "A two-letter country code, ranking that country's players among themselves. Leave it out for every player."
+msgstr "两个字母的国家代码，只在该国家的玩家之间排名。不填则包含所有玩家。"
 
 #: src/routes/developers.tsx
 msgid "A two-letter country code. Leave it out for every country."
@@ -4532,6 +4564,30 @@ msgstr "已添加"
 #: src/components/supporter/frames/FrameHistory.tsx
 msgid "Added {0}"
 msgstr "添加了 {0}"
+
+#: src/routes/developers.tsx
+msgid "Added `analysis`, `secondaryDan`, `lnChart`, `stars`, `sunnyStars`, `noteBpm`, `playCount`, `rankedDate`, `lnCount`, `lnShare`, `primaryPattern` and `patternStrengths` to beatmaps."
+msgstr "谱面新增 `analysis`、`secondaryDan`、`lnChart`、`stars`、`sunnyStars`、`noteBpm`、`playCount`、`rankedDate`、`lnCount`、`lnShare`、`primaryPattern` 和 `patternStrengths`。"
+
+#: src/routes/developers.tsx
+msgid "Added `rates` to beatmaps, which gives the dan and MSD at up to {MAX_RATES} speeds."
+msgstr "谱面新增 `rates`，可给出最多 {MAX_RATES} 个倍速下的段位和 MSD。"
+
+#: src/routes/developers.tsx
+#~ msgid "Added `rates` to beatmaps, with the dan, MSD and stars at 0.75x and 1.5x."
+#~ msgstr "谱面新增 `rates`，包含 0.75x 和 1.5x 下的段位、MSD 和星数。"
+
+#: src/routes/developers.tsx
+msgid "Added beatmap scores."
+msgstr "新增谱面成绩。"
+
+#: src/routes/developers.tsx
+msgid "Added beatmaps, rankings, top plays and snipes."
+msgstr "新增谱面、排行榜、最佳成绩和狙击。"
+
+#: src/routes/developers.tsx
+msgid "Added webhooks for top plays, snipes and skill changes."
+msgstr "新增最佳成绩、狙击和技能变化的 webhook。"
 
 #: src/components/me/RosterOptInCard.tsx
 #: src/components/player/ActivityPanel.tsx
@@ -5839,6 +5895,10 @@ msgid "Beatmap page"
 msgstr "谱面页面"
 
 #: src/routes/developers.tsx
+msgid "Beatmap scores"
+msgstr "谱面成绩"
+
+#: src/routes/developers.tsx
 msgid "Beatmaps"
 msgstr "谱面"
 
@@ -6859,6 +6919,7 @@ msgid "changelog"
 msgstr "更新日志"
 
 #: src/components/layout/ChangelogModal.tsx
+#: src/routes/developers.tsx
 msgid "Changelog"
 msgstr "更新日志"
 
@@ -13774,13 +13835,25 @@ msgstr "数量，不填则为 50，最多 100。"
 msgid "How recommendations work"
 msgstr "推荐是如何生成的"
 
+#: src/routes/developers.tsx
+msgid "How strongly each pattern shows, 0 to 1."
+msgstr "每种谱型的明显程度，0 到 1。"
+
 #: src/routes/discord.tsx
 msgid "How the pp is worked out"
 msgstr "pp 的计算方式"
 
 #: src/routes/developers.tsx
-msgid "How the site files a chart: its dan, skillsets, MSD and patterns, the same as the map card. Up to {MAX_BATCH} beatmaps in one request."
-msgstr "网站对谱面的归类：段位、技能组、MSD 和谱型，与谱面卡片一致。单次请求最多 {MAX_BATCH} 张谱面。"
+#~ msgid "How the site files a chart: its dan, skillsets, MSD and patterns at 1.0x, 0.75x and 1.5x, the same as the map card. Up to {MAX_BATCH} beatmaps in one request."
+#~ msgstr "网站如何归类一张谱面：1.0x、0.75x 和 1.5x 下的段位、技能、MSD 和谱型，与谱面卡片一致。一次请求最多 {MAX_BATCH} 张谱面。"
+
+#: src/routes/developers.tsx
+#~ msgid "How the site files a chart: its dan, skillsets, MSD and patterns, the same as the map card. Up to {MAX_BATCH} beatmaps in one request."
+#~ msgstr "网站对谱面的归类：段位、技能组、MSD 和谱型，与谱面卡片一致。单次请求最多 {MAX_BATCH} 张谱面。"
+
+#: src/routes/developers.tsx
+msgid "How the site files a chart: its dan, skillsets, MSD, patterns and pattern clusters, the same as the map card, and at other speeds if you ask. Up to {MAX_BATCH} beatmaps in one request."
+msgstr "网站如何归类一张谱面：段位、技能、MSD、谱型和谱型分组，与谱面卡片一致，也可以请求其他倍速。一次请求最多 {MAX_BATCH} 张谱面。"
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "How to pay"
@@ -16256,6 +16329,10 @@ msgstr "长条占比"
 #: src/components/maps/MapDetailModal.tsx
 msgid "Long Notes"
 msgstr "长条"
+
+#: src/routes/developers.tsx
+msgid "Long notes, and their share of the chart's objects, 0 to 1."
+msgstr "长条数量，以及长条占谱面物件的比例，0 到 1。"
 
 #: src/components/maps/MapCollectionsSection.tsx
 msgid "Long-note and hold-heavy charts."
@@ -19716,6 +19793,10 @@ msgstr "在 4K 叠键谱面上，通过线以上的加分减半，因为这类�
 #~ msgid "On a chart under OD 5, pressing every key on a steady beat can score close to playing the notes. Prism now checks that, and rates a section as mashed when mashing it scores higher than playing it at the chart's level. Charts at OD 5 and up are not checked."
 #~ msgstr "在 OD 低于 5 的谱面上，以固定节拍按下所有键，得分可能接近正常打音符。Prism 现在会检查这一点：如果一段乱拍的得分高于按谱面水平正常游玩，就按乱拍来评分。OD 5 及以上的谱面不做检查。"
 
+#: src/routes/developers.tsx
+msgid "On a chart with both rice and LN, the dan of the other side, shaped like <0>dan</0>."
+msgstr "在同时有米和长条的谱面上，另一侧的段位，格式同 <0>dan</0>。"
+
 #: src/components/me/GoalsPanel.tsx
 #~ msgid "on a map"
 #~ msgstr "单图"
@@ -20255,6 +20336,10 @@ msgstr "打开"
 #~ msgid "opened the {target}th pack on {0}"
 #~ msgstr "于 {0} 开启了第 {target} 个卡包"
 
+#: src/routes/developers.tsx
+msgid "Opened the API with player skills, by id or `@username`, up to {MAX_BATCH} players at a time."
+msgstr "API 开放，提供玩家技能评分，可按 id 或 `@username` 查询，一次最多 {MAX_BATCH} 位玩家。"
+
 #: src/routes/dan-estimates.tsx
 #~ msgid "Opening a dan badge on a player's Skills tab shows the same estimate run again over slices of the same passes. Your jack dan is the level your jack passes demonstrate, under exactly the same rules and the same count of four."
 #~ msgstr "在玩家页的技能标签里点开一个段位标记，看到的是同一套估算在同一批通过的各个分项上再跑一遍。你的叠段位就是你的叠类通过所能证明的水平，规则完全一样，同样要凑够四次。"
@@ -20312,6 +20397,10 @@ msgstr "可选的 Discord 私信：被狙击、有人抽到你的卡片或上架
 #: src/routes/report.tsx
 #~ msgid "Optional follow-up"
 #~ msgstr "可选补充说明"
+
+#: src/routes/developers.tsx
+msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD."
+msgstr "可选。最多 {MAX_RATES} 个 0.5 到 2 之间的倍速，用逗号分隔，例如 <0>0.75,1.2</0>。单独请求一张谱面时，网站还没评过的倍速会当场评出。批量请求中，这些倍速不带段位和 MSD。"
 
 #: src/routes/workshop.themes.index.tsx
 msgid "or"
@@ -20456,6 +20545,10 @@ msgstr "osu! 星级"
 #: src/components/team/TeamProfilePage.tsx
 msgid "osu! team"
 msgstr "osu! 战队"
+
+#: src/routes/developers.tsx
+msgid "osu!'s star rating and Sunny's star rating at 1.0x."
+msgstr "1.0x 下 osu! 的星数和 Sunny 的星数。"
 
 #: src/routes/rankings.tsx
 msgid "osu!mania country rankings"
@@ -21812,6 +21905,10 @@ msgstr "与你 pp 相近的玩家"
 msgid "Players near your pp are farming maps, but right now every one of them would add less than 1pp for you. The popular view still shows what they play."
 msgstr "与你 pp 相近的玩家在刷谱面，但现在每一张对你来说都不到 1pp 的提升。热门视图里仍然能看到他们在打什么。"
 
+#: src/routes/developers.tsx
+msgid "Players on the board."
+msgstr "排行榜上的玩家数。"
+
 #: src/components/settings/SettingsPanel.tsx
 msgid "Players you hide are filtered out of rankings and feeds across the site. This list is stored on this browser only."
 msgstr "被你隐藏的玩家会从全站的排行榜和信息流中过滤掉。此列表仅保存在当前浏览器中。"
@@ -21892,6 +21989,10 @@ msgstr "实际类型"
 #: src/components/player/SkillPlaysExplorer.tsx
 msgid "Plays list"
 msgstr "成绩列表"
+
+#: src/routes/developers.tsx
+msgid "Plays on osu!, and when the set was ranked or loved."
+msgstr "osu! 上的游玩次数，以及谱面集 ranked 或 loved 的时间。"
 
 #: src/routes/discord.tsx
 msgid "Plays on unranked maps can post late or not at all. Plays sent through Hashi or Companella post right away."
@@ -25662,6 +25763,10 @@ msgstr "卡组名称"
 msgid "Set on {at}"
 msgstr "设定于 {at}"
 
+#: src/routes/developers.tsx
+msgid "Set on lazer."
+msgstr "在 lazer 上打出。"
+
 #: src/components/supporter/LoadoutSlots.tsx
 msgid "Set on your profile, so you can see how it reads as you go."
 msgstr "在个人资料页上调整，边调边看文字是否清楚。"
@@ -29199,6 +29304,10 @@ msgstr "API 目前仅限受邀使用。"
 msgid "The archive could not be read. Tap to try again."
 msgstr "无法读取压缩包。点击重试。"
 
+#: src/routes/developers.tsx
+msgid "The asked player's best, when it isn't on the page. Shaped like a score."
+msgstr "所查询玩家的最佳成绩，不在本页时返回。格式同一条成绩。"
+
 #: src/components/player/OverallMethodToggle.tsx
 msgid "The average of the best {best} skillsets as Etterna rates players, with LN added as one more skillset."
 msgstr "按 Etterna 评定玩家的方式取最好的 {best} 个技能组的平均值，并把 LN 作为额外的一个技能组加入。"
@@ -29254,6 +29363,10 @@ msgstr "机器人看不到此频道或无法在其中发送消息，所以这里
 #: src/routes/discord.tsx
 msgid "The bot isn't in this server"
 msgstr "机器人不在此服务器中"
+
+#: src/routes/developers.tsx
+msgid "The BPM under the notes. It differs from <0>bpm</0> on charts with gimmick timing."
+msgstr "音符实际所在的 BPM。在有 gimmick 变速的谱面上与 <0>bpm</0> 不同。"
 
 #: src/components/player/bbcode/BBCodeEditor.tsx
 msgid "The browser blocked the clipboard. Try Copy BBCode again."
@@ -29315,6 +29428,18 @@ msgstr "谱面分析器正在为这些最佳成绩评分。"
 #: src/components/player/SkillBreakdown.tsx
 msgid "The chart analyzer is rating your top plays right now."
 msgstr "谱面分析器正在为你的最佳成绩评分。"
+
+#: src/routes/developers.tsx
+#~ msgid "The chart at 0.75x and 1.5x: <0>stars</0>, <1>sunnyStars</1>, <2>dan</2>, <3>secondaryDan</3> and <4>msd</4>. Null until the site has rated the chart at that rate."
+#~ msgstr "谱面在 0.75x 和 1.5x 下的 <0>stars</0>、<1>sunnyStars</1>、<2>dan</2>、<3>secondaryDan</3> 和 <4>msd</4>。网站评过该倍速之前为 null。"
+
+#: src/routes/developers.tsx
+#~ msgid "The chart at 0.75x and 1.5x: <0>stars</0>, <1>sunnyStars</1>, <2>dan</2>, <3>secondaryDan</3> and <4>msd</4>. One beatmap asked on its own is rated at both speeds if it hasn't been yet. In a batch, a speed the site hasn't rated yet is null."
+#~ msgstr "谱面在 0.75x 和 1.5x 下的 <0>stars</0>、<1>sunnyStars</1>、<2>dan</2>、<3>secondaryDan</3> 和 <4>msd</4>。单独请求一张谱面时，如果还没评过，会当场评出两个倍速。批量请求中，网站还没评过的倍速为 null。"
+
+#: src/routes/developers.tsx
+msgid "The chart at each speed in <0>rates</0>, in the order asked: <1>dan</1>, <2>secondaryDan</2> and <3>msd</3>, plus <4>stars</4> and <5>sunnyStars</5> at 0.75x, 1.0x and 1.5x. Empty when you don't ask for any."
+msgstr "谱面在 <0>rates</0> 中每个倍速下的数据，按请求顺序排列：<1>dan</1>、<2>secondaryDan</2> 和 <3>msd</3>，以及 0.75x、1.0x 和 1.5x 下的 <4>stars</4> 和 <5>sunnyStars</5>。未请求时为空。"
 
 #: src/components/player/RecentPlayRatingCells.tsx
 msgid "The chart changed after this play, so its rating cannot be verified."
@@ -30024,6 +30149,14 @@ msgstr "页面遇到意外错误，未能完成渲染。重新加载通常可以
 msgid "The page is over osu!'s 60,000 character limit."
 msgstr "页面超过了 osu! 的 60,000 字符上限。"
 
+#: src/routes/developers.tsx
+msgid "The pattern clusters from the map card (<0>clusters</0>, BPM at 1.0x), with the chart's <1>verdict</1>, <2>mode</2> (<3>RC</3>, <4>LN</4>, <5>HB</5> or <6>Mix</6>) and <7>category</7>."
+msgstr "谱面卡片中的谱型分组（<0>clusters</0>，BPM 为 1.0x），以及谱面的 <1>verdict</1>、<2>mode</2>（<3>RC</3>、<4>LN</4>、<5>HB</5> 或 <6>Mix</6>）和 <7>category</7>。"
+
+#: src/routes/developers.tsx
+msgid "The pattern the map search files it under."
+msgstr "谱面搜索将其归入的谱型。"
+
 #: src/lib/pack-run.ts
 msgid "The pattern's notes and combo are halved."
 msgstr "谱型的音符与连击减半。"
@@ -30326,6 +30459,10 @@ msgstr "本站通过 osu! 的新成绩推送发现你在游玩，而这个推送
 #~ msgid "The site only started recording plays on June 9, 2026. Anything you played before that date counts only if it is still in your osu! top plays, and everything else from back then is invisible to the estimate."
 #~ msgstr "本站从 2026 年 6 月 9 日才开始记录成绩。在那之前你打过的东西，只有还留在你的 osu! bp 里才算数，其余的对估算来说都是看不见的。"
 
+#: src/routes/developers.tsx
+msgid "The site rates it as an LN chart."
+msgstr "网站将其作为长条谱面评分。"
+
 #: src/routes/dan-estimates.tsx
 msgid "The site reads each chart's notes and rates them with an engine picked for its keymode. The number that comes back is printed in the levels of that keymode's dan ladder. Keymodes without a ladder get no dan."
 msgstr "本站读取每张谱面的物件，用按键数选定的引擎来评级。得出的数值会按该键数段位表的等级显示。没有段位表的键数没有段位。"
@@ -30396,6 +30533,10 @@ msgstr "此浏览器无法解码该音频文件。请关闭音频导出，或选
 #: src/lib/pack-run.ts
 msgid "The song's target drops {0}% after every pack that does not clear it."
 msgstr "每开一包仍未通过，该曲目的目标降低 {0}%。"
+
+#: src/routes/developers.tsx
+msgid "The speed the play ran at: 1, 1.5 or 0.75."
+msgstr "该成绩的速度：1、1.5 或 0.75。"
 
 #: src/routes/dan-estimates.tsx
 #~ msgid "The split matters because the two say nothing about each other. Accuracy on an LN chart is earned almost entirely on the holds and the releases, so passing it is not evidence about your regular level, and the other way around."
