@@ -3,6 +3,9 @@ import type { ReplayFrame, ReplayLifeBarFrame } from "../../lib/types";
 import type { ManiaNote, ManiaScrollVelocity, ManiaTimingPoint } from "../../lib/beatmap-parser";
 import type { Judgment, ManiaReplayHitWindows, ManiaReplayRuleset, ReplayJudgementEvent, ReplayNoteState } from "#replay-judge/mania-replay-judgement";
 import { applyManiaReplayModsToNotes, buildReplaySegments, calculateReplayAccuracy, getManiaReplayHitWindows, getManiaReplayRuleset, simulateManiaReplayJudgements } from "#replay-judge/mania-replay-judgement";
+import type { EtternaMine } from "#replay-judge/etterna-judgement";
+import { ETTERNA_JUDGMENT_COLORS, ETTERNA_JUDGMENT_NAMES, type ReplayEtternaStats } from "../../lib/etterna-results";
+import { ETTERNA_MISS_WINDOW_MS, WIFE3_HOLD_DROP_WEIGHT, WIFE3_MAX_POINTS, WIFE3_MINE_WEIGHT, WIFE3_MISS_WEIGHT, etternaJudge, etternaJudgeScale, etternaWindowsMs, simulateEtternaJudgements, wife3Points } from "#replay-judge/etterna-judgement";
 import { calculateManiaPp, getManiaPpModMultiplier } from "../../lib/mania-pp";
 import { createManiaScoreSimulator, formatLazerScore, formatStableScore, getScoreScaleToReal } from "../../lib/mania-score-simulation";
 import type { ManiaScoreSimulator } from "../../lib/mania-score-simulation";
@@ -456,7 +459,27 @@ function parseCoverDirectionAlongScroll(value: unknown): boolean {
   return true;
 }
 
+/** Etterna's mine art (its common noteskin, which the Hashi noteskin falls back to), MIT. */
+const ETTERNA_MINE_SHEET: ReplaySkinImageAsset = { name: "etterna-mine", src: "/images/etterna/mine-8x1.png", width: 512, height: 64 };
+const ETTERNA_MINE_EXPLOSION: ReplaySkinImageAsset = { name: "etterna-hitmine-explosion", src: "/images/etterna/hitmine-explosion.png", width: 128, height: 128 };
+/** The mine's eight colour frames cycle once a beat. */
+const ETTERNA_MINE_FRAMES = 8;
+/** HitMineCommand: added on top, half a turn over 0.6 s, fading over the last 0.3 s. */
+const ETTERNA_MINE_EXPLOSION_MS = 600;
+
+export interface ReplayEtternaOptions {
+  /** The judge the play is made on, 1 to 9. */
+  judge: number;
+  /** The chart's mines, chart time; null when the chart's mines are unknown. */
+  mines: EtternaMine[] | null;
+  /** For the results screen: the song's pack and the player's modifier string, when the game sent them. */
+  pack?: string | null;
+  modifiers?: string | null;
+}
+
 interface RendererOptions {
+  /** Judge, draw and score the play by Etterna's rules. */
+  etterna?: ReplayEtternaOptions;
   backgroundImage?: HTMLImageElement;
   backgroundDim?: number;
   isConvert?: boolean;
@@ -871,6 +894,15 @@ export class ManiaReplayRenderer {
   private scrollVelocityCumulative: number[] = [0];
   private ruleset: ManiaReplayRuleset;
   private hitWindows: ManiaReplayHitWindows;
+  private etterna: { judge: number; scale: number; mines: EtternaMine[] } | null = null;
+  /** Mine hits, in hit order: the mine's index in `etterna.mines` and when it was hit. */
+  private etternaMineHits: Array<{ mine: number; at: number }> = [];
+  private etternaMineHitAt = new Map<number, number>();
+  private etternaMineCursor = 0;
+  private etternaMineSoundCursor = 0;
+  private etternaWifePoints = 0;
+  private etternaWifeNotes = 0;
+  private etternaMineTextures: Texture[] = [];
 
   private backgroundImage: HTMLImageElement | null = null;
   private previousBackgroundImage: HTMLImageElement | null = null;
@@ -1266,7 +1298,12 @@ export class ManiaReplayRenderer {
     this.scrollVelocities = mods.has("CS") ? [] : options?.scrollVelocities ?? [];
     this.prepareScrollVelocities();
     this.receptorFlashTimestamps = new Array(keyCount).fill(0);
-    this.hitWindows = getManiaReplayHitWindows(this.od, this.ruleset);
+    if (options?.etterna) {
+      const judge = etternaJudge(options.etterna.judge);
+      const mines = (options.etterna.mines ?? []).filter((mine) => mine.column >= 0 && mine.column < keyCount).sort((a, b) => a.time - b.time);
+      this.etterna = { judge, scale: etternaJudgeScale(judge), mines };
+    }
+    this.hitWindows = this.getHitWindows();
 
     const frameDuration = frames.length > 0 ? frames[frames.length - 1].time : 0;
     const noteDuration = maxNoteEndTime(this.notes);
@@ -1281,18 +1318,10 @@ export class ManiaReplayRenderer {
 
     const judgementBuildStart = typeof performance !== "undefined" ? performance.now() : 0;
     this.segments = buildReplaySegments(this.frames, this.keyCount, this.totalDuration);
-    const simulated = simulateManiaReplayJudgements(
-      this.notes,
-      this.segments,
-      this.keyCount,
-      this.hitWindows,
-      this.ruleset.accuracyMode,
-      {
-        lazerNoReleaseTails: mods.has("NR"),
-        legacyReplayFrameRounding: options?.legacyReplayFrameRounding ?? this.ruleset.accuracyMode !== "lazer",
-        speedMultiplier: this.ruleset.speedMultiplier,
-      },
-    );
+    const simulated = this.simulateJudgements({
+      lazerNoReleaseTails: mods.has("NR"),
+      legacyReplayFrameRounding: options?.legacyReplayFrameRounding ?? this.ruleset.accuracyMode !== "lazer",
+    });
     if (typeof performance !== "undefined") {
       this.judgementBuildMs = performance.now() - judgementBuildStart;
       // These loops run synchronously on the main thread; a multi-second run can
@@ -1305,7 +1334,7 @@ export class ManiaReplayRenderer {
         );
       }
     }
-    const rawStableComboEvents = this.ruleset.accuracyMode === "stable"
+    const rawStableComboEvents = this.ruleset.accuracyMode === "stable" && !this.etterna
       ? buildStableReplayComboEvents(this.notes, simulated.noteStates)
       : null;
     this.judgmentEvents = this.ruleset.accuracyMode === "lazer" && options?.expectedCounts
@@ -1326,7 +1355,9 @@ export class ManiaReplayRenderer {
     this.noteStates = simulated.noteStates;
     this.noteBlockEndTimes = buildReplayNoteBlockEndTimes(this.notes, this.noteStates);
     this.replayMasterTimeline = null;
-    this.comboEvents = this.ruleset.accuracyMode === "stable"
+    this.comboEvents = this.etterna
+      ? this.buildEtternaComboEvents()
+      : this.ruleset.accuracyMode === "stable"
       ? rawStableComboEvents ?? buildStableReplayComboEvents(this.notes, this.noteStates)
       : this.judgmentEvents.map((event) => ({
           kind: event.judgment == null || event.judgment === 6 ? "break" : "hit",
@@ -1722,6 +1753,9 @@ export class ManiaReplayRenderer {
     this.lastJudgment = 0;
     this.lastJudgmentTime = 0;
     this.keyStateCursor = 0;
+    this.etternaWifePoints = 0;
+    this.etternaWifeNotes = 0;
+    this.etternaMineCursor = 0;
     this.resetHitsoundCursors(time);
     this.advanceStats(time);
   }
@@ -1760,7 +1794,7 @@ export class ManiaReplayRenderer {
       this.hitWindows.miss,
       this.ruleset.isConvert,
     );
-    this.comboBreakSoundTimes = buildComboBreakSoundTimes(this.comboEvents, this.initialCombo);
+    this.comboBreakSoundTimes = this.etterna ? [] : buildComboBreakSoundTimes(this.comboEvents, this.initialCombo);
     this.resetHitsoundCursors(this.currentTime);
   }
 
@@ -1787,6 +1821,16 @@ export class ManiaReplayRenderer {
       else hi = mid;
     }
     this.comboBreakSoundCursor = lo;
+
+    const mineHits = this.etterna ? this.etternaMineHits : [];
+    lo = 0;
+    hi = mineHits.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (mineHits[mid].at <= time) lo = mid + 1;
+      else hi = mid;
+    }
+    this.etternaMineSoundCursor = lo;
   }
 
   // Fire key/combo-break sounds for events crossed since the last frame.
@@ -1817,6 +1861,13 @@ export class ManiaReplayRenderer {
       if (time - breakTime > HITSOUND_MAX_LATENESS_MS * this.playbackSpeed * this.modRate) continue;
       trigger.playComboBreak();
     }
+
+    while (this.etterna && this.etternaMineSoundCursor < this.etternaMineHits.length && this.etternaMineHits[this.etternaMineSoundCursor].at <= time) {
+      const hitTime = this.etternaMineHits[this.etternaMineSoundCursor].at;
+      this.etternaMineSoundCursor++;
+      if (time - hitTime > HITSOUND_MAX_LATENESS_MS * this.playbackSpeed * this.modRate) continue;
+      trigger.playMine?.();
+    }
   }
 
   private advanceStats(upToTime?: number) {
@@ -1824,6 +1875,8 @@ export class ManiaReplayRenderer {
     while (this.statsScanIndex < this.judgmentEvents.length) {
       const event = this.judgmentEvents[this.statsScanIndex];
       if (event.time > time) break;
+
+      if (this.etterna) this.addEtternaWife(event);
 
       if (event.judgment == null) {
         this.statsScanIndex++;
@@ -1871,6 +1924,11 @@ export class ManiaReplayRenderer {
       this.statsScanIndex++;
     }
 
+    while (this.etterna && this.etternaMineCursor < this.etternaMineHits.length && this.etternaMineHits[this.etternaMineCursor].at <= time) {
+      this.etternaWifePoints += WIFE3_MINE_WEIGHT;
+      this.etternaMineCursor++;
+    }
+
     while (this.comboScanIndex < this.comboEvents.length) {
       const event = this.comboEvents[this.comboScanIndex];
       if (event.time > time) break;
@@ -1895,7 +1953,134 @@ export class ManiaReplayRenderer {
   }
 
   private getAccuracy(): number {
+    if (this.etterna) {
+      return this.etternaWifeNotes > 0 ? (this.etternaWifePoints / (WIFE3_MAX_POINTS * this.etternaWifeNotes)) * 100 : 100;
+    }
     return calculateReplayAccuracy(this.judgmentCounts, this.ruleset.accuracyMode);
+  }
+
+  private getHitWindows(): ManiaReplayHitWindows {
+    if (!this.etterna) return getManiaReplayHitWindows(this.od, this.ruleset);
+    // Etterna's windows are real time; the judge works in chart time.
+    const [w1, w2, w3, w4, w5] = etternaWindowsMs(this.etterna.judge).map((ms) => ms * this.modRate);
+    return { perfect: w1, great: w2, good: w3, ok: w4, meh: w5, miss: ETTERNA_MISS_WINDOW_MS * this.modRate };
+  }
+
+  private simulateJudgements(params: { lazerNoReleaseTails?: boolean; legacyReplayFrameRounding: boolean }) {
+    if (this.etterna) {
+      const judged = simulateEtternaJudgements(this.notes, this.segments, this.keyCount, {
+        rate: this.modRate,
+        judge: this.etterna.judge,
+        mines: this.etterna.mines,
+        timingPoints: this.bpmTimingPoints,
+      });
+      const byKey = new Map<string, number>();
+      this.etterna.mines.forEach((mine, index) => byKey.set(`${mine.column}:${mine.time}`, index));
+      this.etternaMineHits = [];
+      this.etternaMineHitAt = new Map();
+      for (const hit of judged.mineHits) {
+        const mine = byKey.get(`${hit.column}:${hit.mineTime}`);
+        if (mine == null) continue;
+        this.etternaMineHits.push({ mine, at: hit.at });
+        this.etternaMineHitAt.set(mine, hit.at);
+      }
+      return judged;
+    }
+    return simulateManiaReplayJudgements(this.notes, this.segments, this.keyCount, this.hitWindows, this.ruleset.accuracyMode, {
+      lazerNoReleaseTails: params.lazerNoReleaseTails,
+      legacyReplayFrameRounding: params.legacyReplayFrameRounding,
+      speedMultiplier: this.ruleset.speedMultiplier,
+    });
+  }
+
+  // Etterna keeps a combo through a Great (W3); a Good, a Bad, a miss or a
+  // dropped hold breaks it. Mines leave it alone.
+  private buildEtternaComboEvents(): ReplayComboEvent[] {
+    return this.judgmentEvents.map((event) => ({
+      kind: event.judgment != null && event.judgment <= 3 ? "hit" : "break",
+      time: event.time,
+    }));
+  }
+
+  private addEtternaWife(event: ReplayJudgementEvent) {
+    if (event.judgment == null) {
+      if (event.part === "hold-break") this.etternaWifePoints += WIFE3_HOLD_DROP_WEIGHT;
+      return;
+    }
+    if (event.judgment < 1 || !this.etterna) return;
+    this.etternaWifeNotes++;
+    this.etternaWifePoints += event.judgment === 6
+      ? WIFE3_MISS_WEIGHT
+      : wife3Points(event.offsetMs / this.modRate, this.etterna.scale);
+  }
+
+  /** The Etterna play's tallies up to now, or null for an osu! play. */
+  getEtternaStats(): ReplayEtternaStats | null {
+    if (!this.etterna) return null;
+    const time = this.currentTime;
+    const counts: ReplayEtternaStats["counts"] = [0, 0, 0, 0, 0, 0];
+    const offsets: ReplayEtternaStats["offsets"] = [];
+    let pointsJ4 = 0;
+    let points = 0;
+    let notes = 0;
+    let holdTotal = 0;
+    let holdsDropped = 0;
+    for (const note of this.notes) if (note.isHold && note.endTime > note.time) holdTotal++;
+    for (const event of this.judgmentEvents) {
+      if (event.time > time) break;
+      if (event.judgment == null) {
+        if (event.part === "hold-break") {
+          holdsDropped++;
+          points += WIFE3_HOLD_DROP_WEIGHT;
+          pointsJ4 += WIFE3_HOLD_DROP_WEIGHT;
+        }
+        continue;
+      }
+      if (event.judgment < 1) continue;
+      counts[event.judgment - 1]++;
+      notes++;
+      const real = event.judgment === 6 ? null : event.offsetMs / this.modRate;
+      points += real == null ? WIFE3_MISS_WEIGHT : wife3Points(real, this.etterna.scale);
+      pointsJ4 += real == null ? WIFE3_MISS_WEIGHT : wife3Points(real, 1);
+      offsets.push({ time: this.notes[event.noteIndex]?.time ?? event.time, column: event.column, offsetMs: real });
+    }
+    let minesHit = 0;
+    const minesHitAt: ReplayEtternaStats["minesHitAt"] = [];
+    for (const hit of this.etternaMineHits) {
+      if (hit.at > time) continue;
+      minesHit++;
+      const mine = this.etterna.mines[hit.mine];
+      if (mine) minesHitAt.push({ time: mine.time, column: mine.column });
+    }
+    const timeline: ReplayEtternaStats["timeline"] = [];
+    for (const event of this.judgmentEvents) {
+      if (event.time > time) break;
+      if (event.judgment == null) {
+        if (event.part === "hold-break") timeline.push({ time: event.time, kind: "drop" });
+      } else if (event.judgment >= 1) {
+        timeline.push({ time: event.time, kind: "tap", judgment: event.judgment });
+      }
+    }
+    for (const hit of this.etternaMineHits) if (hit.at <= time) timeline.push({ time: hit.at, kind: "mine" });
+    timeline.sort((a, b) => a.time - b.time);
+    points += WIFE3_MINE_WEIGHT * minesHit;
+    pointsJ4 += WIFE3_MINE_WEIGHT * minesHit;
+    const percent = (value: number) => (notes > 0 ? (value / (WIFE3_MAX_POINTS * notes)) * 100 : 100);
+    return {
+      judge: this.etterna.judge,
+      wife: percent(points),
+      wifeJ4: percent(pointsJ4),
+      counts,
+      holds: { total: holdTotal, held: Math.max(0, holdTotal - holdsDropped) },
+      mines: { total: this.etterna.mines.length, hit: minesHit },
+      maxCombo: this.maxComboSoFar,
+      offsets,
+      timeline,
+      minesHitAt,
+      chartEnd: this.notesEndTime,
+      rate: this.modRate,
+      keyCount: this.keyCount,
+    };
   }
 
   private rebuildStarRatingTimeline() {
@@ -2412,7 +2597,7 @@ export class ManiaReplayRenderer {
 
     const previewOd = options?.od;
     this.od = previewOd != null && Number.isFinite(previewOd) ? previewOd : this.od;
-    this.hitWindows = getManiaReplayHitWindows(this.od, this.ruleset);
+    this.hitWindows = this.getHitWindows();
     this.initialCombo = Math.max(0, Math.floor(options?.initialCombo ?? 0));
     this.combo = this.initialCombo;
     this.maxComboSoFar = this.combo;
@@ -2437,18 +2622,8 @@ export class ManiaReplayRenderer {
     }
 
     this.segments = buildReplaySegments(this.frames, this.keyCount, this.totalDuration);
-    const simulated = simulateManiaReplayJudgements(
-      this.notes,
-      this.segments,
-      this.keyCount,
-      this.hitWindows,
-      this.ruleset.accuracyMode,
-      {
-        legacyReplayFrameRounding: this.ruleset.accuracyMode !== "lazer",
-        speedMultiplier: this.ruleset.speedMultiplier,
-      },
-    );
-    const rawStableComboEvents = this.ruleset.accuracyMode === "stable"
+    const simulated = this.simulateJudgements({ legacyReplayFrameRounding: this.ruleset.accuracyMode !== "lazer" });
+    const rawStableComboEvents = this.ruleset.accuracyMode === "stable" && !this.etterna
       ? buildStableReplayComboEvents(this.notes, simulated.noteStates)
       : null;
     this.judgmentEvents = simulated.events;
@@ -2459,7 +2634,9 @@ export class ManiaReplayRenderer {
     this.noteStates = simulated.noteStates;
     this.noteBlockEndTimes = buildReplayNoteBlockEndTimes(this.notes, this.noteStates);
     this.replayMasterTimeline = null;
-    this.comboEvents = this.ruleset.accuracyMode === "stable"
+    this.comboEvents = this.etterna
+      ? this.buildEtternaComboEvents()
+      : this.ruleset.accuracyMode === "stable"
       ? rawStableComboEvents ?? buildStableReplayComboEvents(this.notes, this.noteStates)
       : this.judgmentEvents.map((event) => ({
           kind: event.judgment == null || event.judgment === 6 ? "break" : "hit",
@@ -2506,23 +2683,15 @@ export class ManiaReplayRenderer {
     const frameDuration = frames.length > 0 ? frames[frames.length - 1].time : 0;
     this.totalDuration = Math.max(frameDuration, this.notesEndTime + this.hitWindows.miss * 1.5);
     this.segments = buildReplaySegments(this.frames, this.keyCount, this.totalDuration);
-    const simulated = simulateManiaReplayJudgements(
-      this.notes,
-      this.segments,
-      this.keyCount,
-      this.hitWindows,
-      this.ruleset.accuracyMode,
-      {
-        lazerNoReleaseTails: this.modAcronyms.includes("NR"),
-        legacyReplayFrameRounding: this.ruleset.accuracyMode !== "lazer",
-        speedMultiplier: this.ruleset.speedMultiplier,
-      },
-    );
+    const simulated = this.simulateJudgements({
+      lazerNoReleaseTails: this.modAcronyms.includes("NR"),
+      legacyReplayFrameRounding: this.ruleset.accuracyMode !== "lazer",
+    });
     // The game counts a note nobody pressed only once a whole miss window
     // (in real time) has gone by. A replay can show the miss early, but the
     // live stage stops where the player paused, and there that note is still
     // open in the game.
-    if (this.ruleset.accuracyMode === "stable") {
+    if (this.ruleset.accuracyMode === "stable" && !this.etterna) {
       const openFor = this.hitWindows.miss * this.ruleset.speedMultiplier;
       let moved = false;
       for (const event of simulated.events) {
@@ -2542,7 +2711,9 @@ export class ManiaReplayRenderer {
       : this.buildFallbackLifeBarFrames(this.judgmentEvents);
     this.noteStates = simulated.noteStates;
     this.noteBlockEndTimes = buildReplayNoteBlockEndTimes(this.notes, this.noteStates);
-    this.comboEvents = this.ruleset.accuracyMode === "stable"
+    this.comboEvents = this.etterna
+      ? this.buildEtternaComboEvents()
+      : this.ruleset.accuracyMode === "stable"
       ? buildStableReplayComboEvents(this.notes, this.noteStates)
       : this.judgmentEvents.map((event) => ({
           kind: event.judgment == null || event.judgment === 6 ? "break" : "hit",
@@ -4180,12 +4351,14 @@ export class ManiaReplayRenderer {
         this.renderInputOverlayNotes(layout);
       } else {
         this.renderNotes(layout);
+        if (this.etterna) this.renderEtternaMines(layout);
       }
       this.renderJudgmentLine(layout);
       if (!keysUnderNotes) this.renderReceptors(layout);
     }
     this.renderStageFurnitureOver(layout);
     if (!this.storyboardOccludesPlayfield && !(this.showInputOverlay && this.inputOverlayOnly)) this.renderHitLighting(layout);
+    if (this.etterna && !this.storyboardOccludesPlayfield) this.renderEtternaMineExplosions(layout);
     if (this.hasFlashlightMod) {
       this.graphics = this.flashlightGraphics;
       this.renderFlashlightOverlay(layout);
@@ -4774,6 +4947,92 @@ export class ManiaReplayRenderer {
       });
     }
     this.fillRect(0, bottomFadeEnd, w, h - bottomFadeEnd, "#000000", MANIA_FLASHLIGHT_DIM_ALPHA);
+  }
+
+  private getEtternaMineTexture(frame: number): Texture {
+    const sheet = this.getTexture(ETTERNA_MINE_SHEET);
+    if (sheet === Texture.EMPTY) return sheet;
+    if (this.etternaMineTextures.length === 0 || this.etternaMineTextures[0].source !== sheet.source) {
+      const size = sheet.height;
+      this.etternaMineTextures = Array.from({ length: ETTERNA_MINE_FRAMES }, (_, i) => new Texture({
+        source: sheet.source,
+        frame: new Rectangle(i * size, 0, size, size),
+      }));
+    }
+    return this.etternaMineTextures[frame] ?? Texture.EMPTY;
+  }
+
+  /** The song's beat at `time`, counted from the timing point in force. */
+  private getBeatAt(time: number): number {
+    const points = this.bpmTimingPoints;
+    if (points.length === 0) return time / 500;
+    let index = 0;
+    while (index + 1 < points.length && points[index + 1].time <= time) index++;
+    return (time - points[index].time) / points[index].beatLength;
+  }
+
+  // Mines scroll with the notes until hit, when they go. One the player
+  // stayed off scrolls past the receptors, as in Etterna.
+  private renderEtternaMines(layout: Layout) {
+    const etterna = this.etterna;
+    if (!etterna || etterna.mines.length === 0) return;
+    const { judgmentY, pixelsPerMs, h } = layout;
+    const timeWindow = h / pixelsPerMs / this.scrollVelocityMinMultiplier;
+    const minTime = this.currentTime - timeWindow;
+    const maxTime = this.currentTime + timeWindow * 1.1;
+    const beat = this.getBeatAt(this.currentTime);
+    const texture = this.getEtternaMineTexture(Math.floor((((beat % 1) + 1) % 1) * ETTERNA_MINE_FRAMES) % ETTERNA_MINE_FRAMES);
+    if (texture === Texture.EMPTY) return;
+    const current = this.getScrollPosition(this.currentTime);
+    const direction = this.skinSettings.upscroll ? 1 : -1;
+    let lo = 0;
+    let hi = etterna.mines.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (etterna.mines[mid].time < minTime) lo = mid + 1;
+      else hi = mid;
+    }
+    const pool = this.activeSkinSprites;
+    for (let i = lo; i < etterna.mines.length; i++) {
+      const mine = etterna.mines[i];
+      if (mine.time > maxTime) break;
+      const hitAt = this.etternaMineHitAt.get(i);
+      if (hitAt != null && hitAt <= this.currentTime) continue;
+      const y = judgmentY + (this.getScrollPosition(mine.time) - current) * pixelsPerMs * direction;
+      if (y < -layout.laneWidth || y > h + layout.laneWidth) continue;
+      const { x, width } = this.getColumnLayout(mine.column, layout);
+      const alpha = this.getHiddenAlphaAtY(y, layout);
+      if (alpha <= 0) continue;
+      this.drawSkinImage(ETTERNA_MINE_SHEET, x + width / 2, y, width, width, 0.5, 0.5, alpha);
+      const sprite = pool.sprites[pool.cursor - 1];
+      if (sprite) {
+        sprite.texture = texture;
+        sprite.width = width;
+        sprite.height = width;
+      }
+    }
+  }
+
+  private renderEtternaMineExplosions(layout: Layout) {
+    const etterna = this.etterna;
+    if (!etterna || this.etternaMineHits.length === 0) return;
+    const span = ETTERNA_MINE_EXPLOSION_MS * this.modRate;
+    const previousPool = this.activeSkinSprites;
+    this.activeSkinSprites = this.hitLightingSprites;
+    for (let i = this.etternaMineHits.length - 1; i >= 0; i--) {
+      const hit = this.etternaMineHits[i];
+      if (hit.at > this.currentTime) continue;
+      const elapsed = this.currentTime - hit.at;
+      if (elapsed >= span) break;
+      const progress = elapsed / span;
+      const alpha = progress < 0.5 ? 1 : 1 - (progress - 0.5) / 0.5;
+      const { x, width } = this.getColumnLayout(etterna.mines[hit.mine].column, layout);
+      this.drawSkinImage(ETTERNA_MINE_EXPLOSION, x + width / 2, layout.judgmentY, width * 2, width * 2, 0.5, 0.5, alpha);
+      const pool = this.activeSkinSprites;
+      const sprite = pool.sprites[pool.cursor - 1];
+      if (sprite) sprite.rotation = progress * Math.PI;
+    }
+    this.activeSkinSprites = previousPool;
   }
 
   private renderNotes(layout: Layout) {
@@ -5638,6 +5897,7 @@ export class ManiaReplayRenderer {
   }
 
   private renderPpOverlay(layout: Layout) {
+    if (this.etterna) return;
     const scale = this.getOverlayScale(layout, "pp");
     const width = this.getTextOverlayWidth(this.hudCachedPp, 18 * scale, scale, "700");
     const height = 26 * scale;
@@ -6593,13 +6853,11 @@ export class ManiaReplayRenderer {
   private renderJudgementOverlay(layout: Layout) {
     const scale = this.getOverlayScale(layout, "judgements");
     const fontSize = 8.5 * scale;
+    // An Etterna play counts in Etterna's names and colors.
+    const labels = this.etterna ? ETTERNA_JUDGMENT_NAMES : ["MAX", "300", "200", "100", "50", "MISS"];
+    const colors = this.etterna ? ETTERNA_JUDGMENT_COLORS : [1, 2, 3, 4, 5, 6].map((judgment) => JUDGMENT_COLORS[judgment]);
     const items = [
-      { label: "MAX", value: this.hudCachedJudgmentCounts[1], color: JUDGMENT_COLORS[1] },
-      { label: "300", value: this.hudCachedJudgmentCounts[2], color: JUDGMENT_COLORS[2] },
-      { label: "200", value: this.hudCachedJudgmentCounts[3], color: JUDGMENT_COLORS[3] },
-      { label: "100", value: this.hudCachedJudgmentCounts[4], color: JUDGMENT_COLORS[4] },
-      { label: "50", value: this.hudCachedJudgmentCounts[5], color: JUDGMENT_COLORS[5] },
-      { label: "MISS", value: this.hudCachedJudgmentCounts[6], color: JUDGMENT_COLORS[6] },
+      ...labels.map((label, i) => ({ label, value: this.hudCachedJudgmentCounts[i + 1], color: colors[i] })),
       { label: "UR", value: this.hudCachedUr, color: "#b3f5ff" },
     ];
     // Horizontal stacks each count under its own label and runs the cells
@@ -6999,7 +7257,8 @@ export class ManiaReplayRenderer {
     const scoreFontSize = Math.min(42, Math.max(18, h * 0.044));
     const scoreRight = w - margin;
     const scoreTop = Math.max(2, h * 0.004);
-    this.drawHudNumberText(this.hudCachedScore, scoreRight, scoreTop, scoreFontSize, "right", 0.97);
+    // Etterna has no score; its play reads by the Wife% beside the accuracy pie.
+    if (!this.etterna) this.drawHudNumberText(this.hudCachedScore, scoreRight, scoreTop, scoreFontSize, "right", 0.97);
 
     const accFontSize = scoreFontSize * 0.44;
     const accY = scoreTop + scoreFontSize * 1.12;

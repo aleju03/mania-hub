@@ -33,6 +33,8 @@ export interface HitsoundAnchor {
 export interface ReplayHitsoundTrigger {
   playSamples(plays: HitsoundSamplePlay[]): void;
   playComboBreak(): void;
+  /** An Etterna mine hit. */
+  playMine?(): void;
 }
 
 interface AnchorSourceNote {
@@ -210,6 +212,10 @@ export function sampleBaseName(key: string): string {
   return key.slice(key.lastIndexOf("/") + 1);
 }
 
+/** Etterna's mine hit sound (its _fallback theme, MIT). */
+const ETTERNA_MINE_SAMPLE_NAME = "etterna-mine";
+const ETTERNA_MINE_SAMPLE_URL = "/audio/hitsounds/etterna-mine.ogg";
+
 /** Name of the combo-break sample, which has no bank and no addition. */
 export const COMBO_BREAK_SAMPLE_NAME = "combobreak";
 
@@ -285,6 +291,7 @@ export class ReplayHitsoundPlayer {
   private keypressSoundsEnabled = true;
   private channelVolumes: Record<HitsoundChannel, number> = { beatmap: 0.5, keypress: 0.5 };
   private defaultsLoaded: Promise<void> | null = null;
+  private etternaMineLoaded: Promise<void> | null = null;
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
@@ -394,6 +401,26 @@ export class ReplayHitsoundPlayer {
       const mappedVolume = Math.max(play.volume, HITSOUND_MINIMUM_VOLUME) / 100;
       this.playBuffer(key, mappedVolume, channel);
     }
+  }
+
+  /** Loads Etterna's mine hit sound; only Etterna plays need it. */
+  loadEtternaMineSample(): Promise<void> {
+    if (typeof window === "undefined") return Promise.resolve();
+    this.etternaMineLoaded ??= fetch(ETTERNA_MINE_SAMPLE_URL)
+      .then(async (response) => {
+        if (!response.ok) return;
+        this.addSample("default", ETTERNA_MINE_SAMPLE_NAME, await response.arrayBuffer());
+        this.decodeAllLoaded();
+      })
+      .catch(() => {});
+    return this.etternaMineLoaded;
+  }
+
+  playMine(): void {
+    if (!this.enabled || this.muted) return;
+    if (!this.etternaMineLoaded) void this.loadEtternaMineSample();
+    // Feedback like the combo break, so it rides the key press channel.
+    this.playBuffer(`default:${ETTERNA_MINE_SAMPLE_NAME}`, 1, "keypress");
   }
 
   playComboBreak(): void {

@@ -10,6 +10,7 @@ import { getReplayParsed, getBeatmapFile, getScore, lookupBeatmapByChecksum, get
 import { searchPlayers } from "../lib/player-search";
 import { calculateManiaStarRating } from "../lib/mania-star-rating";
 import { loadReplayRenderer, preloadReplayRenderer } from "../lib/replay-renderer-loader";
+import type { ReplayEtternaOptions } from "../components/replay/ReplayCanvas";
 import { filterBeatmapSearchResults } from "../lib/beatmap-search";
 import { getDisplayedAccuracy, getDisplayedRank, getEffectiveManiaKeyCount, getManiaKeyModCount, getManiaParseKeyCount, getModAcronyms, getModDisplayList, getScoreRate, modShiftsPitchWithRate, scoreHasReplay, scoreUsesLazerScoring, beatmapStatusAwardsPp } from "../lib/score";
 import { useAppStore, useHiddenUserIds, useNoDans, useSelectedCountry, useWholeDans } from "../store";
@@ -194,6 +195,8 @@ import { getScoreExpectedCounts } from "../lib/replay-types";
 import { LazerPauseOverlay, LazerResumeCountdown, SpectatorNotice } from "../components/replay/LivePauseOverlays";
 import { liveClockBarrier, liveClockPosition, type LiveClockSegment } from "../lib/live-spectate";
 import { LazerResultsScreen, lazerManiaRank, normalizeLazerRank, preloadLazerResultsSounds, type LazerResultsScore } from "../components/replay/LazerResultsScreen";
+import { EtternaResultsScreen } from "../components/replay/EtternaResultsScreen";
+import type { ReplayEtternaStats } from "../lib/etterna-results";
 import { STABLE_RESULTS_CONTENT_DELAY_MS, StableResultsScreen, preloadStableResultsArt, stableManiaAccuracy, stableManiaGrade, stableModElements, type StableResultsScore } from "../components/replay/StableResultsScreen";
 import type { OskRankingArt } from "../lib/replay-skin-import";
 import { importReplayOgImagePath, pageSeo, replayOgImagePath, uploadedReplayOgImagePath } from "../lib/seo";
@@ -2323,6 +2326,7 @@ export function ReplayViewer({
   shareUrl,
   onClear,
   live = null,
+  etterna = null,
   children,
 }: {
   replay: ServerReplay;
@@ -2357,6 +2361,8 @@ export function ReplayViewer({
   shareUrl?: string | null;
   onClear: () => void;
   live?: ReplayLiveFeed | null;
+  /** An Etterna play: judged, drawn and scored by Etterna's rules at this judge, with the chart's mines. */
+  etterna?: ReplayEtternaOptions | null;
   // Mobile-only content (the score info card) slotted between the sticky
   // stage and the settings card so it scrolls under the pinned player.
   children?: ReactNode;
@@ -2369,6 +2375,8 @@ export function ReplayViewer({
   const { t, i18n } = useLingui();
   const auth = useAuth();
   const isLive = live != null;
+  const etternaRef = useRef(etterna);
+  etternaRef.current = etterna;
   const liveRef = useRef(live);
   liveRef.current = live;
   const canvasContainerRef = useRef<HTMLDivElement>(null);
@@ -3842,6 +3850,7 @@ export function ReplayViewer({
     player.setChannelVolume("keypress", initial.keypressHitsoundVolume);
     player.setComboBreakEnabled(initial.comboBreakSound);
     if (replayAudioNeedsDefaultSamples(initial)) void player.loadDefaultSamples();
+    if (etternaRef.current) void player.loadEtternaMineSample();
 
     let cancelled = false;
     const loadSkinSounds = () => {
@@ -4105,6 +4114,7 @@ export function ReplayViewer({
             isLazer: judgeAsLazer,
             legacyReplayFrameRounding: !sourceIsLazer,
             od: beatmap?.od,
+            etterna: etterna ?? undefined,
             showInputOverlay: showInputOverlayRef.current,
             mods: rendererMods,
             speedMultiplier: modRate,
@@ -4277,7 +4287,7 @@ export function ReplayViewer({
         ownedRenderer.destroy();
       }
     };
-  }, [replay, beatmap, initialTime, modRate, rendererMods, rendererExpectedCounts, rendererRealTotalScore, judgeAsLazer, sourceIsLazer, scoreInfo?.beatmap?.convert, scoreInfo?.beatmap?.status, beatmap?.isConvert, applyOverlaySettings, releaseAppliedSkinHold, releaseOwnerSkinHold]);
+  }, [replay, beatmap, initialTime, modRate, rendererMods, rendererExpectedCounts, rendererRealTotalScore, judgeAsLazer, sourceIsLazer, etterna, scoreInfo?.beatmap?.convert, scoreInfo?.beatmap?.status, beatmap?.isConvert, applyOverlaySettings, releaseAppliedSkinHold, releaseOwnerSkinHold]);
 
   // Detect when the renderer reaches the end on its own (no more frames) and
   // flip isPlaying back. ReplayProgressBar polls the renderer independently
@@ -4688,7 +4698,16 @@ export function ReplayViewer({
     stableResultsTokenRef.current += 1;
   }, []);
   const stableOutroStartedRef = useRef(false);
+  const [etternaResults, setEtternaResults] = useState<{ stats: ReplayEtternaStats; playedAt: Date; msd: number | null; ssr: number | null } | null>(null);
   const openStableResults = useCallback(() => {
+    // An Etterna play ends on Etterna's results screen.
+    if (etterna) {
+      const stats = rendererRef.current?.getEtternaStats?.();
+      if (!stats) return;
+      stableOutroStartedRef.current = true;
+      setEtternaResults({ stats, playedAt: new Date(), msd: null, ssr: null });
+      return;
+    }
     const score = buildStableResultsScore();
     if (!score) return;
     stableOutroStartedRef.current = true;
@@ -4702,7 +4721,7 @@ export function ReplayViewer({
       if (performance.now() - openedAt > STABLE_RESULTS_CONTENT_DELAY_MS - 100) return;
       setStableResults((current) => (current?.score === score ? { score, art } : current));
     });
-  }, [buildStableResultsScore, loadStableRankingArt]);
+  }, [buildStableResultsScore, loadStableRankingArt, etterna]);
   useEffect(() => {
     const wasPlaying = lazerResultsWasPlayingRef.current;
     lazerResultsWasPlayingRef.current = isPlaying;
@@ -4716,6 +4735,7 @@ export function ReplayViewer({
       stableOutroStartedRef.current = false;
       setLazerResults(null);
       setStableResults(null);
+      setEtternaResults(null);
       return;
     }
     // Stable's outro already began off the last note; the replay running
@@ -4752,6 +4772,7 @@ export function ReplayViewer({
     clearLazerResultsTimer();
     setLazerResults(null);
     setStableResults(null);
+    setEtternaResults(null);
   }, [judgeAsLazer, replay, clearLazerResultsTimer]);
   // The leaderboard overlay may not have fetched the map's scores; the
   // results screen lays them out beside the play like SoloResultsScreen.
@@ -4784,9 +4805,38 @@ export function ReplayViewer({
     const own = lazerResultsOthers.find((other) => other.key === lazerResults.key);
     return own ? { ...lazerResults, position: own.position } : lazerResults;
   }, [lazerResults, lazerResultsOthers]);
+  // The chart's MSD at the play's rate and the play's SSR, as Etterna's
+  // calc (0.75) gives them; the screen shows dashes until they land.
+  const etternaResultsKey = etternaResults ? `${etternaResults.playedAt.getTime()}` : null;
+  useEffect(() => {
+    if (!etternaResults || !beatmapFileContent || etternaResults.msd != null) return;
+    let cancelled = false;
+    const { stats } = etternaResults;
+    void (async () => {
+      try {
+        const { analyzeEtternaFromText } = await import("#leoblack/ett/index.js");
+        const options = { musicRate: stats.rate, keyOverride: stats.keyCount, etternaVersion: "0.75.0" };
+        const [msd, ssr] = await Promise.all([
+          analyzeEtternaFromText(beatmapFileContent, options),
+          analyzeEtternaFromText(beatmapFileContent, { ...options, scoreGoal: Math.min(0.965, Math.max(0, stats.wifeJ4 / 100)) }),
+        ]);
+        if (cancelled) return;
+        setEtternaResults((current) => current && `${current.playedAt.getTime()}` === etternaResultsKey
+          ? { ...current, msd: msd.values.Overall ?? null, ssr: ssr.values.Overall ?? null }
+          : current);
+      } catch {
+        // The screen keeps its dashes.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etternaResultsKey, beatmapFileContent]);
   const closeLazerResults = useCallback(() => {
     setLazerResults(null);
     setStableResults(null);
+    setEtternaResults(null);
     // Back on the finished replay the held song fades out as it would have.
     const audio = audioRef.current;
     if (audio && !audio.paused && replayEndAudioFadeActiveRef.current) {
@@ -4800,6 +4850,7 @@ export function ReplayViewer({
   const watchReplayFromResults = useCallback(() => {
     setLazerResults(null);
     setStableResults(null);
+    setEtternaResults(null);
     startPlayback();
   }, [startPlayback]);
   const navigate = useNavigate();
@@ -6189,6 +6240,24 @@ export function ReplayViewer({
             skinArt={stableResults.art}
             onBack={closeLazerResults}
             onWatchReplay={watchReplayFromResults}
+          />
+        )}
+        {etternaResults && (
+          <EtternaResultsScreen
+            stats={etternaResults.stats}
+            chart={{
+              title: replayInfo.map?.title ?? beatmap?.title ?? "",
+              artist: replayInfo.map?.artist ?? beatmap?.artist ?? "",
+              pack: etterna?.pack ?? null,
+              difficulty: beatmap?.version ?? "",
+            }}
+            playerName={replayInfo.player?.name ?? null}
+            modifiers={etterna?.modifiers ?? null}
+            msd={etternaResults.msd}
+            ssr={etternaResults.ssr}
+            backgroundUrl={bgSrc}
+            playedAt={etternaResults.playedAt}
+            onBack={closeLazerResults}
           />
         )}
         {lazerResultsMain && (

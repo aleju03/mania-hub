@@ -24,7 +24,7 @@ export interface LivePlay {
   /** An osu!standard map played as mania; not drawn. */
   convert?: boolean;
   /** An Etterna play: its chart key and judge. Its stats' acc is Wife3 at that judge, and can be negative. */
-  etterna?: { chart_key: string; judge: number } | null;
+  etterna?: { chart_key: string; judge: number; pack?: string; modifiers?: string } | null;
 }
 
 export interface LiveMap {

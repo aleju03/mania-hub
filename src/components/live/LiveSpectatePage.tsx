@@ -13,6 +13,8 @@ import { fetchLivePlayerSummaryDirect } from "../../lib/live-backend";
 import { getBeatmapFile } from "../../lib/osu";
 import type { ServerReplay } from "../../lib/replay-types";
 import type { OsuMod, ReplayFrame } from "../../lib/types";
+import type { ReplayEtternaOptions } from "../replay/ReplayCanvas";
+import { parseEtternaMines } from "#replay-judge/etterna-judgement";
 
 /** How far behind the player the stage runs: the batching gap plus room for a late batch. */
 const DELAY_MS = 1_000;
@@ -272,6 +274,15 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
   );
 
   const mods = useMemo(() => (chart ? viewerMods(play, chart) : []), [play, chart]);
+  // An Etterna play is judged by Etterna's rules, with the mines its converted chart lists.
+  const etternaJudgeValue = play.etterna?.judge ?? null;
+  const etternaPack = play.etterna?.pack ?? null;
+  const etternaModifiers = play.etterna?.modifiers ?? null;
+  const etterna = useMemo<ReplayEtternaOptions | null>(() => (
+    chart && etternaJudgeValue != null
+      ? { judge: etternaJudgeValue, mines: parseEtternaMines(chart.content, chart.beatmap.keyCount), pack: etternaPack, modifiers: etternaModifiers }
+      : null
+  ), [chart, etternaJudgeValue, etternaPack, etternaModifiers]);
   const back = useCallback(() => void navigate({ to: "/player/$username", params: { username: user } }), [navigate, user]);
   // The strip under the stage updates with the game's counts; it reads them
   // from its own store so those updates do not re-render the viewer above it.
@@ -366,6 +377,7 @@ function LivePlayStage({ live, play, user, lagRef }: { live: LiveSpectateState; 
       shareUrl={null}
       onClear={back}
       live={feed}
+      etterna={etterna}
     >
       {infoSlot}
     </MemoReplayViewer>

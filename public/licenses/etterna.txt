@@ -2,6 +2,17 @@ Etterna logo mark by the Etterna project
 Source: https://github.com/etternagame/etterna/blob/master/Docs/images/etterna-logo-dark.svg
 Used in src/components/player/OverallMethodToggle.tsx (path data, recolored).
 
+Mine hit sound ("Player mine.ogg") from the Etterna _fallback theme
+Source: https://github.com/etternagame/etterna/blob/master/Themes/_fallback/Sounds/Player%20mine.ogg
+Used as public/audio/hitsounds/etterna-mine.ogg by the replay viewer.
+
+Mine art ("Fallback Tap Mine 8x1.png", "Fallback HitMine Explosion.png") from the Etterna common noteskin
+Source: https://github.com/etternagame/etterna/tree/master/NoteSkins/common/common
+Used as public/images/etterna/mine-8x1.png and public/images/etterna/hitmine-explosion.png by the replay viewer.
+
+The Etterna results screen (src/components/replay/EtternaResultsScreen.tsx) follows the layout, colors and
+text of Etterna's Rebirth theme (Copyright (c) 2020 Barinade, MIT License), also shipped with Etterna.
+
 Copyright (c) 2016-2023 Etterna <etternadev@gmail.com>.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

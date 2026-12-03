@@ -6,6 +6,7 @@ import type { ReplayLeaderboardEntry, ReplayLeaderboardOptions } from "./replay-
 import type { ReplayInfoData } from "./replay-info-overlay";
 import type { ReplayStoryboardData } from "./storyboard/types";
 import type { ManiaNote } from "./beatmap-parser";
+import type { ReplayEtternaStats } from "./etterna-results";
 import type { ReplayFrame, ReplayLifeBarFrame, OsuScore } from "./types";
 
 export interface ServerReplay {
@@ -153,6 +154,8 @@ export interface ReplayRendererLike {
   getHitsoundSchedule?: () => ReplayHitsoundSchedule;
   ready: () => Promise<void>;
   getLiveStats?: () => ReplayLiveStats;
+  /** An Etterna play's tallies so far; null for an osu! play. */
+  getEtternaStats?: () => ReplayEtternaStats | null;
   getHitEvents?: () => ReplayHitEvent[];
   getLifeBarFrames?: () => ReplayLifeBarFrame[];
   getNotesEndTime?: () => number;
