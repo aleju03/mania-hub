@@ -923,6 +923,13 @@ function loadPlayerAboutCached(userId: number, username: string): Promise<Player
   });
 }
 
+// osu! sends an empty About as a bare wrapper div, which would otherwise render
+// as an empty card.
+function isBlankAboutHtml(html: string): boolean {
+  if (/<(img|iframe|video|audio|hr)\b/i.test(html)) return false;
+  return html.replace(/<[^>]*>/g, "").replace(/&nbsp;|\s/g, "") === "";
+}
+
 function readCachedPlayerAbout(userId: number): PlayerAboutData | undefined {
   const cachedData = playerAboutDataCache.get(userId);
   if (!cachedData) return undefined;
@@ -2049,7 +2056,10 @@ export function PlayerProfilePage({
   }, [tab]);
   const displayedProfileInsights = profileInsights;
   const cachedAboutFallback = user ? readCachedPlayerAbout(user.id) : undefined;
-  const displayedAboutHtml = aboutHtml ?? cachedAboutFallback?.html;
+  const displayedAboutHtmlSource = aboutHtml ?? cachedAboutFallback?.html;
+  const displayedAboutHtml = displayedAboutHtmlSource && !isBlankAboutHtml(displayedAboutHtmlSource)
+    ? displayedAboutHtmlSource
+    : null;
   const displayedAboutRaw = aboutRaw ?? cachedAboutFallback?.raw ?? null;
   const displayedAboutOwn = aboutOwn || (aboutHtml == null && cachedAboutFallback?.own === true);
   const profileStatsProjectedOnly = user ? hasProjectedOnlyProfileStats(user) : false;
