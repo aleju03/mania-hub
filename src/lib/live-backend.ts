@@ -5612,12 +5612,23 @@ export function noteSignedInViewer(id: number | null): void {
   if (typeof window !== "undefined") signedInViewerId = id;
 }
 
+/* The routes the backend answers only for the site (isSiteOnlyPath in
+   backend/src/http/snapshots.ts). */
+function isSiteOnlyPath(path: string): boolean {
+  const pathname = path.split("?")[0];
+  return pathname.startsWith("/api/snapshots/")
+    || pathname === "/api/chart-analysis"
+    || pathname === "/api/chart-analysis/rate"
+    || /^\/api\/profiles\/[^/]+\/snapshot$/.test(pathname);
+}
+
 async function fetchLiveJson<T>(path: string, init?: RequestInit): Promise<T> {
   const base = getLiveBackendUrl();
   if (!base) throw new Error("Server is not configured.");
   // On the server (SSR loaders) the backend asks for the bridge token on its
-  // read routes, since a server request carries no Origin.
-  const serverAuth = typeof window === "undefined" ? bridgeAuthHeaders() : {};
+  // site-only read routes, since a server request carries no Origin. Only
+  // those: on other routes the token also opens owner-only answers.
+  const serverAuth = import.meta.env.SSR && isSiteOnlyPath(path) ? bridgeAuthHeaders() : {};
   const serverInit = serverAuth.authorization ? { ...init, headers: { ...serverAuth, ...(init?.headers as Record<string, string> | undefined) } } : init;
   const response = await fetch(`${base}${path}`, { credentials: "omit", ...serverInit });
   // A private player's ratings come back hidden from the anonymous read; on

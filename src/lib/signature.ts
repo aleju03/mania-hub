@@ -373,6 +373,7 @@ export const fetchSignatureAdminPreviewPlayer = createServerFn({ method: "POST" 
       const lookup = /^\d+$/.test(data.key) ? "?lookup=id" : "";
       const response = await fetch(
         `${base}/api/profiles/${encodeURIComponent(data.key)}/snapshot${lookup}`,
+        { headers: bridgeAuthHeaders() },
       );
       if (response.status === 404) return { player: null, error: "not-found" };
       if (!response.ok) return { player: null, error: "unavailable" };
