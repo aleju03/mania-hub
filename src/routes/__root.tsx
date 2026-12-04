@@ -641,6 +641,10 @@ function RootLayout() {
                 <Trans>terms</Trans>
               </Link>
               <span aria-hidden="true" className="h-2.5 w-px bg-current opacity-60" />
+              <Link to="/developers" className="hover:text-osu-pink-light/60 transition-colors">
+                <Trans>api</Trans>
+              </Link>
+              <span aria-hidden="true" className="h-2.5 w-px bg-current opacity-60" />
               <Link
                 to="/report"
                 search={{ from: currentPath === "/report" ? undefined : currentPath }}

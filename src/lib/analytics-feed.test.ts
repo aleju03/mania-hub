@@ -114,6 +114,15 @@ describe("describeAnalyticsEvent", () => {
     });
   });
 
+  it("names a visit to the API page", () => {
+    expect(describeAnalyticsEvent(row({ event: "$pageview", path: "/developers" }))).toEqual({
+      kind: "visit",
+      verb: "visited",
+      subject: "the API page",
+      detail: null,
+    });
+  });
+
   it("separates opening the dan explainer from reading it", () => {
     expect(describeAnalyticsEvent(row({ event: "dan_estimates_view", path: "/dan-estimates" }))).toEqual({
       kind: "visit",

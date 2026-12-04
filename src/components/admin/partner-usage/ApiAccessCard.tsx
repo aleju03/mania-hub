@@ -9,10 +9,11 @@ import {
 import { SectionCard } from "../SectionCard";
 
 /*
- * Who may use the Mania Tracker API (invite only for now): players who asked
- * on /developers, and everyone given access, with pause and revoke. Pausing
- * stops a player's keys and webhooks until resumed; revoking also revokes
- * their keys and deletes their webhooks.
+ * Mania Tracker API users. Access is open: every player who made a key shows
+ * here, with pause and revoke. Pausing stops a player's keys and webhooks and
+ * keeps them from making new keys until resumed; revoking also revokes their
+ * keys and deletes their webhooks, and leaves them paused. The form pauses a
+ * player before they make a key.
  */
 
 const REFRESH_MS = 60_000;
@@ -52,24 +53,6 @@ function PlayerName({ entry }: { entry: AdminApiAccessEntry }) {
   );
 }
 
-function RequestRow({ entry, now, busy, onAction }: { entry: AdminApiAccessEntry; now: number; busy: boolean; onAction: (action: Action) => void }) {
-  return (
-    <div className="flex flex-wrap items-start gap-x-5 gap-y-2 border-t border-white/[0.07] py-2.5 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
-          <PlayerName entry={entry} />
-          <span className="text-[11px] text-osu-f1">asked {entry.requestedAt ? formatAgo(entry.requestedAt, now) : ""}</span>
-        </div>
-        {entry.note ? <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-snug text-osu-l2">{entry.note}</p> : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <RowButton label="Give access" tone="go" busy={busy} onClick={() => onAction("grant")} />
-        <RowButton label="Turn down" tone="plain" busy={busy} onClick={() => onAction("revoke")} />
-      </div>
-    </div>
-  );
-}
-
 function AccessRow({ entry, now, busy, onAction }: { entry: AdminApiAccessEntry; now: number; busy: boolean; onAction: (action: Action) => void }) {
   const paused = entry.status === "paused";
   return (
@@ -79,7 +62,7 @@ function AccessRow({ entry, now, busy, onAction }: { entry: AdminApiAccessEntry;
         <div className={`text-[11px] ${paused ? "text-osu-yellow" : "text-osu-f1"}`}>
           {paused
             ? `Paused ${entry.pausedAt ? formatAgo(entry.pausedAt, now) : ""}`
-            : `Access since ${entry.grantedAt ? formatAgo(entry.grantedAt, now) : "?"}`}
+            : `First key ${entry.grantedAt ? formatAgo(entry.grantedAt, now) : "?"}`}
         </div>
       </div>
       <div className="min-w-[8rem] text-[11px] text-osu-f1">
@@ -151,13 +134,12 @@ export function ApiAccessCard() {
 
   const onAction = (entry: AdminApiAccessEntry, action: Action) => {
     const name = entry.username ?? `#${entry.userId}`;
-    if (action === "revoke" && entry.status !== "requested"
-      && !window.confirm(`Revoke API access for ${name}? Their keys are revoked and their webhooks deleted too.`)) return;
+    if (action === "revoke"
+      && !window.confirm(`Revoke API access for ${name}? Their keys are revoked, their webhooks deleted, and they can't make new keys until resumed.`)) return;
     void mutate(action, String(entry.userId));
   };
 
-  const requests = report?.entries.filter((entry) => entry.status === "requested") ?? [];
-  const granted = report?.entries.filter((entry) => entry.status !== "requested") ?? [];
+  const entries = report?.entries ?? [];
 
   return (
     <SectionCard title="API access">
@@ -171,7 +153,7 @@ export function ApiAccessCard() {
               event.preventDefault();
               const user = input.trim();
               if (!user) return;
-              void mutate("grant", user).then((ok) => {
+              void mutate("pause", user).then((ok) => {
                 if (ok) setInput("");
               });
             }}
@@ -180,7 +162,7 @@ export function ApiAccessCard() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder="osu! id or @username"
-              aria-label="Player to give access"
+              aria-label="Player to pause"
               className="h-8 w-56 rounded-md bg-osu-b4 px-2.5 text-[13px] text-white outline-none placeholder:text-osu-f1/50"
             />
             <button
@@ -188,7 +170,7 @@ export function ApiAccessCard() {
               disabled={!input.trim() || busy != null}
               className="h-8 cursor-pointer rounded-md bg-osu-pink px-3 text-[12px] font-bold text-white transition hover:brightness-110 disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100"
             >
-              Give access
+              Pause
             </button>
           </form>
           {error ? <div className="mt-2 text-[11px] text-osu-red">{error}</div> : null}
@@ -197,25 +179,11 @@ export function ApiAccessCard() {
             <div className="mt-3 text-[11px] text-osu-f1">Loading…</div>
           ) : (
             <>
-              {requests.length > 0 ? (
-                <div className="mt-4">
-                  <div className="mb-1 text-[11px] font-semibold text-osu-f1">Asking for access</div>
-                  {requests.map((entry) => (
-                    <RequestRow
-                      key={entry.userId}
-                      entry={entry}
-                      now={now}
-                      busy={busy === String(entry.userId)}
-                      onAction={(action) => onAction(entry, action)}
-                    />
-                  ))}
-                </div>
-              ) : null}
               <div className="mt-4">
-                <div className="mb-1 text-[11px] font-semibold text-osu-f1">With access</div>
-                {granted.length === 0 ? (
+                <div className="mb-1 text-[11px] font-semibold text-osu-f1">Players with keys</div>
+                {entries.length === 0 ? (
                   <div className="py-2 text-[11px] text-osu-f1">Nobody yet.</div>
-                ) : granted.map((entry) => (
+                ) : entries.map((entry) => (
                   <AccessRow
                     key={entry.userId}
                     entry={entry}

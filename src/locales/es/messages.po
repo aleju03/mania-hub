@@ -3675,6 +3675,10 @@ msgstr "Una imagen personalizable para tu perfil de osu! que se actualiza sola."
 #~ msgid "A dan course is a fixed set of charts, played back to back in one sitting, with an accuracy bar you have to finish above. Clearing the course awards you that level. Each keymode has its own community ladder, run by different people: 4K regular uses DDMythical's Reform courses, 4K LN uses the _Underjoy courses, 7K uses the JinJin courses, and 6K has two of its own, Arkman's ladder on the regular side and sunnyxxy's on the LN side."
 #~ msgstr "Un dan es un conjunto fijo de charts que juegas seguidos, con una precisión mínima requerida. Pasarlo te da ese nivel. Cada modo de teclas tiene su propia escala comunitaria, llevada por gente distinta: 4K regular usa los dans Reform de DDMythical, 4K LN usa los de _Underjoy, 7K usa los de JinJin, y 6K tiene dos propias, la escala de Arkman en el lado regular y la de sunnyxxy en el lado LN."
 
+#: src/routes/developers.tsx
+msgid "A Discord channel webhook URL, or any https URL of your own."
+msgstr "La URL de un webhook de un canal de Discord, o cualquier URL https tuya."
+
 #: src/routes/dan-estimates.tsx
 #~ msgid "A few difficulties inside those packs are left out, because they sit below the first level their ladder measures: REFORM's three INTRO courses, and the 0th to 2nd of Jinjin's LN Phase I."
 #~ msgstr "Algunas dificultades dentro de esos packs quedan fuera, porque están por debajo del primer nivel que mide su ladder: los tres dans INTRO de REFORM, y del 0º al 2º de la LN Phase I de Jinjin."
@@ -3895,8 +3899,20 @@ msgid "A player id or <0>@username</0>. Their best comes back as <1>user</1> whe
 msgstr "Un id de jugador o <0>@username</0>. Su mejor jugada viene en <1>user</1> cuando no está en la página."
 
 #: src/routes/developers.tsx
+msgid "A player in a country's top 100 sets a new top play."
+msgstr "Un jugador del top 100 de un país hace un nuevo top play."
+
+#: src/routes/developers.tsx
+msgid "A player passes someone else's score on a map's country leaderboard."
+msgstr "Un jugador pasa el score de otro en el leaderboard de país de un mapa."
+
+#: src/routes/developers.tsx
 msgid "A player's ratings by key count, the same numbers as the Skills tab on their profile."
 msgstr "Los ratings de un jugador por cantidad de teclas, los mismos números que la pestaña Skills de su perfil."
+
+#: src/routes/developers.tsx
+msgid "A player's skill ratings or dan move."
+msgstr "Cambian los ratings de skill o el dan de un jugador."
 
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "A PNG or WebP with transparency. It's also what lists, Safari and reduced motion show."
@@ -4696,6 +4712,7 @@ msgstr "todos"
 #: src/components/player/BestScoresControls.tsx
 #: src/components/player/SkillPlaysExplorer.tsx
 #: src/components/rankings/UnratedPlaysBoard.tsx
+#: src/routes/developers.tsx
 #: src/routes/discord.tsx
 #: src/routes/snipes.tsx
 #: src/routes/tracker.tsx
@@ -4744,8 +4761,8 @@ msgstr "Todos los servidores de Discord"
 #~ msgstr "Las cinco cartas tienen que ser de la misma rareza."
 
 #: src/routes/developers.tsx
-msgid "All key counts"
-msgstr "Todas las teclas"
+#~ msgid "All key counts"
+#~ msgstr "Todas las teclas"
 
 #: src/components/skins/SkinBackdropPicker.tsx
 msgid "all keymodes"
@@ -5033,6 +5050,10 @@ msgstr "La analítica agrupa las vistas de página del mismo navegador mediante 
 msgid "analyzing…"
 msgstr "analizando…"
 
+#: src/routes/developers.tsx
+msgid "and"
+msgstr "y"
+
 #. placeholder {0}: formatNumber(hidden)
 #: src/components/packs/CardCollectors.tsx
 msgid "and {0} more"
@@ -5184,6 +5205,10 @@ msgstr "Lo que cambies aquí es una vista previa hasta que vuelvas a apoyar."
 #: src/routes/communities.tsx
 msgid "anywhere"
 msgstr "cualquier lugar"
+
+#: src/routes/__root.tsx
+msgid "api"
+msgstr "api"
 
 #: src/routes/companella.tsx
 msgid "API docs"
@@ -8888,8 +8913,8 @@ msgid "Couldn't save. Try again."
 msgstr "No se pudo guardar. Inténtalo de nuevo."
 
 #: src/routes/developers.tsx
-msgid "Couldn't send that. Try again."
-msgstr "No se pudo enviar. Intenta de nuevo."
+#~ msgid "Couldn't send that. Try again."
+#~ msgstr "No se pudo enviar. Intenta de nuevo."
 
 #: src/components/replay/ReplaySideBySideView.tsx
 msgid "Couldn't start the comparison"
@@ -8953,8 +8978,8 @@ msgstr "País"
 #~ msgstr "Leaderboard por país (o global), jugadores top por pp."
 
 #: src/routes/developers.tsx
-msgid "Country code, empty for every country"
-msgstr "Código de país, vacío para todos los países"
+#~ msgid "Country code, empty for every country"
+#~ msgstr "Código de país, vacío para todos los países"
 
 #: src/routes/discord.tsx
 #~ msgid "Country for top plays"
@@ -9542,6 +9567,10 @@ msgstr "Preparar tu sobre está tardando un poco"
 msgid "Deals every card out at once instead of one at a time"
 msgstr "Reparte todas las cartas de una vez en lugar de una por una"
 
+#: src/routes/privacy.tsx
+msgid "December 3, 2026"
+msgstr "3 de diciembre de 2026"
+
 #. placeholder {0}: deck.length
 #: src/components/packs/run/chain/ChainBoardPanel.tsx
 msgid "Deck ({0})"
@@ -9902,6 +9931,10 @@ msgstr "Bot de Discord"
 #: src/routes/developers.tsx
 msgid "Discord channel"
 msgstr "Canal de Discord"
+
+#: src/routes/developers.tsx
+msgid "Discord channel webhook. Each event is posted as a message."
+msgstr "Webhook de un canal de Discord. Cada evento se publica como un mensaje."
 
 #: src/routes/communities.tsx
 msgid "Discord did not finish connecting. Try again."
@@ -10448,8 +10481,12 @@ msgstr "Duplicadas"
 #~ msgstr "Las proyecciones públicas duraderas, como las clasificaciones, los mapas, los top plays, los snipes, los datos de perfil en caché y los agregados históricos, pueden conservarse más tiempo porque son lo que el sitio usa para ofrecer esas funciones. Los objetivos y las colecciones de sobres de cartas se conservan mientras tu cuenta use esas funciones."
 
 #: src/routes/privacy.tsx
-msgid "Durable public projections such as rankings, maps, top plays, snipes, cached profile data, and historical aggregates may be kept longer because they are what the site uses to serve those features. Goals, card pack collections, skins, collections, uploaded replays, and friends lists are kept until you delete them or ask for them to be deleted."
-msgstr "Las proyecciones públicas duraderas, como rankings, mapas, top plays, snipes, datos de perfil en caché y agregados históricos, pueden guardarse por más tiempo porque son lo que el sitio usa para dar esas funciones. Los goals, las colecciones de packs, las skins, las colecciones, los replays subidos y las listas de amigos se guardan hasta que los borres o pidas que se borren."
+#~ msgid "Durable public projections such as rankings, maps, top plays, snipes, cached profile data, and historical aggregates may be kept longer because they are what the site uses to serve those features. Goals, card pack collections, skins, collections, uploaded replays, and friends lists are kept until you delete them or ask for them to be deleted."
+#~ msgstr "Las proyecciones públicas duraderas, como rankings, mapas, top plays, snipes, datos de perfil en caché y agregados históricos, pueden guardarse por más tiempo porque son lo que el sitio usa para dar esas funciones. Los goals, las colecciones de packs, las skins, las colecciones, los replays subidos y las listas de amigos se guardan hasta que los borres o pidas que se borren."
+
+#: src/routes/privacy.tsx
+msgid "Durable public projections such as rankings, maps, top plays, snipes, cached profile data, and historical aggregates may be kept longer because they are what the site uses to serve those features. Goals, card pack collections, skins, collections, uploaded replays, friends lists, API keys, and webhooks are kept until you delete them or ask for them to be deleted."
+msgstr "Las proyecciones públicas duraderas, como rankings, mapas, top plays, snipes, datos de perfil en caché y agregados históricos, pueden guardarse por más tiempo porque son lo que el sitio usa para dar esas funciones. Los goals, las colecciones de packs, las skins, las colecciones, los replays subidos, las listas de amigos, las API keys y los webhooks se guardan hasta que los borres o pidas que se borren."
 
 #: src/components/communities/field-options.tsx
 msgid "Dutch"
@@ -10990,6 +11027,7 @@ msgid "every country"
 msgstr "todos los países"
 
 #: src/components/discord/FeedPlayersModal.tsx
+#: src/routes/developers.tsx
 msgid "Every country"
 msgstr "Todos los países"
 
@@ -12200,9 +12238,18 @@ msgstr "Fuente"
 msgid "for"
 msgstr "para"
 
+#. placeholder {0}: playerList.length
+#: src/routes/developers.tsx
+msgid "for {0} players"
+msgstr "de {0} jugadores"
+
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "for {days} days"
 msgstr "por {days} días"
+
+#: src/routes/developers.tsx
+msgid "for 1 player"
+msgstr "de 1 jugador"
 
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "for a day"
@@ -12219,6 +12266,10 @@ msgstr "para baneados o eliminados"
 #: src/components/replay/ReplayControls.tsx
 #~ msgid "For Discord embeds"
 #~ msgstr "Para embeds de Discord"
+
+#: src/routes/developers.tsx
+msgid "For Discord: channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL."
+msgstr "En Discord: ajustes del canal, Integraciones, Webhooks, Nuevo webhook, Copiar URL del webhook."
 
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "for good"
@@ -12376,6 +12427,11 @@ msgstr "Amigos"
 #: src/components/supporter/themes/LayerPanel.tsx
 msgid "From"
 msgstr "Desde"
+
+#. placeholder {0}: displayCountryName(country, locale)
+#: src/routes/developers.tsx
+msgid "from {0}"
+msgstr "de {0}"
 
 #. placeholder {0}: nf(cur)
 #. placeholder {1}: nf(reachTargetNum - cur)
@@ -15030,6 +15086,7 @@ msgstr "modo"
 #: src/components/replay/ReplayInfo.tsx
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/supporter/loadout.ts
+#: src/routes/developers.tsx
 #: src/routes/discord.tsx
 #: src/routes/maps.tsx
 #: src/routes/replay_.community.tsx
@@ -16620,8 +16677,12 @@ msgstr "Mania Tracker muestra metadatos públicos, proyecciones en caché y vist
 #~ msgstr "Mania Tracker muestra metadatos públicos, proyecciones en caché y vistas derivadas de la comunidad como referencia. Para informar de un error, usa el formulario <0>Reportar un error</0> del sitio. Si eres propietario de contenido mostrado en el sitio y tienes algún asunto de atribución, retirada o datos, escribe a <1>contact@mania-tracker.com</1> o contacta con el responsable a través del perfil público de osu! enlazado en el pie de página."
 
 #: src/routes/privacy.tsx
-msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and beatmap download mirrors. Public osu! data may be cached and re-displayed as part of the site's community features."
-msgstr "Mania Tracker no vende datos personales. Los datos pueden ser procesados por proveedores de servicios que se usan para operar el sitio, como hosting, almacenamiento, analítica, servicios de la API de osu! y mirrors de descarga de beatmaps. Los datos públicos de osu! pueden guardarse en caché y mostrarse de nuevo como parte de las funciones comunitarias del sitio."
+msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and beatmap download mirrors. Public osu! data may be cached and re-displayed as part of the site's community features and through the Mania Tracker API."
+msgstr "Mania Tracker no vende datos personales. Los datos pueden ser procesados por proveedores de servicios que se usan para operar el sitio, como hosting, almacenamiento, analítica, servicios de la API de osu! y mirrors de descarga de beatmaps. Los datos públicos de osu! pueden guardarse en caché y mostrarse de nuevo como parte de las funciones comunitarias del sitio y a través de la API de Mania Tracker."
+
+#: src/routes/privacy.tsx
+#~ msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and beatmap download mirrors. Public osu! data may be cached and re-displayed as part of the site's community features."
+#~ msgstr "Mania Tracker no vende datos personales. Los datos pueden ser procesados por proveedores de servicios que se usan para operar el sitio, como hosting, almacenamiento, analítica, servicios de la API de osu! y mirrors de descarga de beatmaps. Los datos públicos de osu! pueden guardarse en caché y mostrarse de nuevo como parte de las funciones comunitarias del sitio."
 
 #: src/routes/privacy.tsx
 #~ msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and community score-data services. Public osu! data may be cached and re-displayed as part of the site's community features."
@@ -19128,6 +19189,10 @@ msgstr "No 4K"
 msgid "not a bug"
 msgstr "no es un error"
 
+#: src/routes/developers.tsx
+msgid "Not a country code."
+msgstr "No es un código de país."
+
 #: src/components/player/ServerLinks.tsx
 msgid "Not a server we know yet."
 msgstr "Todavía no conocemos ese servidor."
@@ -19227,6 +19292,10 @@ msgstr "no está en top plays"
 #: src/components/packs/album/AlbumView.tsx
 msgid "Not in your collection"
 msgstr "No está en tu colección"
+
+#: src/routes/developers.tsx
+#~ msgid "not on 4K"
+#~ msgstr "que no sean 4K"
 
 #: src/components/supporter/SupportPlans.tsx
 #~ msgid "Not on lava.top"
@@ -19526,8 +19595,8 @@ msgid "Notifying"
 msgstr "Avisos activos"
 
 #: src/routes/privacy.tsx
-msgid "November 11, 2026"
-msgstr "11 de noviembre de 2026"
+#~ msgid "November 11, 2026"
+#~ msgstr "11 de noviembre de 2026"
 
 #: src/routes/privacy.tsx
 #~ msgid "November 5, 2026"
@@ -19769,6 +19838,10 @@ msgstr "En /skins para que cualquiera la descargue"
 msgid "On /skins, anyone can download the .osk."
 msgstr "En /skins, cualquiera puede descargar el .osk."
 
+#: src/routes/developers.tsx
+msgid "on 4K"
+msgstr "en 4K"
+
 #: src/routes/dan-estimates.tsx
 msgid "On 4K jack charts the bonus above the bar is halved, since very high accuracy is normal there."
 msgstr "En charts de jack de 4K el bono por encima del mínimo se reduce a la mitad, porque ahí es normal sacar acc muy alta."
@@ -19776,6 +19849,10 @@ msgstr "En charts de jack de 4K el bono por encima del mínimo se reduce a la mi
 #: src/routes/dan-estimates.tsx
 #~ msgid "On 4K the slices come from the play's own MSD skillset ratings, bucketed by whichever skillset is strongest on that chart: jack (JackSpeed and Chordjack), tech (Technical and Jumpstream), speed (Stream) and stamina (Handstream and Stamina). Jumpstream sits with tech on purpose. MinaCalc's Jumpstream fires hard on dense jumptrill, which feels a lot more like tech than like speed, so pairing it with Stream put charts like Blastix Riotz [GRAVITY] on a tile labelled speed. Checked against a 25 chart pack of real gamma speed charts, Stream alone picks all 25 and rejects the jumptrill charts by a wide margin."
 #~ msgstr "En 4K las porciones salen de los ratings de skillset MSD de la propia play, agrupadas según el skillset más fuerte de ese chart: jack (JackSpeed y Chordjack), tech (Technical y Jumpstream), speed (Stream) y stamina (Handstream y Stamina). Jumpstream va con tech a propósito. El Jumpstream de MinaCalc se dispara con el jumptrill denso, que se siente mucho más como tech que como speed, así que juntarlo con Stream ponía charts como Blastix Riotz [GRAVITY] en una casilla etiquetada speed. Comprobado contra un pack de 25 charts de speed gamma real, Stream por sí solo elige los 25 y rechaza los charts de jumptrill por mucho margen."
+
+#: src/routes/developers.tsx
+msgid "on 7K"
+msgstr "en 7K"
 
 #: src/components/prism/PrismUpdates.tsx
 #~ msgid "On a chart under OD 5, pressing every key on a steady beat can score close to playing the notes. Prism now checks that, and rates a section as mashed when mashing it scores higher than playing it at the chart's level. Charts at OD 5 and up are not checked."
@@ -19796,6 +19873,10 @@ msgstr "En un chart con rice y LN, el dan del otro lado, con la misma forma que 
 #: src/routes/discord.tsx
 msgid "On in every channel."
 msgstr "Activado en todos los canales."
+
+#: src/routes/developers.tsx
+msgid "on key counts other than 4K and 7K"
+msgstr "en modos que no sean 4K ni 7K"
 
 #: src/routes/discord.tsx
 msgid "on lazer"
@@ -20003,6 +20084,10 @@ msgstr "En los leaderboards solo están los scores registrados en este sitio."
 msgid "Only skillboost maps right now"
 msgstr "Por ahora solo hay mapas skillboost"
 
+#: src/routes/developers.tsx
+msgid "Only some of it"
+msgstr "Solo una parte"
+
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Only supporters can save themes. Everything here works as a preview."
 msgstr "Solo los supporters pueden guardar temas. Todo lo de aquí funciona como vista previa."
@@ -20033,8 +20118,8 @@ msgstr "Solo el tema se ve detrás de la cabecera de tu perfil, sin tu banner de
 #~ msgstr "Solo estos"
 
 #: src/routes/developers.tsx
-msgid "Only these players (ids or @usernames), optional"
-msgstr "Solo estos jugadores (ids o @usernames), opcional"
+#~ msgid "Only these players (ids or @usernames), optional"
+#~ msgstr "Solo estos jugadores (ids o @usernames), opcional"
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "Only USDT, only on this network, and exactly this amount: the odd decimals tell your payment apart. Sending from an exchange like Binance? Its withdraw page shows a \"Receive amount\"; make that exactly this amount. Open for 24 hours."
@@ -20319,6 +20404,10 @@ msgstr "Abre tus propios packs"
 msgid "Opened"
 msgstr "Abriste"
 
+#: src/routes/developers.tsx
+msgid "Opened API keys to everyone signed in with osu!."
+msgstr "Se abrieron las keys de la API a todos los que inician sesión con osu!."
+
 #. placeholder {0}: dateLabel(claim.dealtAt)
 #: src/components/packs/PackMilestone.tsx
 #~ msgid "opened the {target}th pack on {0}"
@@ -20387,8 +20476,16 @@ msgstr "DMs opcionales en Discord cuando te hacen snipe, alguien saca tu carta o
 #~ msgstr "Seguimiento opcional"
 
 #: src/routes/developers.tsx
-msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD."
-msgstr "Opcional. Hasta {MAX_RATES} velocidades de 0.5 a 2, separadas por comas, como <0>0.75,1.2</0>. Si pides un beatmap solo, se ratea a una velocidad que el sitio todavía no rateó. En un batch, esas vienen sin dan ni MSD."
+msgid "Optional. Leave a filter empty to get everything."
+msgstr "Opcional. Deja un filtro vacío para recibir todo."
+
+#: src/routes/developers.tsx
+msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet, up to a shared limit each minute. Past that limit, and in a batch, those come back with no dan or MSD."
+msgstr "Opcional. Hasta {MAX_RATES} velocidades de 0.5 a 2, separadas por comas, como <0>0.75,1.2</0>. Si pides un beatmap solo, se ratea a una velocidad que el sitio todavía no rateó, hasta un límite compartido por minuto. Pasado ese límite, y en un batch, esas vienen sin dan ni MSD."
+
+#: src/routes/developers.tsx
+#~ msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD."
+#~ msgstr "Opcional. Hasta {MAX_RATES} velocidades de 0.5 a 2, separadas por comas, como <0>0.75,1.2</0>. Si pides un beatmap solo, se ratea a una velocidad que el sitio todavía no rateó. En un batch, esas vienen sin dan ni MSD."
 
 #: src/routes/workshop.themes.index.tsx
 msgid "or"
@@ -20483,6 +20580,10 @@ msgstr "osu! no tiene un mapa de mania con ese id."
 #: src/components/team/TeamProfilePage.tsx
 msgid "osu! has no team with this id."
 msgstr "osu! no tiene un equipo con este id."
+
+#: src/routes/developers.tsx
+msgid "osu! ids or @usernames, separated by commas. Up to 50."
+msgstr "ids de osu! o @usernames, separados por comas. Hasta 50."
 
 #: src/components/layout/OsuOutageBanner.tsx
 msgid "osu! is down right now. New scores, profiles and rankings will catch up once it's back."
@@ -20602,9 +20703,9 @@ msgstr "Los otros amuletos se venden por todo lo que pagaste."
 #~ msgid "Other keymodes"
 #~ msgstr "Otros modos de teclas"
 
-#: src/routes/replay_.community.tsx
-#~ msgid "Other keys"
-#~ msgstr "Otros modos"
+#: src/routes/developers.tsx
+msgid "Other keys"
+msgstr "Otros modos"
 
 #: src/routes/companella_.authorize.tsx
 #~ msgid "Other players' imports can reuse them. Not private storage for unreleased maps."
@@ -21060,6 +21161,10 @@ msgstr "pega un enlace de score de {username}"
 msgid "paste a score or beatmap link for {username}"
 msgstr "pega un enlace de score o de beatmap para {username}"
 
+#: src/routes/developers.tsx
+msgid "Paste a URL first."
+msgstr "Primero pega una URL."
+
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Paste an image (Ctrl+V) or drop it here to add it."
 msgstr "Pega una imagen (Ctrl+V) o suéltala aquí para agregarla."
@@ -21452,6 +21557,10 @@ msgstr "Elige otro archivo"
 #: src/routes/recommendations.tsx
 #~ msgid "Pick any map on the left to preview it here."
 #~ msgstr "Elige cualquier mapa a la izquierda para verlo aquí."
+
+#: src/routes/developers.tsx
+msgid "Pick at least one thing to send."
+msgstr "Elige al menos una cosa para enviar."
 
 #: src/components/companella/TestClientPanel.tsx
 msgid "Pick both a .osr and the .osu it was played on."
@@ -24206,8 +24315,8 @@ msgstr "Reportado. Un admin lo revisará."
 #~ msgstr "Se muestran intervalos representativos de cada patrón detectado."
 
 #: src/routes/developers.tsx
-msgid "Request access"
-msgstr "Solicitar acceso"
+#~ msgid "Request access"
+#~ msgstr "Solicitar acceso"
 
 #: src/routes/developers.tsx
 msgid "Request body"
@@ -25523,8 +25632,8 @@ msgid "Send report"
 msgstr "Enviar reporte"
 
 #: src/routes/developers.tsx
-msgid "Send request"
-msgstr "Enviar solicitud"
+#~ msgid "Send request"
+#~ msgstr "Enviar solicitud"
 
 #: src/routes/report.tsx
 msgid "Send something else"
@@ -25565,6 +25674,10 @@ msgstr "Enviando..."
 #: src/components/skins/SkinReportModal.tsx
 msgid "Sending…"
 msgstr "Enviando…"
+
+#: src/routes/developers.tsx
+msgid "Sends"
+msgstr "Envía"
 
 #: src/routes/hashi.tsx
 msgid "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
@@ -26604,13 +26717,17 @@ msgstr "Inicia sesión con osu! para conectarla."
 msgid "Sign in with osu! to link your Discord account, so commands work without typing your name."
 msgstr "Inicia sesión con osu! para vincular tu cuenta de Discord, así los comandos funcionan sin escribir tu nombre."
 
+#: src/routes/developers.tsx
+msgid "Sign in with osu! to make a key."
+msgstr "Inicia sesión con osu! para crear una key."
+
 #: src/components/packs/StreakGame.tsx
 msgid "Sign in with osu! to play blitz."
 msgstr "Inicia sesión con osu! para jugar Blitz."
 
 #: src/routes/developers.tsx
-msgid "Sign in with osu! to request access."
-msgstr "Inicia sesión con osu! para solicitar acceso."
+#~ msgid "Sign in with osu! to request access."
+#~ msgstr "Inicia sesión con osu! para solicitar acceso."
 
 #: src/components/packs/CardCollectors.tsx
 msgid "Sign in with osu! to see who has pulled your card."
@@ -29012,6 +29129,10 @@ msgstr "Eso es todo el límite de fragmentos de hoy. La racha igual cuenta."
 msgid "That is your own listing."
 msgstr "Ese listado es tuyo."
 
+#: src/routes/developers.tsx
+msgid "That isn't a country code."
+msgstr "Eso no es un código de país."
+
 #: src/components/player/ServerLinks.tsx
 msgid "That isn't a profile link."
 msgstr "Ese no es un enlace de perfil."
@@ -29285,8 +29406,8 @@ msgid "The album is unavailable right now. Try again in a bit."
 msgstr "El álbum no está disponible en este momento. Inténtalo de nuevo en un rato."
 
 #: src/routes/developers.tsx
-msgid "The API is invite only for now."
-msgstr "Por ahora la API es solo con invitación."
+#~ msgid "The API is invite only for now."
+#~ msgstr "Por ahora la API es solo con invitación."
 
 #: src/components/skins/SkinAssetExplorer.tsx
 msgid "The archive could not be read. Tap to try again."
@@ -30607,6 +30728,10 @@ msgstr "El tutorial no puede cargar ahora. Intenta de nuevo en un rato."
 msgid "The upload didn't go through."
 msgstr "No se pudo subir."
 
+#: src/routes/developers.tsx
+msgid "The URL has to start with https://."
+msgstr "La URL tiene que empezar con https://."
+
 #: src/lib/replay-export/errors.ts
 msgid "The video encoder stopped during the export."
 msgstr "El codificador de video se detuvo durante la exportación."
@@ -31528,6 +31653,14 @@ msgstr "Para reportar un tema, usa Reportar en el perfil que lo lleva. Un tema o
 msgid "to set up your avatar frame, name tag and card look."
 msgstr "para configurar tu marco de avatar, tu etiqueta de nombre y el look de tu carta."
 
+#: src/routes/developers.tsx
+msgid "to your Discord channel"
+msgstr "a tu canal de Discord"
+
+#: src/routes/developers.tsx
+msgid "to your URL"
+msgstr "a tu URL"
+
 #: src/lib/changelog.ts
 msgid "today"
 msgstr "hoy"
@@ -32133,6 +32266,10 @@ msgstr "Dos países con dos cartas cada uno."
 #: src/components/prism/PrismUpdates.tsx
 #~ msgid "Two hands letting go of a hold: one with other notes around the release, one with none"
 #~ msgstr ""
+
+#: src/routes/developers.tsx
+msgid "Two letters, like US or KR. Players from there, and snipes on that country's boards."
+msgstr "Dos letras, como US o KR. Jugadores de ahí, y snipes en los leaderboards de ese país."
 
 #: src/components/discord/CommandShowcase.tsx
 #~ msgid "Two players side by side: pp with rank, best play and the 4K/7K split, closed by the pp gap. Leave the first name out to compare from your linked account."
@@ -33436,12 +33573,12 @@ msgid "What are these maps for? Mention the skill focus, difficulty, or suggeste
 msgstr "Tipo de mapas, dificultad y orden recomendado para jugarlos."
 
 #: src/routes/developers.tsx
-msgid "What are you making?"
-msgstr "¿Qué estás creando?"
+#~ msgid "What are you making?"
+#~ msgstr "¿Qué estás creando?"
 
 #: src/routes/developers.tsx
-msgid "What are you making? (optional)"
-msgstr "¿Qué estás creando? (opcional)"
+#~ msgid "What are you making? (optional)"
+#~ msgstr "¿Qué estás creando? (opcional)"
 
 #: src/routes/discord.tsx
 #~ msgid "What Dan on score posts does"
@@ -33509,6 +33646,10 @@ msgstr "Lo que la play le sumó al pp total del jugador."
 #: src/components/me/RemovePlaysSheet.tsx
 msgid "What to do"
 msgstr "Qué hacer"
+
+#: src/routes/developers.tsx
+msgid "What to send"
+msgstr "Qué enviar"
 
 #: src/routes/report.tsx
 msgid "What would you add or change?"
@@ -33629,6 +33770,10 @@ msgstr "Dónde quedan los jugadores"
 #: src/routes/dan-estimates.tsx
 msgid "Where to see it"
 msgstr "Dónde verlo"
+
+#: src/routes/developers.tsx
+msgid "Where to send it"
+msgstr "A dónde enviarlo"
 
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Which copy"
@@ -34358,12 +34503,12 @@ msgstr "Reportaste la etiqueta de este mapa"
 
 #. placeholder {0}: formatDate(new Date(state.access.requestedAt).toISOString(), "UTC", locale)
 #: src/routes/developers.tsx
-msgid "You requested access on {0}. Once it's granted you can make keys here."
-msgstr "Solicitaste acceso el {0}. Cuando te lo den vas a poder crear keys aquí."
+#~ msgid "You requested access on {0}. Once it's granted you can make keys here."
+#~ msgstr "Solicitaste acceso el {0}. Cuando te lo den vas a poder crear keys aquí."
 
 #: src/routes/developers.tsx
-msgid "You requested access. Once it's granted you can make keys here."
-msgstr "Solicitaste acceso. Cuando te lo den vas a poder crear keys aquí."
+#~ msgid "You requested access. Once it's granted you can make keys here."
+#~ msgstr "Solicitaste acceso. Cuando te lo den vas a poder crear keys aquí."
 
 #: src/routes/recommendations.tsx
 msgid "You sit at {yourPp}pp while players near you average {median}pp, so there is headroom on a rerun."
@@ -34790,6 +34935,10 @@ msgstr "Tu propia estimación está en la pestaña Skills de tu página de jugad
 #: src/components/supporter/SupporterExtras.tsx
 msgid "Your own plays"
 msgstr "Tus propios plays"
+
+#: src/routes/developers.tsx
+msgid "Your own server. Each event is sent as signed JSON, described below."
+msgstr "Tu propio servidor. Cada evento se envía como JSON firmado, descrito abajo."
 
 #: src/components/me/RemovePlaysSheet.tsx
 msgid "Your packs and cards, skins, uploaded replays, map collections, goals and supporter time are deleted. Cards of you that other players pulled stay with them."

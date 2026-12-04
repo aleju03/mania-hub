@@ -168,6 +168,7 @@ const SIMPLE_PAGE_LABELS: Record<string, string> = {
   "/discord": "the Discord page",
   "/dan-estimates": "the dan explainer",
   "/news/prism": "the Prism article",
+  "/developers": "the API page",
 };
 
 /* The country scope the visitor had selected when the event fired, as a name

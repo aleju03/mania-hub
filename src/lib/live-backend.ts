@@ -26,6 +26,7 @@ import { fetchOwnSkillPath, isOwnSkillPath } from "./skill-privacy";
 import { CrossTabEventSource, supportsCrossTabEventSource } from "./cross-tab-event-source";
 import { parseCustomTheme, type CustomTheme } from "./custom-themes";
 import { SharedEventSourcePool, type PoolableEventSource, type SharedEventSource } from "./shared-event-source";
+import { bridgeAuthHeaders } from "./live-backend-tokens";
 
 export type LivePlayerSkills = MyDataSkillBreakdown;
 
@@ -5614,7 +5615,11 @@ export function noteSignedInViewer(id: number | null): void {
 async function fetchLiveJson<T>(path: string, init?: RequestInit): Promise<T> {
   const base = getLiveBackendUrl();
   if (!base) throw new Error("Server is not configured.");
-  const response = await fetch(`${base}${path}`, { credentials: "omit", ...init });
+  // On the server (SSR loaders) the backend asks for the bridge token on its
+  // read routes, since a server request carries no Origin.
+  const serverAuth = typeof window === "undefined" ? bridgeAuthHeaders() : {};
+  const serverInit = serverAuth.authorization ? { ...init, headers: { ...serverAuth, ...(init?.headers as Record<string, string> | undefined) } } : init;
+  const response = await fetch(`${base}${path}`, { credentials: "omit", ...serverInit });
   // A private player's ratings come back hidden from the anonymous read; on
   // their own profile, ask again as them (lib/skill-privacy.ts).
   if (response.status === 403 && signedInViewerId != null && path.startsWith(`/api/profiles/${signedInViewerId}/`) && isOwnSkillPath(path)) {

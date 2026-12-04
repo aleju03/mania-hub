@@ -3687,6 +3687,10 @@ msgstr "一张可以自定义的图片，放在你的 osu! 个人资料里，还
 #~ msgid "A dan course is a fixed set of charts, played back to back in one sitting, with an accuracy bar you have to finish above. Clearing the course awards you that level. Each keymode has its own community ladder, run by different people: 4K regular uses DDMythical's Reform courses, 4K LN uses the _Underjoy courses, 7K uses the JinJin courses, and 6K has two of its own, Arkman's ladder on the regular side and sunnyxxy's on the LN side."
 #~ msgstr "一个段位课题是一组固定的谱面，一口气连着打完，最后准确率要高于一条线。通过课题就拿到那个段位。每种键数都有自己的社区段位表，各由不同的人维护：4K 单点用 DDMythical 的 Reform 段位表，4K LN 用 _Underjoy 的段位表，7K 用 JinJin 的段位表，6K 自己有两套，单点这边是 Arkman 的，LN 这边是 sunnyxxy 的。"
 
+#: src/routes/developers.tsx
+msgid "A Discord channel webhook URL, or any https URL of your own."
+msgstr "Discord 频道的 webhook URL，或你自己的任意 https URL。"
+
 #: src/routes/dan-estimates.tsx
 #~ msgid "A few difficulties inside those packs are left out, because they sit below the first level their ladder measures: REFORM's three INTRO courses, and the 0th to 2nd of Jinjin's LN Phase I."
 #~ msgstr "这些图包里有几个难度没被算进来，因为它们低于各自段位系统能测到的第一级：REFORM 的三个 INTRO 课题，以及 Jinjin LN Phase I 的 0 段到 2 段。"
@@ -3907,8 +3911,20 @@ msgid "A player id or <0>@username</0>. Their best comes back as <1>user</1> whe
 msgstr "玩家 id 或 <0>@username</0>。其最佳成绩不在本页时，会以 <1>user</1> 返回。"
 
 #: src/routes/developers.tsx
+msgid "A player in a country's top 100 sets a new top play."
+msgstr "某国家前 100 名的玩家打出新的最佳成绩。"
+
+#: src/routes/developers.tsx
+msgid "A player passes someone else's score on a map's country leaderboard."
+msgstr "玩家在谱面的国家排行榜上超过了别人的成绩。"
+
+#: src/routes/developers.tsx
 msgid "A player's ratings by key count, the same numbers as the Skills tab on their profile."
 msgstr "按键数列出玩家的评分，与其个人资料「技能」页的数值相同。"
+
+#: src/routes/developers.tsx
+msgid "A player's skill ratings or dan move."
+msgstr "玩家的技能评分或段位发生变化。"
 
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "A PNG or WebP with transparency. It's also what lists, Safari and reduced motion show."
@@ -4708,6 +4724,7 @@ msgstr "全部"
 #: src/components/player/BestScoresControls.tsx
 #: src/components/player/SkillPlaysExplorer.tsx
 #: src/components/rankings/UnratedPlaysBoard.tsx
+#: src/routes/developers.tsx
 #: src/routes/discord.tsx
 #: src/routes/snipes.tsx
 #: src/routes/tracker.tsx
@@ -4756,8 +4773,8 @@ msgstr "全部 Discord 服务器"
 #~ msgstr "五张卡必须是同一个稀有度。"
 
 #: src/routes/developers.tsx
-msgid "All key counts"
-msgstr "全部键数"
+#~ msgid "All key counts"
+#~ msgstr "全部键数"
 
 #: src/components/skins/SkinBackdropPicker.tsx
 msgid "all keymodes"
@@ -5045,6 +5062,10 @@ msgstr "分析会用一个存在 localStorage 里的随机访客 ID，把同一�
 msgid "analyzing…"
 msgstr "分析中…"
 
+#: src/routes/developers.tsx
+msgid "and"
+msgstr "和"
+
 #. placeholder {0}: formatNumber(hidden)
 #: src/components/packs/CardCollectors.tsx
 msgid "and {0} more"
@@ -5196,6 +5217,10 @@ msgstr "在你再次支持之前，这里的任何更改都只是预览。"
 #: src/routes/communities.tsx
 msgid "anywhere"
 msgstr "不限地区"
+
+#: src/routes/__root.tsx
+msgid "api"
+msgstr "API"
 
 #: src/routes/companella.tsx
 msgid "API docs"
@@ -8900,8 +8925,8 @@ msgid "Couldn't save. Try again."
 msgstr "保存失败，请重试。"
 
 #: src/routes/developers.tsx
-msgid "Couldn't send that. Try again."
-msgstr "发送失败。请重试。"
+#~ msgid "Couldn't send that. Try again."
+#~ msgstr "发送失败。请重试。"
 
 #: src/components/replay/ReplaySideBySideView.tsx
 msgid "Couldn't start the comparison"
@@ -8965,8 +8990,8 @@ msgstr "国家/地区"
 #~ msgstr "国家/地区(或全球)排行榜，按 pp 排列的顶尖玩家。"
 
 #: src/routes/developers.tsx
-msgid "Country code, empty for every country"
-msgstr "国家代码，留空则为所有国家"
+#~ msgid "Country code, empty for every country"
+#~ msgstr "国家代码，留空则为所有国家"
 
 #: src/routes/discord.tsx
 #~ msgid "Country for top plays"
@@ -9554,6 +9579,10 @@ msgstr "卡包准备中，请稍候"
 msgid "Deals every card out at once instead of one at a time"
 msgstr "一次性发出所有卡片，而不是一张一张揭开"
 
+#: src/routes/privacy.tsx
+msgid "December 3, 2026"
+msgstr "2026 年 12 月 3 日"
+
 #. placeholder {0}: deck.length
 #: src/components/packs/run/chain/ChainBoardPanel.tsx
 msgid "Deck ({0})"
@@ -9914,6 +9943,10 @@ msgstr "Discord 机器人"
 #: src/routes/developers.tsx
 msgid "Discord channel"
 msgstr "Discord 频道"
+
+#: src/routes/developers.tsx
+msgid "Discord channel webhook. Each event is posted as a message."
+msgstr "Discord 频道 webhook。每个事件会作为一条消息发出。"
 
 #: src/routes/communities.tsx
 msgid "Discord did not finish connecting. Try again."
@@ -10460,8 +10493,12 @@ msgstr "重复"
 #~ msgstr "持久的公开投影数据，例如排名、谱面、最佳成绩、狙击、缓存的个人资料数据和历史汇总，可能会保留更久，因为本站正是靠它们来提供这些功能。目标和卡包收藏会在你的账号使用相应功能期间保留。"
 
 #: src/routes/privacy.tsx
-msgid "Durable public projections such as rankings, maps, top plays, snipes, cached profile data, and historical aggregates may be kept longer because they are what the site uses to serve those features. Goals, card pack collections, skins, collections, uploaded replays, and friends lists are kept until you delete them or ask for them to be deleted."
-msgstr "排行榜、谱面、最佳成绩、Snipe、缓存的资料数据和历史汇总等长期公开数据可能会保存更久，因为本站要用它们来提供这些功能。目标、卡包收藏、皮肤、合集、上传的回放和好友列表会一直保存，直到你删除它们或要求删除。"
+#~ msgid "Durable public projections such as rankings, maps, top plays, snipes, cached profile data, and historical aggregates may be kept longer because they are what the site uses to serve those features. Goals, card pack collections, skins, collections, uploaded replays, and friends lists are kept until you delete them or ask for them to be deleted."
+#~ msgstr "排行榜、谱面、最佳成绩、Snipe、缓存的资料数据和历史汇总等长期公开数据可能会保存更久，因为本站要用它们来提供这些功能。目标、卡包收藏、皮肤、合集、上传的回放和好友列表会一直保存，直到你删除它们或要求删除。"
+
+#: src/routes/privacy.tsx
+msgid "Durable public projections such as rankings, maps, top plays, snipes, cached profile data, and historical aggregates may be kept longer because they are what the site uses to serve those features. Goals, card pack collections, skins, collections, uploaded replays, friends lists, API keys, and webhooks are kept until you delete them or ask for them to be deleted."
+msgstr "排行榜、谱面、最佳成绩、Snipe、缓存的资料数据和历史汇总等长期公开数据可能会保存更久，因为本站要用它们来提供这些功能。目标、卡包收藏、皮肤、合集、上传的回放、好友列表、API 密钥和 Webhook 会一直保存，直到你删除它们或要求删除。"
 
 #: src/components/communities/field-options.tsx
 msgid "Dutch"
@@ -11002,6 +11039,7 @@ msgid "every country"
 msgstr "所有国家"
 
 #: src/components/discord/FeedPlayersModal.tsx
+#: src/routes/developers.tsx
 msgid "Every country"
 msgstr "所有国家"
 
@@ -12212,9 +12250,18 @@ msgstr "字体"
 msgid "for"
 msgstr "为"
 
+#. placeholder {0}: playerList.length
+#: src/routes/developers.tsx
+msgid "for {0} players"
+msgstr "限 {0} 位玩家"
+
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "for {days} days"
 msgstr "{days} 天"
+
+#: src/routes/developers.tsx
+msgid "for 1 player"
+msgstr "限 1 位玩家"
 
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "for a day"
@@ -12231,6 +12278,10 @@ msgstr "针对被封禁或已删除的账号"
 #: src/components/replay/ReplayControls.tsx
 #~ msgid "For Discord embeds"
 #~ msgstr "用于 Discord 嵌入"
+
+#: src/routes/developers.tsx
+msgid "For Discord: channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL."
+msgstr "Discord：频道设置、整合、Webhooks、新 Webhook、复制 Webhook URL。"
 
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "for good"
@@ -12388,6 +12439,11 @@ msgstr "好友"
 #: src/components/supporter/themes/LayerPanel.tsx
 msgid "From"
 msgstr "不低于"
+
+#. placeholder {0}: displayCountryName(country, locale)
+#: src/routes/developers.tsx
+msgid "from {0}"
+msgstr "来自{0}"
 
 #. placeholder {0}: nf(cur)
 #. placeholder {1}: nf(reachTargetNum - cur)
@@ -15042,6 +15098,7 @@ msgstr "键数"
 #: src/components/replay/ReplayInfo.tsx
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/supporter/loadout.ts
+#: src/routes/developers.tsx
 #: src/routes/discord.tsx
 #: src/routes/maps.tsx
 #: src/routes/replay_.community.tsx
@@ -16632,8 +16689,12 @@ msgstr "Mania Tracker 展示公开的元数据、缓存的投影数据和衍生�
 #~ msgstr "Mania Tracker 展示公开的元数据、缓存的投影数据和衍生的社区视图，供参考之用。要反馈 bug，请使用站内的 <0>反馈 bug</0> 表单。如果本站展示的内容归你所有，且你有署名、下架或数据方面的问题，请发邮件至 <1>contact@mania-tracker.com</1>，或通过页脚链接的公开 osu! 个人资料联系维护者。"
 
 #: src/routes/privacy.tsx
-msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and beatmap download mirrors. Public osu! data may be cached and re-displayed as part of the site's community features."
-msgstr "Mania Tracker 不出售个人数据。数据可能由运营本站所用的服务提供商处理，包括托管、存储、统计、osu! API 服务和谱面下载镜像。公开的 osu! 数据可能会被缓存，并作为本站社区功能的一部分再次展示。"
+msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and beatmap download mirrors. Public osu! data may be cached and re-displayed as part of the site's community features and through the Mania Tracker API."
+msgstr "Mania Tracker 不出售个人数据。数据可能由运营本站所用的服务提供商处理，包括托管、存储、统计、osu! API 服务和谱面下载镜像。公开的 osu! 数据可能会被缓存，并作为本站社区功能的一部分或通过 Mania Tracker API 再次展示。"
+
+#: src/routes/privacy.tsx
+#~ msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and beatmap download mirrors. Public osu! data may be cached and re-displayed as part of the site's community features."
+#~ msgstr "Mania Tracker 不出售个人数据。数据可能由运营本站所用的服务提供商处理，包括托管、存储、统计、osu! API 服务和谱面下载镜像。公开的 osu! 数据可能会被缓存，并作为本站社区功能的一部分再次展示。"
 
 #: src/routes/privacy.tsx
 #~ msgid "Mania Tracker does not sell personal data. Data may be processed by service providers used to run the site, including hosting, storage, analytics, osu! API services, and community score-data services. Public osu! data may be cached and re-displayed as part of the site's community features."
@@ -19140,6 +19201,10 @@ msgstr "非 4K"
 msgid "not a bug"
 msgstr "并非问题"
 
+#: src/routes/developers.tsx
+msgid "Not a country code."
+msgstr "不是国家代码。"
+
 #: src/components/player/ServerLinks.tsx
 msgid "Not a server we know yet."
 msgstr "暂不支持这个服务器。"
@@ -19239,6 +19304,10 @@ msgstr "不在最佳成绩里"
 #: src/components/packs/album/AlbumView.tsx
 msgid "Not in your collection"
 msgstr "不在你的收藏册里"
+
+#: src/routes/developers.tsx
+#~ msgid "not on 4K"
+#~ msgstr "非 4K"
 
 #: src/components/supporter/SupportPlans.tsx
 #~ msgid "Not on lava.top"
@@ -19538,8 +19607,8 @@ msgid "Notifying"
 msgstr "已开启通知"
 
 #: src/routes/privacy.tsx
-msgid "November 11, 2026"
-msgstr "2026 年 11 月 11 日"
+#~ msgid "November 11, 2026"
+#~ msgstr "2026 年 11 月 11 日"
 
 #: src/routes/privacy.tsx
 #~ msgid "November 5, 2026"
@@ -19781,6 +19850,10 @@ msgstr "出现在 /skins，任何人都可以下载"
 msgid "On /skins, anyone can download the .osk."
 msgstr "出现在 /skins，任何人都可以下载 .osk。"
 
+#: src/routes/developers.tsx
+msgid "on 4K"
+msgstr "4K"
+
 #: src/routes/dan-estimates.tsx
 msgid "On 4K jack charts the bonus above the bar is halved, since very high accuracy is normal there."
 msgstr "在 4K 叠键谱面上，通过线以上的加分减半，因为这类谱面打出很高的准确率很常见。"
@@ -19788,6 +19861,10 @@ msgstr "在 4K 叠键谱面上，通过线以上的加分减半，因为这类�
 #: src/routes/dan-estimates.tsx
 #~ msgid "On 4K the slices come from the play's own MSD skillset ratings, bucketed by whichever skillset is strongest on that chart: jack (JackSpeed and Chordjack), tech (Technical and Jumpstream), speed (Stream) and stamina (Handstream and Stamina). Jumpstream sits with tech on purpose. MinaCalc's Jumpstream fires hard on dense jumptrill, which feels a lot more like tech than like speed, so pairing it with Stream put charts like Blastix Riotz [GRAVITY] on a tile labelled speed. Checked against a 25 chart pack of real gamma speed charts, Stream alone picks all 25 and rejects the jumptrill charts by a wide margin."
 #~ msgstr "4K 这边的分项来自成绩本身的 MSD 技能项评分，按谱面上最强的那一项归类：叠(JackSpeed 和 Chordjack)、技(Technical 和 Jumpstream)、速度(Stream)、耐力(Handstream 和 Stamina)。把 Jumpstream 放进技是有意为之。MinaCalc 的 Jumpstream 在密集对拍上会飙得很高，而那种谱面打起来更像技而不是速度，所以一旦把它和 Stream 归在一起，Blastix Riotz [GRAVITY] 这类谱面就会被贴到速度那一格。拿一个装了 25 张真正 gamma 速度谱的谱包来验证，只用 Stream 能把这 25 张全部选中，并且以很大的差距把对拍谱排除掉。"
+
+#: src/routes/developers.tsx
+msgid "on 7K"
+msgstr "7K"
 
 #: src/components/prism/PrismUpdates.tsx
 #~ msgid "On a chart under OD 5, pressing every key on a steady beat can score close to playing the notes. Prism now checks that, and rates a section as mashed when mashing it scores higher than playing it at the chart's level. Charts at OD 5 and up are not checked."
@@ -19808,6 +19885,10 @@ msgstr "在同时有米和长条的谱面上，另一侧的段位，格式同 <0
 #: src/routes/discord.tsx
 msgid "On in every channel."
 msgstr "所有频道均已开启。"
+
+#: src/routes/developers.tsx
+msgid "on key counts other than 4K and 7K"
+msgstr "非 4K 和 7K 的键数"
 
 #: src/routes/discord.tsx
 msgid "on lazer"
@@ -20015,6 +20096,10 @@ msgstr "榜上只有本站追踪到的成绩。"
 msgid "Only skillboost maps right now"
 msgstr "当前只有提升技能的谱面"
 
+#: src/routes/developers.tsx
+msgid "Only some of it"
+msgstr "只发一部分"
+
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Only supporters can save themes. Everything here works as a preview."
 msgstr "只有支持者可以保存主题。这里的一切都可以作为预览使用。"
@@ -20045,8 +20130,8 @@ msgstr "个人资料头部背后只显示主题，不显示你的 osu! 横幅。
 #~ msgstr "仅这些"
 
 #: src/routes/developers.tsx
-msgid "Only these players (ids or @usernames), optional"
-msgstr "仅限这些玩家（id 或 @用户名），可选"
+#~ msgid "Only these players (ids or @usernames), optional"
+#~ msgstr "仅限这些玩家（id 或 @用户名），可选"
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "Only USDT, only on this network, and exactly this amount: the odd decimals tell your payment apart. Sending from an exchange like Binance? Its withdraw page shows a \"Receive amount\"; make that exactly this amount. Open for 24 hours."
@@ -20331,6 +20416,10 @@ msgstr "开你自己的卡包"
 msgid "Opened"
 msgstr "打开"
 
+#: src/routes/developers.tsx
+msgid "Opened API keys to everyone signed in with osu!."
+msgstr "API 密钥向所有使用 osu! 登录的用户开放。"
+
 #. placeholder {0}: dateLabel(claim.dealtAt)
 #: src/components/packs/PackMilestone.tsx
 #~ msgid "opened the {target}th pack on {0}"
@@ -20399,8 +20488,16 @@ msgstr "可选的 Discord 私信：被狙击、有人抽到你的卡片或上架
 #~ msgstr "可选补充说明"
 
 #: src/routes/developers.tsx
-msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD."
-msgstr "可选。最多 {MAX_RATES} 个 0.5 到 2 之间的倍速，用逗号分隔，例如 <0>0.75,1.2</0>。单独请求一张谱面时，网站还没评过的倍速会当场评出。批量请求中，这些倍速不带段位和 MSD。"
+msgid "Optional. Leave a filter empty to get everything."
+msgstr "可选。筛选留空即接收全部。"
+
+#: src/routes/developers.tsx
+msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet, up to a shared limit each minute. Past that limit, and in a batch, those come back with no dan or MSD."
+msgstr "可选。最多 {MAX_RATES} 个 0.5 到 2 之间的倍速，用逗号分隔，例如 <0>0.75,1.2</0>。单独请求一张谱面时，网站还没评过的倍速会当场评出，但每分钟有共享上限。超过上限时以及批量请求中，这些倍速不带段位和 MSD。"
+
+#: src/routes/developers.tsx
+#~ msgid "Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <0>0.75,1.2</0>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD."
+#~ msgstr "可选。最多 {MAX_RATES} 个 0.5 到 2 之间的倍速，用逗号分隔，例如 <0>0.75,1.2</0>。单独请求一张谱面时，网站还没评过的倍速会当场评出。批量请求中，这些倍速不带段位和 MSD。"
 
 #: src/routes/workshop.themes.index.tsx
 msgid "or"
@@ -20495,6 +20592,10 @@ msgstr "osu! 上没有这个 id 的 mania 谱面。"
 #: src/components/team/TeamProfilePage.tsx
 msgid "osu! has no team with this id."
 msgstr "osu! 上没有这个 ID 的战队。"
+
+#: src/routes/developers.tsx
+msgid "osu! ids or @usernames, separated by commas. Up to 50."
+msgstr "osu! id 或 @用户名，用逗号分隔。最多 50 个。"
 
 #: src/components/layout/OsuOutageBanner.tsx
 msgid "osu! is down right now. New scores, profiles and rankings will catch up once it's back."
@@ -20614,9 +20715,9 @@ msgstr "其他护符按原价出售。"
 #~ msgid "Other keymodes"
 #~ msgstr "其他键数"
 
-#: src/routes/replay_.community.tsx
-#~ msgid "Other keys"
-#~ msgstr "其他键数"
+#: src/routes/developers.tsx
+msgid "Other keys"
+msgstr "其他键数"
 
 #: src/routes/companella_.authorize.tsx
 #~ msgid "Other players' imports can reuse them. Not private storage for unreleased maps."
@@ -21072,6 +21173,10 @@ msgstr "粘贴 {username} 的成绩链接"
 msgid "paste a score or beatmap link for {username}"
 msgstr "为 {username} 粘贴成绩或谱面链接"
 
+#: src/routes/developers.tsx
+msgid "Paste a URL first."
+msgstr "请先粘贴 URL。"
+
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Paste an image (Ctrl+V) or drop it here to add it."
 msgstr "粘贴图片（Ctrl+V）或拖到这里即可添加。"
@@ -21464,6 +21569,10 @@ msgstr "换一个文件"
 #: src/routes/recommendations.tsx
 #~ msgid "Pick any map on the left to preview it here."
 #~ msgstr "点击左侧任意谱面即可在此预览。"
+
+#: src/routes/developers.tsx
+msgid "Pick at least one thing to send."
+msgstr "至少选择一项要发送的内容。"
 
 #: src/components/companella/TestClientPanel.tsx
 msgid "Pick both a .osr and the .osu it was played on."
@@ -24218,8 +24327,8 @@ msgstr "已举报，管理员会查看。"
 #~ msgstr "这里展示每种已检测键型的代表性片段。"
 
 #: src/routes/developers.tsx
-msgid "Request access"
-msgstr "申请访问权限"
+#~ msgid "Request access"
+#~ msgstr "申请访问权限"
 
 #: src/routes/developers.tsx
 msgid "Request body"
@@ -25535,8 +25644,8 @@ msgid "Send report"
 msgstr "提交反馈"
 
 #: src/routes/developers.tsx
-msgid "Send request"
-msgstr "发送申请"
+#~ msgid "Send request"
+#~ msgstr "发送申请"
 
 #: src/routes/report.tsx
 msgid "Send something else"
@@ -25577,6 +25686,10 @@ msgstr "正在发送..."
 #: src/components/skins/SkinReportModal.tsx
 msgid "Sending…"
 msgstr "正在发送…"
+
+#: src/routes/developers.tsx
+msgid "Sends"
+msgstr "发送"
 
 #: src/routes/hashi.tsx
 msgid "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
@@ -26616,13 +26729,17 @@ msgstr "使用 osu! 登录后即可连接。"
 msgid "Sign in with osu! to link your Discord account, so commands work without typing your name."
 msgstr "使用 osu! 登录以绑定你的 Discord 账号，之后使用指令无需输入用户名。"
 
+#: src/routes/developers.tsx
+msgid "Sign in with osu! to make a key."
+msgstr "使用 osu! 登录以创建密钥。"
+
 #: src/components/packs/StreakGame.tsx
 msgid "Sign in with osu! to play blitz."
 msgstr "用 osu! 登录后即可玩闪电战。"
 
 #: src/routes/developers.tsx
-msgid "Sign in with osu! to request access."
-msgstr "使用 osu! 登录以申请访问权限。"
+#~ msgid "Sign in with osu! to request access."
+#~ msgstr "使用 osu! 登录以申请访问权限。"
 
 #: src/components/packs/CardCollectors.tsx
 msgid "Sign in with osu! to see who has pulled your card."
@@ -29024,6 +29141,10 @@ msgstr "今日的碎片额度已用完。连胜仍然有效。"
 msgid "That is your own listing."
 msgstr "这是你自己的条目。"
 
+#: src/routes/developers.tsx
+msgid "That isn't a country code."
+msgstr "那不是国家代码。"
+
 #: src/components/player/ServerLinks.tsx
 msgid "That isn't a profile link."
 msgstr "这不是个人资料链接。"
@@ -29297,8 +29418,8 @@ msgid "The album is unavailable right now. Try again in a bit."
 msgstr "卡册暂时不可用。请稍后再试。"
 
 #: src/routes/developers.tsx
-msgid "The API is invite only for now."
-msgstr "API 目前仅限受邀使用。"
+#~ msgid "The API is invite only for now."
+#~ msgstr "API 目前仅限受邀使用。"
 
 #: src/components/skins/SkinAssetExplorer.tsx
 msgid "The archive could not be read. Tap to try again."
@@ -30619,6 +30740,10 @@ msgstr "教程暂时无法加载，请稍后再试。"
 msgid "The upload didn't go through."
 msgstr "上传失败。"
 
+#: src/routes/developers.tsx
+msgid "The URL has to start with https://."
+msgstr "URL 必须以 https:// 开头。"
+
 #: src/lib/replay-export/errors.ts
 msgid "The video encoder stopped during the export."
 msgstr "视频编码器在导出过程中停止了。"
@@ -31540,6 +31665,14 @@ msgstr "要举报主题，请在佩戴它的主页上使用“举报”。侵犯
 msgid "to set up your avatar frame, name tag and card look."
 msgstr "来设置你的头像框、名牌和卡片外观。"
 
+#: src/routes/developers.tsx
+msgid "to your Discord channel"
+msgstr "到你的 Discord 频道"
+
+#: src/routes/developers.tsx
+msgid "to your URL"
+msgstr "到你的 URL"
+
 #: src/lib/changelog.ts
 msgid "today"
 msgstr "今天"
@@ -32145,6 +32278,10 @@ msgstr "两个国家/地区各两张卡片。"
 #: src/components/prism/PrismUpdates.tsx
 #~ msgid "Two hands letting go of a hold: one with other notes around the release, one with none"
 #~ msgstr ""
+
+#: src/routes/developers.tsx
+msgid "Two letters, like US or KR. Players from there, and snipes on that country's boards."
+msgstr "两个字母，例如 US 或 KR。来自该国家的玩家，以及该国家排行榜上的狙击。"
 
 #: src/components/discord/CommandShowcase.tsx
 #~ msgid "Two players side by side: pp with rank, best play and the 4K/7K split, closed by the pp gap. Leave the first name out to compare from your linked account."
@@ -33448,12 +33585,12 @@ msgid "What are these maps for? Mention the skill focus, difficulty, or suggeste
 msgstr "这些谱面适合用来做什么？可以介绍训练重点、难度或推荐游玩顺序。"
 
 #: src/routes/developers.tsx
-msgid "What are you making?"
-msgstr "你在做什么项目？"
+#~ msgid "What are you making?"
+#~ msgstr "你在做什么项目？"
 
 #: src/routes/developers.tsx
-msgid "What are you making? (optional)"
-msgstr "你在做什么项目？（可选）"
+#~ msgid "What are you making? (optional)"
+#~ msgstr "你在做什么项目？（可选）"
 
 #: src/routes/discord.tsx
 #~ msgid "What Dan on score posts does"
@@ -33521,6 +33658,10 @@ msgstr "该成绩为玩家总 pp 增加的数值。"
 #: src/components/me/RemovePlaysSheet.tsx
 msgid "What to do"
 msgstr "操作"
+
+#: src/routes/developers.tsx
+msgid "What to send"
+msgstr "发送什么"
 
 #: src/routes/report.tsx
 msgid "What would you add or change?"
@@ -33641,6 +33782,10 @@ msgstr "玩家分布"
 #: src/routes/dan-estimates.tsx
 msgid "Where to see it"
 msgstr "在哪里看"
+
+#: src/routes/developers.tsx
+msgid "Where to send it"
+msgstr "发到哪里"
 
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Which copy"
@@ -34370,12 +34515,12 @@ msgstr "你已报告此谱面的标签"
 
 #. placeholder {0}: formatDate(new Date(state.access.requestedAt).toISOString(), "UTC", locale)
 #: src/routes/developers.tsx
-msgid "You requested access on {0}. Once it's granted you can make keys here."
-msgstr "你已于 {0} 申请访问权限。获批后即可在此创建密钥。"
+#~ msgid "You requested access on {0}. Once it's granted you can make keys here."
+#~ msgstr "你已于 {0} 申请访问权限。获批后即可在此创建密钥。"
 
 #: src/routes/developers.tsx
-msgid "You requested access. Once it's granted you can make keys here."
-msgstr "你已申请访问权限。获批后即可在此创建密钥。"
+#~ msgid "You requested access. Once it's granted you can make keys here."
+#~ msgstr "你已申请访问权限。获批后即可在此创建密钥。"
 
 #: src/routes/recommendations.tsx
 msgid "You sit at {yourPp}pp while players near you average {median}pp, so there is headroom on a rerun."
@@ -34802,6 +34947,10 @@ msgstr "你自己的估算在玩家页面的技能页。点击那里的任意段
 #: src/components/supporter/SupporterExtras.tsx
 msgid "Your own plays"
 msgstr "你自己的游玩"
+
+#: src/routes/developers.tsx
+msgid "Your own server. Each event is sent as signed JSON, described below."
+msgstr "你自己的服务器。每个事件以签名 JSON 发送，格式见下文。"
 
 #: src/components/me/RemovePlaysSheet.tsx
 msgid "Your packs and cards, skins, uploaded replays, map collections, goals and supporter time are deleted. Cards of you that other players pulled stay with them."

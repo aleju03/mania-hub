@@ -19,7 +19,7 @@ export const Route = createFileRoute("/privacy")({
 function PrivacyPage() {
   const { t } = useLingui();
   return (
-    <LegalDocument eyebrow={t`Privacy`} title={t`Privacy Policy`} updatedAt={t`November 11, 2026`}>
+    <LegalDocument eyebrow={t`Privacy`} title={t`Privacy Policy`} updatedAt={t`December 3, 2026`}>
       <LegalSection title={t`Overview`}>
         <LegalParagraph>
           <Trans>
@@ -140,7 +140,7 @@ function PrivacyPage() {
             Mania Tracker does not sell personal data. Data may be processed by service providers used
             to run the site, including hosting, storage, analytics, osu! API services, and beatmap
             download mirrors. Public osu! data may be cached and re-displayed as part of the
-            site's community features.
+            site's community features and through the Mania Tracker API.
           </Trans>
         </LegalParagraph>
       </LegalSection>
@@ -166,8 +166,8 @@ function PrivacyPage() {
             Durable public projections such as rankings, maps, top plays, snipes, cached profile
             data, and historical aggregates may be kept longer because they are what the site uses
             to serve those features. Goals, card pack collections, skins, collections, uploaded
-            replays, and friends lists are kept until you delete them or ask for them to be
-            deleted.
+            replays, friends lists, API keys, and webhooks are kept until you delete them or ask
+            for them to be deleted.
           </Trans>
         </LegalParagraph>
         <LegalParagraph>

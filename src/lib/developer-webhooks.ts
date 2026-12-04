@@ -13,7 +13,7 @@ export interface DeveloperWebhook {
   kind: "json" | "discord";
   events: DeveloperWebhookEvent[];
   country: string | null;
-  keys: "4" | "other" | null;
+  keys: "4" | "7" | "rest" | "other" | null;
   players: number[];
   secret: string | null;
   enabled: boolean;
@@ -84,7 +84,7 @@ export const mutateOwnWebhooks = createServerFn({ method: "POST" })
         url: String(input.url ?? "").slice(0, 500),
         events,
         country: String(input.country ?? "").slice(0, 2),
-        keys: input.keys === "4" || input.keys === "other" ? input.keys : "",
+        keys: input.keys === "4" || input.keys === "7" || input.keys === "rest" ? input.keys : "",
         players: String(input.players ?? "").slice(0, 2_000),
       };
     }

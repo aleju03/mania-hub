@@ -302,6 +302,7 @@ async function fetchMapsOgPoolFromLiveBackend(
   const timeout = setTimeout(() => controller.abort(), MAPS_OG_LIVE_FETCH_TIMEOUT_MS);
   try {
     const response = await fetch(`${base}/api/snapshots/maps-page?${query.toString()}`, {
+      headers: bridgeAuthHeaders(),
       signal: controller.signal,
     });
     if (!response.ok) return null;
@@ -1545,7 +1546,7 @@ interface ManiacardSnapshot {
 }
 
 async function fetchManiacardSnapshot(base: string, key: string): Promise<ManiacardSnapshot | null> {
-  const response = await fetch(`${base}/api/profiles/${encodeURIComponent(key)}/snapshot`);
+  const response = await fetch(`${base}/api/profiles/${encodeURIComponent(key)}/snapshot`, { headers: bridgeAuthHeaders() });
   if (response.status === 404) return null;
   if (!response.ok) throw new OgFallbackError(`maniacard snapshot ${response.status}`);
   return (await response.json()) as ManiacardSnapshot;
@@ -2720,6 +2721,7 @@ async function fetchSnipesOgEvents(scope: string): Promise<SnipeEvent[]> {
   const timeout = setTimeout(() => controller.abort(), MAPS_OG_LIVE_FETCH_TIMEOUT_MS);
   try {
     const response = await fetch(`${base}/api/snapshots/snipes?${query.toString()}`, {
+      headers: bridgeAuthHeaders(),
       signal: controller.signal,
     });
     if (!response.ok) return [];

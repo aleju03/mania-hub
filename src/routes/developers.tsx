@@ -7,6 +7,8 @@ import type { MessageDescriptor } from "@lingui/core";
 import { Check, Copy, Eye, EyeOff, Plus } from "lucide-react";
 
 import { PageHeader } from "#/components/layout/PageHeader";
+import { CountryFlag } from "#/components/ui/CountryFlag";
+import { displayCountryName, isSupportedCountryCode } from "#/lib/country";
 import { ConfirmModal } from "#/components/ui/ConfirmModal";
 import { useAuth } from "#/lib/auth-context";
 import { formatDate, formatTimeAgo } from "#/lib/format";
@@ -33,11 +35,10 @@ import {
 
 /*
  * /developers: Mania Tracker API keys and the API's docs, laid out as a docs
- * portal (section nav, prose beside pinned code samples). Reached by direct
- * URL only (no nav or footer link), noindex. Access is invite only for now:
- * the docs are open to everyone, the keys part is locked until a signed-in
- * player asks and the owner lets them in (admin live-backend, API access).
- * Then they make up to two keys and can show or copy them again later.
+ * portal (section nav, prose beside pinned code samples). Linked from
+ * the footer. Access is open: any signed-in player makes up to two keys and
+ * can show or copy them again later; the owner can pause or revoke a player
+ * from admin live-backend (API access).
  * Backend: backend/src/features/api-keys.ts and http/routes/public-api.ts.
  */
 
@@ -49,8 +50,9 @@ export const Route = createFileRoute("/developers")({
       description: i18n._(msg`API keys and docs for reading osu!mania skill ratings from Mania Tracker.`),
       path: "/developers",
       origin: match.context.origin,
-      imageTitle: "Mania Tracker API",
-      noindex: true,
+      image: "/images/developers/api-embed.png",
+      imageWidth: 1200,
+      imageHeight: 630,
     });
   },
   component: DevelopersPage,
@@ -519,7 +521,6 @@ function useActiveSection(): SectionId {
 
 function KeysSection({ onAccess }: { onAccess: (status: DeveloperAccessStatus | null) => void }) {
   const { t } = useLingui();
-  const locale = useLocale();
   const auth = useAuth();
   const location = useLocation();
   const [state, setState] = useState<DeveloperKeys | null>(null);
@@ -552,7 +553,7 @@ function KeysSection({ onAccess }: { onAccess: (status: DeveloperAccessStatus | 
   const atLimit = state != null && keys.length >= maxKeys;
   const used = keys.length;
   const access = state?.access.status ?? null;
-  const hasAccess = access === "active" || access === "paused";
+  const hasAccess = access != null;
   useEffect(() => onAccess(access), [access, onAccess]);
 
   /* The full key, from memory or the backend. Null when it can't be shown. */
@@ -602,7 +603,7 @@ function KeysSection({ onAccess }: { onAccess: (status: DeveloperAccessStatus | 
               <p className="text-sm leading-6"><Trans>Couldn't load your keys. Refresh to try again.</Trans></p>
             ) : !auth.viewer ? (
               <LockedRow
-                detail={<Trans>Sign in with osu! to request access.</Trans>}
+                detail={<Trans>Sign in with osu! to make a key.</Trans>}
                 action={(
                   <a
                     href={`/api/auth/osu?next=${encodeURIComponent(location.pathname)}`}
@@ -612,20 +613,7 @@ function KeysSection({ onAccess }: { onAccess: (status: DeveloperAccessStatus | 
                   </a>
                 )}
               />
-            ) : state?.access.status === "requested" ? (
-              <LockedRow
-                detail={state.access.requestedAt ? (
-                  <Trans>
-                    You requested access on {formatDate(new Date(state.access.requestedAt).toISOString(), "UTC", locale)}. Once
-                    it's granted you can make keys here.
-                  </Trans>
-                ) : (
-                  <Trans>You requested access. Once it's granted you can make keys here.</Trans>
-                )}
-              />
-            ) : (
-              <RequestAccess onAsked={setState} />
-            )}
+            ) : null}
           </div>
         )}
       </section>
@@ -766,78 +754,10 @@ function LockedRow({ detail, action }: { detail?: ReactNode; action?: ReactNode 
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0">
-        <p className="text-sm font-semibold leading-6 text-white"><Trans>The API is invite only for now.</Trans></p>
         {detail ? <p className="text-sm leading-6">{detail}</p> : null}
       </div>
       {action}
     </div>
-  );
-}
-
-function RequestAccess({ onAsked }: { onAsked: (state: DeveloperKeys) => void }) {
-  const { t } = useLingui();
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const send = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await mutateOwnDeveloperKeys({ data: { action: "request", note } });
-      if (result?.status === "ok") onAsked(result.state);
-      else setError(t`Couldn't send that. Try again.`);
-    } catch {
-      setError(t`Couldn't send that. Try again.`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <LockedRow
-        action={open ? null : (
-          <PrimaryButton onClick={() => setOpen(true)}><Trans>Request access</Trans></PrimaryButton>
-        )}
-      />
-      {open ? (
-        <form
-          className="mt-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send();
-          }}
-        >
-          <textarea
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setOpen(false);
-            }}
-            maxLength={300}
-            rows={2}
-            autoFocus
-            placeholder={t`What are you making? (optional)`}
-            aria-label={t`What are you making?`}
-            className="w-full resize-none rounded-lg bg-osu-b5 px-3 py-2 text-sm leading-6 text-white outline-none placeholder:text-osu-f1/60 focus:ring-1 focus:ring-osu-pink/50"
-          />
-          {error ? <p className="mt-2 text-[13px] text-osu-yellow">{error}</p> : null}
-          <div className="mt-2 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="cursor-pointer rounded-lg px-3.5 py-2 text-[13px] font-bold text-osu-l2 transition-colors hover:bg-osu-b3/40 hover:text-white"
-            >
-              <Trans>Cancel</Trans>
-            </button>
-            <PrimaryButton type="submit" disabled={busy}><Trans>Send request</Trans></PrimaryButton>
-          </div>
-        </form>
-      ) : null}
-    </>
   );
 }
 
@@ -1153,7 +1073,7 @@ function WebhookRow({ hook, canEnable, onToggle, onTest, onDelete }: {
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px]">
             <span>{what}</span>
             {hook.country ? <><span aria-hidden className="h-3 w-px bg-white/15" /><span>{hook.country}</span></> : null}
-            {hook.keys ? <><span aria-hidden className="h-3 w-px bg-white/15" /><span>{hook.keys === "4" ? "4K" : t`Not 4K`}</span></> : null}
+            {hook.keys ? <><span aria-hidden className="h-3 w-px bg-white/15" /><span>{hook.keys === "4" ? "4K" : hook.keys === "7" ? "7K" : hook.keys === "rest" ? t`Other keys` : t`Not 4K`}</span></> : null}
             {playerCount > 0 ? (
               <><span aria-hidden className="h-3 w-px bg-white/15" /><span>{playerCount === 1 ? t`1 player` : t`${playerCount} players`}</span></>
             ) : null}
@@ -1198,11 +1118,43 @@ function SmallButton({ children, onClick, disabled, danger }: { children: ReactN
   );
 }
 
+/* What the backend will do with a URL (backend api-webhooks.ts picks the
+   same way): a Discord channel webhook gets messages, any other https URL
+   gets signed JSON. */
+function webhookUrlKind(raw: string): "empty" | "discord" | "json" | "invalid" {
+  const value = raw.trim();
+  if (!value) return "empty";
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return "invalid";
+    const host = url.hostname.toLowerCase();
+    if (["discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com"].includes(host)
+      && /^\/api\/(?:v\d+\/)?webhooks\/\d{5,25}\/[\w-]{20,200}\/?$/.test(url.pathname)) return "discord";
+    return host.includes(".") ? "json" : "invalid";
+  } catch {
+    return "invalid";
+  }
+}
+
+function FormStep({ number, title, hint, children }: { number: number; title: ReactNode; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="border-t border-white/[0.07] py-4 first:border-t-0 first:pt-0">
+      <div className="flex items-baseline gap-2">
+        <span className="font-mono text-[12px] font-bold text-osu-pink-light">{number}</span>
+        <span className="text-sm font-bold text-white">{title}</span>
+      </div>
+      {hint ? <p className="mt-1 text-[12px] leading-5 text-osu-f1">{hint}</p> : null}
+      <div className="mt-3 min-w-0">{children}</div>
+    </div>
+  );
+}
+
 function AddWebhookForm({ onSave, onClose }: {
   onSave: (data: { action: "create"; url: string; events: DeveloperWebhookEvent[]; country: string; keys: string; players: string }) => Promise<boolean>;
   onClose: () => void;
 }) {
   const { t } = useLingui();
+  const locale = useLocale();
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<DeveloperWebhookEvent[]>(["top_play"]);
   const [country, setCountry] = useState("");
@@ -1211,74 +1163,174 @@ function AddWebhookForm({ onSave, onClose }: {
   const [busy, setBusy] = useState(false);
   const toggle = (event: DeveloperWebhookEvent) =>
     setEvents((list) => (list.includes(event) ? list.filter((entry) => entry !== event) : [...list, event]));
-  const inputClass = "h-9 rounded-lg bg-osu-b5 px-3 text-sm text-white outline-none placeholder:text-osu-f1/50 focus:ring-1 focus:ring-osu-pink/50";
+  const inputClass = "h-10 rounded-lg bg-osu-b5 px-3 text-sm text-white outline-none placeholder:text-osu-f1/50 focus:ring-1 focus:ring-osu-pink/50";
+  const kind = webhookUrlKind(url);
+  const countryKnown = country.length === 2 && isSupportedCountryCode(country);
+  const playerList = players.split(/[\s,]+/).filter(Boolean);
+  const eventOptions = [
+    { value: "top_play", label: t`Top plays`, detail: t`A player in a country's top 100 sets a new top play.` },
+    { value: "snipe", label: t`Snipes`, detail: t`A player passes someone else's score on a map's country leaderboard.` },
+    { value: "skill_change", label: t`Skill changes`, detail: t`A player's skill ratings or dan move.` },
+  ] as const;
+  const keyOptions = [["", t`All`], ["4", "4K"], ["7", "7K"], ["rest", t`Other keys`]] as const;
+
+  // The whole webhook in one sentence, so nobody has to guess what they set up.
+  const eventNames = eventOptions.filter((option) => events.includes(option.value)).map((option) => option.label.toLowerCase());
+  const filters = [
+    countryKnown ? t`from ${displayCountryName(country, locale)}` : null,
+    keys === "4" ? t`on 4K` : keys === "7" ? t`on 7K` : keys === "rest" ? t`on key counts other than 4K and 7K` : null,
+    playerList.length > 0 ? (playerList.length === 1 ? t`for 1 player` : t`for ${playerList.length} players`) : null,
+  ].filter(Boolean).join(" ");
+  const destination = kind === "discord" ? t`to your Discord channel` : t`to your URL`;
+  const eventList = eventNames.length <= 1 ? eventNames.join("")
+    : `${eventNames.slice(0, -1).join(", ")} ${t`and`} ${eventNames[eventNames.length - 1]}`;
+  const summary = eventNames.length === 0 ? null : `${eventList}${filters ? ` ${filters}` : ""} ${destination}`;
+  const blocker = kind === "empty" ? t`Paste a URL first.` : kind === "invalid" ? t`The URL has to start with https://.`
+    : events.length === 0 ? t`Pick at least one thing to send.`
+    : country.length === 1 || (country.length === 2 && !countryKnown) ? t`That isn't a country code.` : null;
 
   return (
     <form
-      className="space-y-3 rounded-xl bg-osu-b4/60 px-4 py-4"
+      className="rounded-xl bg-osu-b4/60 px-5 py-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (busy) return;
+        if (busy || blocker) return;
         setBusy(true);
-        void onSave({ action: "create", url, events, country, keys, players }).then((ok) => {
+        void onSave({ action: "create", url: url.trim(), events, country, keys, players }).then((ok) => {
           setBusy(false);
           if (ok) onClose();
         });
       }}
     >
-      <input
-        value={url}
-        onChange={(event) => setUrl(event.target.value)}
-        placeholder="https://"
-        aria-label={t`Webhook URL`}
-        autoFocus
-        maxLength={500}
-        className={`${inputClass} w-full font-mono text-[13px]`}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {([["top_play", t`Top plays`], ["snipe", t`Snipes`], ["skill_change", t`Skill changes`]] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={events.includes(value)}
-            onClick={() => toggle(value)}
-            className={`h-9 cursor-pointer rounded-lg px-3 text-[13px] font-semibold transition-colors ${
-              events.includes(value) ? "bg-osu-pink/15 text-osu-pink-light" : "bg-osu-b5 text-osu-f1 hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <FormStep
+        number={1}
+        title={<Trans>Where to send it</Trans>}
+        hint={<Trans>For Discord: channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</Trans>}
+      >
         <input
-          value={country}
-          onChange={(event) => setCountry(event.target.value.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 2))}
-          placeholder={t`Country`}
-          aria-label={t`Country code, empty for every country`}
-          className={`${inputClass} w-24 uppercase placeholder:normal-case`}
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="https://discord.com/api/webhooks/..."
+          aria-label={t`Webhook URL`}
+          autoFocus
+          maxLength={500}
+          className={`${inputClass} w-full font-mono text-[13px]`}
         />
-        <select value={keys} onChange={(event) => setKeys(event.target.value)} aria-label={t`Key count`} className={`${inputClass} cursor-pointer`}>
-          <option value="">{t`All key counts`}</option>
-          <option value="4">4K</option>
-          <option value="other">{t`Not 4K`}</option>
-        </select>
-      </div>
-      <input
-        value={players}
-        onChange={(event) => setPlayers(event.target.value)}
-        placeholder={t`Only these players (ids or @usernames), optional`}
-        aria-label={t`Players`}
-        maxLength={2_000}
-        className={`${inputClass} w-full`}
-      />
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="cursor-pointer rounded-lg px-3.5 py-2 text-[13px] font-bold text-osu-l2 transition-colors hover:bg-osu-b3/40 hover:text-white"
-        >
-          <Trans>Cancel</Trans>
-        </button>
-        <PrimaryButton type="submit" disabled={busy || !url.trim() || events.length === 0}><Trans>Add webhook</Trans></PrimaryButton>
+        <p className={`mt-2 text-[12px] ${kind === "invalid" ? "text-osu-yellow" : "text-osu-f1"}`}>
+          {kind === "discord" ? <Trans>Discord channel webhook. Each event is posted as a message.</Trans>
+            : kind === "json" ? <Trans>Your own server. Each event is sent as signed JSON, described below.</Trans>
+            : kind === "invalid" ? <Trans>The URL has to start with https://.</Trans>
+            : <Trans>A Discord channel webhook URL, or any https URL of your own.</Trans>}
+        </p>
+      </FormStep>
+
+      <FormStep number={2} title={<Trans>What to send</Trans>}>
+        <div className="grid gap-2">
+          {eventOptions.map((option) => {
+            const on = events.includes(option.value);
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                onClick={() => toggle(option.value)}
+                className={`flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                  on ? "bg-osu-pink/15" : "bg-osu-b5 hover:bg-osu-b3/50"
+                }`}
+              >
+                <span className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded ${on ? "bg-osu-pink text-white" : "border border-white/25"}`}>
+                  {on ? <Check size={13} strokeWidth={3} /> : null}
+                </span>
+                <span className="min-w-0">
+                  <span className={`block text-sm font-bold ${on ? "text-white" : "text-osu-l2"}`}>{option.label}</span>
+                  <span className="block text-[12px] leading-5 text-osu-f1">{option.detail}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </FormStep>
+
+      <FormStep
+        number={3}
+        title={<Trans>Only some of it</Trans>}
+        hint={<Trans>Optional. Leave a filter empty to get everything.</Trans>}
+      >
+        <div className="grid gap-4">
+          <label className="block">
+            <span className="block text-[13px] font-semibold text-osu-l2"><Trans>Country</Trans></span>
+            <span className="mt-1.5 flex items-center gap-3">
+              <input
+                value={country}
+                onChange={(event) => setCountry(event.target.value.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 2))}
+                placeholder="US"
+                className={`${inputClass} w-20 shrink-0 text-center uppercase ${country.length === 2 && !countryKnown ? "ring-1 ring-osu-yellow/60" : ""}`}
+              />
+              {countryKnown ? (
+                <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
+                  <CountryFlag code={country} size="md" decorative />
+                  <span className="truncate">{displayCountryName(country, locale)}</span>
+                </span>
+              ) : country.length === 2 ? (
+                <span className="text-[13px] text-osu-yellow"><Trans>Not a country code.</Trans></span>
+              ) : country.length === 0 ? (
+                <span className="text-[13px] text-osu-f1"><Trans>Every country</Trans></span>
+              ) : null}
+            </span>
+            <span className="mt-1.5 block text-[12px] leading-5 text-osu-f1"><Trans>Two letters, like US or KR. Players from there, and snipes on that country's boards.</Trans></span>
+          </label>
+          <div>
+            <span className="block text-[13px] font-semibold text-osu-l2"><Trans>Keys</Trans></span>
+            <div role="radiogroup" aria-label={t`Key count`} className="mt-1.5 flex w-fit rounded-lg bg-osu-b5 p-1">
+              {keyOptions.map(([value, label]) => (
+                <button
+                  key={value || "all"}
+                  type="button"
+                  role="radio"
+                  aria-checked={keys === value}
+                  onClick={() => setKeys(value)}
+                  className={`h-8 cursor-pointer whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold transition-colors ${
+                    keys === value ? "bg-osu-b3 text-white" : "text-osu-f1 hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="block">
+            <span className="block text-[13px] font-semibold text-osu-l2"><Trans>Players</Trans></span>
+            <input
+              value={players}
+              onChange={(event) => setPlayers(event.target.value)}
+              placeholder="@player, 12345"
+              maxLength={2_000}
+              className={`${inputClass} mt-1.5 w-full`}
+            />
+            <span className="mt-1.5 block text-[12px] leading-5 text-osu-f1"><Trans>osu! ids or @usernames, separated by commas. Up to 50.</Trans></span>
+          </label>
+        </div>
+      </FormStep>
+
+      <div className="flex flex-col gap-3 border-t border-white/[0.07] pt-4">
+        <p className="min-w-0 text-[13px] leading-5">
+          {blocker && kind !== "empty"
+            ? <span className="text-osu-yellow">{blocker}</span>
+            : summary
+              ? <><span className="text-osu-f1"><Trans>Sends</Trans></span> <span className="text-white">{summary}</span></>
+              : <span className="text-osu-f1">{blocker}</span>}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded-lg px-3.5 py-2 text-[13px] font-bold text-osu-l2 transition-colors hover:bg-osu-b3/40 hover:text-white"
+          >
+            <Trans>Cancel</Trans>
+          </button>
+          <PrimaryButton type="submit" disabled={busy || blocker != null}><Trans>Add webhook</Trans></PrimaryButton>
+        </div>
       </div>
     </form>
   );
@@ -1426,7 +1478,7 @@ function BeatmapsSection({ apiBase }: { apiBase: string }) {
             rows={[
               ["beatmap", "integer", t`An osu! beatmap id (one difficulty, not the set).`],
               ["ids", "string", t`Beatmap ids separated by commas.`],
-              ["rates", "string", <Trans key="rates">Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <Code>0.75,1.2</Code>. One beatmap asked on its own is rated at a speed the site hasn't rated yet. In a batch, those come back with no dan or MSD.</Trans>],
+              ["rates", "string", <Trans key="rates">Optional. Up to {MAX_RATES} speeds from 0.5 to 2, separated by commas, like <Code>0.75,1.2</Code>. One beatmap asked on its own is rated at a speed the site hasn't rated yet, up to a shared limit each minute. Past that limit, and in a batch, those come back with no dan or MSD.</Trans>],
             ]}
           />
         </div>
@@ -1677,6 +1729,7 @@ const API_CHANGELOG: Array<{ date: string; lines: MessageDescriptor[] }> = [
       msg`Added \`rates\` to beatmaps, which gives the dan and MSD at up to ${MAX_RATES} speeds.`,
       msg`Added \`analysis\`, \`secondaryDan\`, \`lnChart\`, \`stars\`, \`sunnyStars\`, \`noteBpm\`, \`playCount\`, \`rankedDate\`, \`lnCount\`, \`lnShare\`, \`primaryPattern\` and \`patternStrengths\` to beatmaps.`,
       msg`Added beatmap scores.`,
+      msg`Opened API keys to everyone signed in with osu!.`,
     ],
   },
   {
