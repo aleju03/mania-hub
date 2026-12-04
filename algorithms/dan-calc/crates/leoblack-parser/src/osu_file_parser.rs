@@ -223,16 +223,20 @@ impl OsuFileParser {
         if self.column_count > 0.0 {
             column = x_to_column(x, self.column_count);
         }
-        self.columns.push(column);
         let note_start = js_parse_int(params[2], 10);
         let note_type = js_parse_int(params[3], 10);
-        self.note_starts.push(note_start);
-        self.note_types.push(note_type);
         let mut note_end = note_start;
         if (to_int32(note_type) & 128) != 0 && params.len() >= 6 {
             let chunk = params[5].split(':').next().unwrap_or("");
             note_end = js_parse_int(chunk, 10);
         }
+        // osu! skips an object whose time is not a number ("NaN").
+        if note_start.is_nan() || note_end.is_nan() {
+            return;
+        }
+        self.columns.push(column);
+        self.note_starts.push(note_start);
+        self.note_types.push(note_type);
         self.note_ends.push(note_end);
     }
 

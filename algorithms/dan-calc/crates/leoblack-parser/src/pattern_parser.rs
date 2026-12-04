@@ -111,14 +111,19 @@ fn parse_hit_objects(lines: &[&str]) -> Vec<HitObject> {
         let x = js_parse_float(parts[0]);
         let time = js_parse_float(parts[2]).trunc();
         let typ = js_parse_int(parts[3], 10);
+        // osu! skips an object whose time is not a number ("NaN").
+        if time.is_nan() {
+            continue;
+        }
         if (to_int32(typ) & 128) != 0 {
             let mut end_time = time;
             if parts.len() >= 6 && !parts[5].is_empty() {
                 let end_part = parts[5].split(':').next().unwrap_or("");
                 let parsed = js_parse_float(end_part);
-                if !parsed.is_nan() {
-                    end_time = parsed.trunc();
+                if parsed.is_nan() {
+                    continue;
                 }
+                end_time = parsed.trunc();
             }
             out.push(HitObject::Hold { x, time, end_time });
         } else {
