@@ -25,3 +25,4 @@ native = ["chart-pipeline/native"]
 chart-pipeline = { path = "../chart-pipeline", default-features = false }
 leoblack-parser = { path = "../leoblack-parser" }
 dan-core = { path = "../../../prism/crates/dan-core" }
+jsmath = { path = "../../../prism/crates/jsmath" }

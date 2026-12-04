@@ -80,6 +80,7 @@ if let Some(dan) = result.primary {
 | `msd` | The chart's MSD per skillset at that rate, as `(name, value)` pairs |
 | `vibro` | Which sections can be played by vibro, when any |
 | `ln_ratio` | The share of notes that are long notes |
+| `tiles` | The skill tiles the site's /maps shows for the chart at that rate, primary first (see below) |
 
 Each dan (`Dan`) has:
 
@@ -92,6 +93,17 @@ Each dan (`Dan`) has:
 | `family` | `Family::Rice` | `Rice` or `Ln` |
 | `confidence` | `0.72` | How sure the estimator is, from 0 to 1 |
 | `source` | `"leoblack-mixed"` | Which estimator produced it |
+
+### Skill tiles
+
+`tiles` holds the ids the site files the chart under. When the primary dan is rice they are the rice tiles: `jack`, `tech`, `speed` and `stamina` on 4K, and `jack`, `tech`, `speed` and `stream` on 6K and 7K. Two tiles (`["tech", "speed"]`) is a chart that sits between them. When the primary dan is LN they are the LN skillsets the chart shows: `lnhybrid`, `lntechnical`, `lnwalls` and `lnspeed` on 4K, and `lngeneral`, `lnrelease`, `lninverse` and `lntech` on 7K. With no dan the list is empty.
+
+A rice chart's tiles read its patterns at 1.0x and its MSD at the rate, as a play at that rate is filed. `Estimate::tiles_for_msd` files the same chart by an MSD vector of your own instead, with the same keys as `msd`. Only 4K rice tiles read the vector, so other charts give back `tiles`.
+
+```rust
+let mine = vec![("Overall".to_string(), 24.1), ("Stream".to_string(), 23.8) /* ... */];
+let tiles = result.tiles_for_msd(&mine);
+```
 
 A file that isn't a mania chart comes back with `supported: false` and no dan, not an `Err`. `Err` means an internal error.
 

@@ -4,6 +4,8 @@ The `native` feature builds MinaCalc 0.72.3, 0.74.0 and 0.75.0 from this folder 
 
 `0.72.3/`, `0.74.0/` and `0.75.0/` are Etterna's `src/Etterna/MinaCalc` at the `v0.72.3`, `v0.74.0` and `v0.75.0` tags, with `Models/NoteData/NoteDataStructures.h` from the same tags and the CMake files left out. Each `minacalc_*.cpp` compiles one of them inside its own namespace, so the three can be linked together, and `compute.h` gives it the C function `native.rs` calls.
 
+`native::run` is MinaCalc's single-rate `MinaSDCalc`, which the site uses: it scores a play, so short charts are scaled down (`grindscaler`). `native::run_all_rates` is the all-rates `MinaSDCalc` behind Etterna's song select MSD: no `grindscaler`, goal 0.93, one row of 8 values for each rate from 0.7x to 2.0x in 0.1 steps (`native::ALL_RATES`).
+
 The changes to Etterna's files are marked `dan-calc`, apart from the math calls. They make the native builds do what the wasm ones do:
 
 - The skill cap is 100 instead of 40, as in the wasm builds, which were patched the same way.

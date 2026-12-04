@@ -24,4 +24,7 @@ fn main() {
         let line: Vec<String> = msd.iter().map(|(k, v)| format!("{k} {v:.2}")).collect();
         println!("msd: {}", line.join(", "));
     }
+    if !result.tiles.is_empty() {
+        println!("tiles: {}", result.tiles.join(", "));
+    }
 }

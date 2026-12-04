@@ -10,10 +10,16 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
+mod tiles;
+
 use chart_pipeline::classifier::{ChartContext, ClassifyInput, DanVerdictHalf, Unported};
 use chart_pipeline::companella::classify_chart_with_companella;
+use chart_pipeline::lean::{chord_jack_rows, lean_classification};
 use chart_pipeline::msd::{compute_msd, MsdOptions};
+use dan_core::motion_features::motion_features;
+use dan_core::note_bpm::compute_note_bpm;
 use dan_core::parse_mania_beatmap;
+use dan_core::rice_shape::rice_shape;
 use dan_core::star_rating::calculate_mania_star_rating;
 use leoblack_parser::OsuFileParser;
 
@@ -64,6 +70,23 @@ pub struct Estimate {
     pub msd: Option<Vec<(String, f64)>>,
     pub vibro: Option<VibroAnalysis>,
     pub ln_ratio: f64,
+    /// The skill tiles the site's /maps shows for the chart, primary first,
+    /// read at `Options::rate`: the rice tile ids (4K `jack`, `tech`,
+    /// `speed`, `stamina`; 6K/7K `jack`, `tech`, `speed`, `stream`) when the
+    /// primary dan is rice, the LN skillset tags (4K `lnhybrid`,
+    /// `lntechnical`, `lnwalls`, `lnspeed`; 7K `lngeneral`, `lnrelease`,
+    /// `lninverse`, `lntech`) when it is LN. Empty with no dan.
+    pub tiles: Vec<String>,
+    tile_chart: tiles::TileChart,
+}
+
+impl Estimate {
+    /// `tiles`, filed by the caller's own MSD vector at `Options::rate` in
+    /// place of the one computed from the .osu (same keys as `msd`). Only 4K
+    /// rice tiles read the vector; other charts return `tiles` unchanged.
+    pub fn tiles_for_msd(&self, msd: &[(String, f64)]) -> Vec<String> {
+        self.tile_chart.tiles_with(&tiles::Values::from_pairs(msd))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -134,7 +157,8 @@ fn estimate_inner(osu_text: &str, options: &Options) -> Result<Estimate, Unporte
         ..Default::default()
     };
     let c = classify_chart_with_companella(&ctx, &input, msd.as_ref().map(|m| m.msd_values()))?;
-    Ok(Estimate {
+    let rate_values = msd.as_ref().map(|m| tiles::Values::from_pairs(&m.values));
+    let mut estimate = Estimate {
         key_count: c.key_count,
         supported: c.supported,
         primary: c.primary.as_ref().map(dan),
@@ -144,5 +168,46 @@ fn estimate_inner(osu_text: &str, options: &Options) -> Result<Estimate, Unporte
         msd: msd.map(|m| m.values),
         vibro: c.analysis.vibro_analysis.clone(),
         ln_ratio: c.ln_ratio,
-    })
+        tiles: Vec::new(),
+        tile_chart: tiles::TileChart::None,
+    };
+    let length_seconds = Some(jsmath::round(map.total_length / 1000.0)).filter(|s| s.is_finite() && *s > 0.0);
+    let tile_chart = match c.primary.as_ref().map(|p| p.kind) {
+        _ if !c.supported => tiles::TileChart::None,
+        None => tiles::TileChart::None,
+        Some("ln") => {
+            let mut tags: Vec<String> = Vec::new();
+            for hit in &c.analysis.patterns.patterns {
+                let id = hit.id.as_str();
+                if hit.score > 0.0 && tiles::LN_SKILLSET_TAGS.contains(&id) && !tags.iter().any(|t| t == id) {
+                    tags.push(id.to_string());
+                }
+            }
+            tiles::TileChart::Ln(tags)
+        }
+        Some(_) => {
+            // The chart's facts are read at 1.0x, as the site stores them.
+            let at_base = options.rate == 1.0 && options.od.is_none() && !options.vibro_adjusted;
+            let (base, base_msd) = if at_base {
+                (c, rate_values.clone())
+            } else {
+                let base_msd = compute_msd(osu_text, &MsdOptions { key_count: Some(map.key_count), include_ln_skill: true, ..Default::default() }, &map, Some(&parsed));
+                let base_input = ClassifyInput { rate: None, od_flag: None, adjust_vibro: false, ..input.clone() };
+                let base = classify_chart_with_companella(&ctx, &base_input, base_msd.as_ref().map(|m| m.msd_values()))?;
+                (base, base_msd.as_ref().map(|m| tiles::Values::from_pairs(&m.values)))
+            };
+            let kc = map.key_count as f64;
+            let lean = lean_classification(
+                base,
+                compute_note_bpm(osu_text),
+                motion_features(&map.notes, kc),
+                rice_shape(&map.notes, kc, map.timing_points.as_deref(), map.bpm),
+                chord_jack_rows(&map.notes),
+            );
+            tiles::rice_tile_chart(&lean, base_msd.as_ref(), length_seconds, options.rate)
+        }
+    };
+    estimate.tiles = tile_chart.tiles(rate_values.as_ref());
+    estimate.tile_chart = tile_chart;
+    Ok(estimate)
 }
