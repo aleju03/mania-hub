@@ -477,8 +477,8 @@ export function SearchCard({ entry, onOpen, preview, rate, starScale }: CardProp
         {/* A narrow card (four per row) drops the plays, then the diff count, rather than run under the buttons. */}
         <span className="@container flex min-w-0 flex-1 items-center gap-2 text-[11.5px] text-osu-l2/75">
           <DiffStarPill model={model} />
-          <Hairline />
-          <span className="tabular-nums">{formatDuration(entry.length)}</span>
+          {/* osu! reports no length for a chart whose last notes have no real time; nothing reads better than 0:00. */}
+          {entry.length > 0 ? <><Hairline /><span className="tabular-nums">{formatDuration(entry.length)}</span></> : null}
           <span className="flex min-w-0 items-center gap-2 @max-[225px]:hidden">
             <Hairline />
             <span className="truncate tabular-nums">{t`${formatPlays(entry.playCount)} plays`}</span>

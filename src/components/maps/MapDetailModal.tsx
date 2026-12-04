@@ -1177,18 +1177,25 @@ export function MapDetailModal({
   // length, LN count, OD and star rating at the rate played.
   const [fileStatsById, setFileStatsById] = useState<Record<number, ChartFileStats | null>>({});
   const fileStatsId = offCatalog && active ? active.beatmapId : null;
+  // osu! reports no length for a chart whose last notes have no real time, so
+  // a catalog chart without one takes its length from the file as well.
+  const fileLengthId = !offCatalog && !local && numbersKnown && active && active.beatmapId > 0 && active.length <= 0
+    ? active.beatmapId : null;
+  const fileFetchId = fileStatsId ?? fileLengthId;
   useEffect(() => {
-    if (fileStatsId == null || fileStatsById[fileStatsId] !== undefined) return;
-    getBeatmapFile({ data: { beatmapId: fileStatsId, beatmapsetId: setKnown ? entry.beatmapsetId : null } })
+    if (fileFetchId == null || fileStatsById[fileFetchId] !== undefined) return;
+    getBeatmapFile({ data: { beatmapId: fileFetchId, beatmapsetId: setKnown ? entry.beatmapsetId : null } })
       .then((result) => {
-        const beatmap = parseCachedManiaBeatmap(fileStatsId, result.content);
-        setFileStatsById((prev) => ({ ...prev, [fileStatsId]: chartFileStats(beatmap) }));
+        const beatmap = parseCachedManiaBeatmap(fileFetchId, result.content);
+        setFileStatsById((prev) => ({ ...prev, [fileFetchId]: chartFileStats(beatmap) }));
       })
       .catch(() => {
-        setFileStatsById((prev) => ({ ...prev, [fileStatsId]: null }));
+        setFileStatsById((prev) => ({ ...prev, [fileFetchId]: null }));
       });
-  }, [entry, fileStatsById, fileStatsId, setKnown]);
+  }, [entry, fileStatsById, fileFetchId, setKnown]);
   const fileStats = fileStatsId != null ? fileStatsById[fileStatsId] : undefined;
+  const catalogLength = !active ? 0 : fileLengthId == null ? active.length
+    : fileStatsById[fileLengthId] === undefined ? null : fileStatsById[fileLengthId]?.length ?? active.length;
   const fileStatsPending = fileStatsId != null && fileStats === undefined;
   // Off the catalog the file that gave the stats is also the one to preview.
   const filePreviewSet = useMemo(
@@ -1262,7 +1269,7 @@ export function MapDetailModal({
     ]
     : [
       { key: "bpm", value: numbersKnown ? realBpmStat ?? String(Math.round(active.bpm * playRate)) : null, label: t`BPM` },
-      { key: "length", value: numbersKnown ? formatDuration(Math.round(active.length / playRate)) : null },
+      { key: "length", value: numbersKnown && catalogLength != null ? formatDuration(Math.round(catalogLength / playRate)) : null },
       ...(local ? [] : [{ key: "plays", value: numbersKnown ? compactPlays(active.playCount) : null, label: t`plays` }]),
       {
         key: "ln",

@@ -2611,7 +2611,7 @@ function MapDetailsContent({
   const coverReady = decodedCover === cover;
 
   const detailStats: ReactNode[] = [
-    adjustedLength !== null ? <span key="length" className="font-bold tabular-nums text-white">{formatDuration(adjustedLength)}</span> : null,
+    adjustedLength ? <span key="length" className="font-bold tabular-nums text-white">{formatDuration(adjustedLength)}</span> : null,
     bpm && bpm > 0 ? (
       <span key="bpm"><span className="font-bold tabular-nums text-white">{Math.round(dominantMod === "DT" ? bpm * 1.5 : dominantMod === "HT" ? bpm * 0.75 : bpm)}</span> BPM</span>
     ) : null,
@@ -3274,8 +3274,7 @@ function FarmedCard({
       <MapCardFooter>
         <span className="flex min-w-0 flex-1 items-center gap-2.5 text-[11.5px] text-osu-l2/75">
           <StarRatingBadge stars={map.difficultyRating} large className="shrink-0" />
-          <Hairline />
-          <span className="tabular-nums">{formatDuration(length)}</span>
+          {length > 0 ? <><Hairline /><span className="tabular-nums">{formatDuration(length)}</span></> : null}
         </span>
         <OsuDirectButton beatmapsetId={map.beatmapsetId} />
         <OszButton beatmapsetId={map.beatmapsetId} />
@@ -3345,8 +3344,7 @@ function MostPlayedCard({
       <MapCardFooter>
         <span className="flex min-w-0 flex-1 items-center gap-2.5 text-[11.5px] text-osu-l2/75">
           <StarRatingBadge stars={map.difficultyRating} large className="shrink-0" />
-          <Hairline />
-          <span className="tabular-nums">{formatDuration(map.totalLength)}</span>
+          {map.totalLength > 0 ? <><Hairline /><span className="tabular-nums">{formatDuration(map.totalLength)}</span></> : null}
         </span>
         <OsuDirectButton beatmapsetId={map.beatmapsetId} />
         <OszButton beatmapsetId={map.beatmapsetId} />
