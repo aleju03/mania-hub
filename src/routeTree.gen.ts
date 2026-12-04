@@ -110,6 +110,7 @@ import { Route as HashiAuthorizeRouteImport } from './routes/hashi_.authorize'
 import { Route as HashiLatestDotjsonRouteImport } from './routes/hashi_.latest[.]json'
 import { Route as NewsCompanellaRouteImport } from './routes/news_.companella'
 import { Route as NewsPrismRouteImport } from './routes/news_.prism'
+import { Route as OsuDirectBeatmapsetIdRouteImport } from './routes/osu-direct.$beatmapsetId'
 import { Route as PacksCollectionsRouteImport } from './routes/packs_.collections'
 import { Route as PlayerUsernameRouteImport } from './routes/player/$username'
 import { Route as ReplayCommunityRouteImport } from './routes/replay_.community'
@@ -670,6 +671,11 @@ const NewsPrismRoute = NewsPrismRouteImport.update({
   path: '/news/prism',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OsuDirectBeatmapsetIdRoute = OsuDirectBeatmapsetIdRouteImport.update({
+  id: '/osu-direct/$beatmapsetId',
+  path: '/osu-direct/$beatmapsetId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PacksCollectionsRoute = PacksCollectionsRouteImport.update({
   id: '/packs_/collections',
   path: '/packs/collections',
@@ -1057,6 +1063,7 @@ export interface FileRoutesByFullPath {
   '/hashi/latest.json': typeof HashiLatestDotjsonRoute
   '/news/companella': typeof NewsCompanellaRoute
   '/news/prism': typeof NewsPrismRoute
+  '/osu-direct/$beatmapsetId': typeof OsuDirectBeatmapsetIdRoute
   '/packs/collections': typeof PacksCollectionsRoute
   '/player/$username': typeof PlayerUsernameRouteWithChildren
   '/replay/community': typeof ReplayCommunityRoute
@@ -1213,6 +1220,7 @@ export interface FileRoutesByTo {
   '/hashi/latest.json': typeof HashiLatestDotjsonRoute
   '/news/companella': typeof NewsCompanellaRoute
   '/news/prism': typeof NewsPrismRoute
+  '/osu-direct/$beatmapsetId': typeof OsuDirectBeatmapsetIdRoute
   '/packs/collections': typeof PacksCollectionsRoute
   '/player/$username': typeof PlayerUsernameRouteWithChildren
   '/replay/community': typeof ReplayCommunityRoute
@@ -1370,6 +1378,7 @@ export interface FileRoutesById {
   '/hashi_/latest.json': typeof HashiLatestDotjsonRoute
   '/news_/companella': typeof NewsCompanellaRoute
   '/news_/prism': typeof NewsPrismRoute
+  '/osu-direct/$beatmapsetId': typeof OsuDirectBeatmapsetIdRoute
   '/packs_/collections': typeof PacksCollectionsRoute
   '/player/$username': typeof PlayerUsernameRouteWithChildren
   '/replay_/community': typeof ReplayCommunityRoute
@@ -1528,6 +1537,7 @@ export interface FileRouteTypes {
     | '/hashi/latest.json'
     | '/news/companella'
     | '/news/prism'
+    | '/osu-direct/$beatmapsetId'
     | '/packs/collections'
     | '/player/$username'
     | '/replay/community'
@@ -1684,6 +1694,7 @@ export interface FileRouteTypes {
     | '/hashi/latest.json'
     | '/news/companella'
     | '/news/prism'
+    | '/osu-direct/$beatmapsetId'
     | '/packs/collections'
     | '/player/$username'
     | '/replay/community'
@@ -1840,6 +1851,7 @@ export interface FileRouteTypes {
     | '/hashi_/latest.json'
     | '/news_/companella'
     | '/news_/prism'
+    | '/osu-direct/$beatmapsetId'
     | '/packs_/collections'
     | '/player/$username'
     | '/replay_/community'
@@ -1996,6 +2008,7 @@ export interface RootRouteChildren {
   HashiLatestDotjsonRoute: typeof HashiLatestDotjsonRoute
   NewsCompanellaRoute: typeof NewsCompanellaRoute
   NewsPrismRoute: typeof NewsPrismRoute
+  OsuDirectBeatmapsetIdRoute: typeof OsuDirectBeatmapsetIdRoute
   PacksCollectionsRoute: typeof PacksCollectionsRoute
   PlayerUsernameRoute: typeof PlayerUsernameRouteWithChildren
   ReplayCommunityRoute: typeof ReplayCommunityRoute
@@ -2745,6 +2758,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsPrismRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/osu-direct/$beatmapsetId': {
+      id: '/osu-direct/$beatmapsetId'
+      path: '/osu-direct/$beatmapsetId'
+      fullPath: '/osu-direct/$beatmapsetId'
+      preLoaderRoute: typeof OsuDirectBeatmapsetIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/packs_/collections': {
       id: '/packs_/collections'
       path: '/packs/collections'
@@ -3366,6 +3386,7 @@ const rootRouteChildren: RootRouteChildren = {
   HashiLatestDotjsonRoute: HashiLatestDotjsonRoute,
   NewsCompanellaRoute: NewsCompanellaRoute,
   NewsPrismRoute: NewsPrismRoute,
+  OsuDirectBeatmapsetIdRoute: OsuDirectBeatmapsetIdRoute,
   PacksCollectionsRoute: PacksCollectionsRoute,
   PlayerUsernameRoute: PlayerUsernameRouteWithChildren,
   ReplayCommunityRoute: ReplayCommunityRoute,
