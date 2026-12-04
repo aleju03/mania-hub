@@ -691,7 +691,7 @@ export function DanEvidenceModal({ userId, username, keyCount, side, onClose, on
                                 </span>
                                 {sectionLabel ? (
                                   <span className="flex max-w-full items-baseline gap-1.5">
-                                    <span className="min-w-0 truncate text-[15px] font-black leading-none text-white">
+                                    <span className="min-w-0 truncate text-[15px] font-black leading-tight text-white">
                                       {sectionBeyond ? ">" : section.verified ? "" : "~"}{sectionLabel}
                                     </span>
                                     {section.dan && !sectionBeyond ? (
