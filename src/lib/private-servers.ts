@@ -21,12 +21,13 @@ export const PRIVATE_SERVERS: readonly PrivateServer[] = [
   { key: "titanic", name: "osu!Titanic", domains: ["titanic.sh"] },
   { key: "datenshi", name: "Datenshi", domains: ["datenshi.pw"] },
   { key: "sunrise", name: "Sunrise", domains: ["sunrize.uk"] },
-  { key: "torii", name: "Torii", domains: ["shikkesora.com"] },
+  { key: "torii", name: "Torii", domains: ["shikkesora.com", "toriinova.com"] },
   { key: "redstar", name: "osu!Redstar", domains: ["redstar.moe"] },
   { key: "nolimits", name: "NoLimits", domains: ["osunolimits.dev"] },
   { key: "mellowosu", name: "mellowosu", domains: ["mellowosu.ru"] },
   { key: "nekosu", name: "Nekosu", domains: ["neko.org.es"] },
   { key: "seventwentyseven", name: "SevenTwentySeven", domains: ["seventwentyseven.xyz"] },
+  { key: "morasooma", name: "Morasooma", domains: ["morasooma.net"] },
 ];
 
 export function privateServer(key: string): PrivateServer | undefined {
