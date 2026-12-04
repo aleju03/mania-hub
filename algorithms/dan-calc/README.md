@@ -81,6 +81,7 @@ if let Some(dan) = result.primary {
 | `vibro` | Which sections can be played by vibro, when any |
 | `ln_ratio` | The share of notes that are long notes |
 | `tiles` | The skill tiles the site's /maps shows for the chart at that rate, primary first (see below) |
+| `tile_tags` | Each tile with the pattern tags behind it, strongest first (see below) |
 
 Each dan (`Dan`) has:
 
@@ -98,7 +99,9 @@ Each dan (`Dan`) has:
 
 `tiles` holds the ids the site files the chart under. When the primary dan is rice they are the rice tiles: `jack`, `tech`, `speed` and `stamina` on 4K, and `jack`, `tech`, `speed` and `stream` on 6K and 7K. Two tiles (`["tech", "speed"]`) is a chart that sits between them. When the primary dan is LN they are the LN skillsets the chart shows: `lnhybrid`, `lntechnical`, `lnwalls` and `lnspeed` on 4K, and `lngeneral`, `lnrelease`, `lninverse` and `lntech` on 7K. With no dan the list is empty.
 
-A rice chart's tiles read its patterns at 1.0x and its MSD at the rate, as a play at that rate is filed. `Estimate::tiles_for_msd` files the same chart by an MSD vector of your own instead, with the same keys as `msd`. Only 4K rice tiles read the vector, so other charts give back `tiles`.
+`tile_tags` pairs each tile with the pattern tags behind it that the chart carries, strongest first: `chordjack` and `speedjack` under 4K `jack`, `delay` under 6K/7K `speed`, and `chordstream` and `bracket` under 6K/7K `stream`. A 7K chart of brackets gives `[("stream", ["bracket"])]`. The other tiles have none.
+
+A rice chart's tiles read its patterns at 1.0x and its MSD at the rate, as a play at that rate is filed. `Estimate::tiles_for_msd` (and `tile_tags_for_msd`) files the same chart by an MSD vector of your own instead, with the same keys as `msd`. Only 4K rice tiles read the vector, so other charts give back `tiles`.
 
 ```rust
 let mine = vec![("Overall".to_string(), 24.1), ("Stream".to_string(), 23.8) /* ... */];

@@ -179,6 +179,7 @@ pub(crate) struct ChartFacts {
     key_count: f64,
     reads_ln: bool,
     patterns: Vec<String>,
+    pattern_scores: Vec<(String, f64)>,
     jack_demand: bool,
     jack_share: Option<f64>,
     stream_share: Option<f64>,
@@ -635,6 +636,7 @@ fn chart_facts(parsed: &Js, msd: Option<&Values>, length_seconds: Option<f64>) -
         motion: read_motion_features(motion),
         length_seconds,
         patterns,
+        pattern_scores,
     }
 }
 
@@ -1024,5 +1026,31 @@ impl TileChart {
             }
             _ => self.tiles(Some(msd)),
         }
+    }
+
+    /// For each tile, the pattern tags behind it that the chart carries
+    /// (the tile's own tags past their tag line), strongest first. A tag
+    /// that is the tile's own id is left out.
+    pub(crate) fn tile_tags(&self, tiles: &[String]) -> Vec<(String, Vec<String>)> {
+        tiles
+            .iter()
+            .map(|tile| {
+                let tags = match self {
+                    TileChart::Rice { facts, .. } => {
+                        let tags = rice_buckets(facts.key_count).iter().find(|b| b.id == tile.as_str()).map_or(&[][..], |b| b.tags);
+                        let mut carried: Vec<(String, f64)> = facts
+                            .pattern_scores
+                            .iter()
+                            .filter(|(id, _)| id != tile && tags.contains(&id.as_str()) && facts.patterns.contains(id))
+                            .cloned()
+                            .collect();
+                        carried.sort_by(|a, b| b.1.total_cmp(&a.1));
+                        carried.into_iter().map(|(id, _)| id).collect()
+                    }
+                    _ => Vec::new(),
+                };
+                (tile.clone(), tags)
+            })
+            .collect()
     }
 }

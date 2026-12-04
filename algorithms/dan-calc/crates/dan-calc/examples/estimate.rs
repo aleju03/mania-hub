@@ -25,6 +25,7 @@ fn main() {
         println!("msd: {}", line.join(", "));
     }
     if !result.tiles.is_empty() {
-        println!("tiles: {}", result.tiles.join(", "));
+        let line: Vec<String> = result.tile_tags.iter().map(|(tile, tags)| if tags.is_empty() { tile.clone() } else { format!("{tile} ({})", tags.join(", ")) }).collect();
+        println!("tiles: {}", line.join(", "));
     }
 }

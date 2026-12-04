@@ -77,6 +77,11 @@ pub struct Estimate {
     /// `lntechnical`, `lnwalls`, `lnspeed`; 7K `lngeneral`, `lnrelease`,
     /// `lninverse`, `lntech`) when it is LN. Empty with no dan.
     pub tiles: Vec<String>,
+    /// Each tile of `tiles` with the pattern tags behind it the chart carries,
+    /// strongest first: `chordjack`/`speedjack` under 4K `jack`, `delay`
+    /// under 6K/7K `speed`, `chordstream`/`bracket` under 6K/7K `stream`.
+    /// Empty for the other tiles.
+    pub tile_tags: Vec<(String, Vec<String>)>,
     tile_chart: tiles::TileChart,
 }
 
@@ -86,6 +91,11 @@ impl Estimate {
     /// rice tiles read the vector; other charts return `tiles` unchanged.
     pub fn tiles_for_msd(&self, msd: &[(String, f64)]) -> Vec<String> {
         self.tile_chart.tiles_with(&tiles::Values::from_pairs(msd))
+    }
+
+    /// `tile_tags` for the tiles `tiles_for_msd` gives.
+    pub fn tile_tags_for_msd(&self, msd: &[(String, f64)]) -> Vec<(String, Vec<String>)> {
+        self.tile_chart.tile_tags(&self.tiles_for_msd(msd))
     }
 }
 
@@ -169,6 +179,7 @@ fn estimate_inner(osu_text: &str, options: &Options) -> Result<Estimate, Unporte
         vibro: c.analysis.vibro_analysis.clone(),
         ln_ratio: c.ln_ratio,
         tiles: Vec::new(),
+        tile_tags: Vec::new(),
         tile_chart: tiles::TileChart::None,
     };
     let length_seconds = Some(jsmath::round(map.total_length / 1000.0)).filter(|s| s.is_finite() && *s > 0.0);
@@ -208,6 +219,7 @@ fn estimate_inner(osu_text: &str, options: &Options) -> Result<Estimate, Unporte
         }
     };
     estimate.tiles = tile_chart.tiles(rate_values.as_ref());
+    estimate.tile_tags = tile_chart.tile_tags(&estimate.tiles);
     estimate.tile_chart = tile_chart;
     Ok(estimate)
 }
