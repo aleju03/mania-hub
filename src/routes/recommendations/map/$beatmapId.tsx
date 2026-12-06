@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
-import type { I18n, MessageDescriptor } from "@lingui/core";
+import type { I18n } from "@lingui/core";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, BarChart3, Clock3, ExternalLink, Gauge, Keyboard, Music2, Star, Target } from "lucide-react";
@@ -129,7 +129,7 @@ export const Route = createFileRoute("/recommendations/map/$beatmapId")({
   }),
   head: ({ match }) => pageSeo({
     title: "Recommended Map Detail",
-    description: "osu!mania recommended map detail with difficulty metrics, radar chart, density timeline, and chart preview.",
+    description: "osu!mania recommended map detail with difficulty metrics, density timeline, and chart preview.",
     path: `/recommendations/map/${match.params.beatmapId}`,
     origin: match.context.origin,
     imageKind: "farm-helper",
@@ -222,7 +222,6 @@ function FarmMapDetailPage() {
     () => buildMapMetrics(selectedBeatmap, analysisState.status === "ready" ? analysisState.entry : null, i18n, farmRate, shownDanLabel),
     [analysisState, farmRate, i18n, shownDanLabel, selectedBeatmap],
   );
-  const radarReady = analysisState.status === "ready" && metrics.radar.some((axis) => axis.value > 0);
   const osuUrl = selectedBeatmap?.url ?? (beatmapset ? `https://osu.ppy.sh/beatmapsets/${beatmapset.id}#mania/${selectedBeatmapId ?? beatmapId}` : `https://osu.ppy.sh/beatmaps/${beatmapId}`);
   const coverUrl = beatmapset?.covers["cover@2x"] ?? beatmapset?.covers.cover ?? beatmapset?.covers.card ?? "";
   const cardUrl = beatmapset?.covers.card ?? beatmapset?.covers.list ?? coverUrl;
@@ -363,17 +362,7 @@ function FarmMapDetailPage() {
                     </div>
                     <BarChart3 className="h-4 w-4 text-osu-pink" />
                   </div>
-                  <div className="mt-2 grid gap-4 sm:grid-cols-[minmax(0,300px)_minmax(0,1fr)] sm:items-center">
-                    <div className="mx-auto w-full max-w-[340px]">
-                      {radarReady ? (
-                        <RadarChart axes={metrics.radar} />
-                      ) : analysisState.status === "loading" || analysisState.status === "idle" ? (
-                        <AnalysisLoadingState />
-                      ) : (
-                        <AnalysisUnavailableState />
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                       <MetricTile icon={<Keyboard className="h-3.5 w-3.5" />} label={t`objects`} value={formatNumber(metrics.objects)} />
                       <MetricTile icon={<Activity className="h-3.5 w-3.5" />} label={t`avg nps`} value={metrics.avgNps.toFixed(1)} />
                       <MetricTile icon={<Target className="h-3.5 w-3.5" />} label={t`OD`} value={metrics.od.toFixed(1)} />
@@ -400,7 +389,6 @@ function FarmMapDetailPage() {
                           }
                         />
                       ) : null}
-                    </div>
                   </div>
                 </section>
               </div>
@@ -521,20 +509,6 @@ function normalizeBeatmap(beatmap: OsuBeatmap): DetailBeatmap {
   };
 }
 
-// The 8-family pattern mix stored in the backend catalog, in the same order
-// the /maps PatternRadar uses. Values are already normalized to the chart's
-// dominant family (max = 1).
-const RADAR_AXES: Array<{ id: string; label: MessageDescriptor }> = [
-  { id: "jack", label: msg`Jack` },
-  { id: "stream", label: msg`Stream` },
-  { id: "jumpstream", label: msg`Jumpstream` },
-  { id: "handstream", label: msg`Handstream` },
-  { id: "stamina", label: msg`Stamina` },
-  { id: "chordjack", label: msg`Chordjack` },
-  { id: "tech", label: msg`Tech` },
-  { id: "ln", label: msg`LN` },
-];
-
 const MSD_SKILLSETS = ["Stream", "Jumpstream", "Handstream", "Stamina", "JackSpeed", "Chordjack", "Technical"];
 
 function buildMapMetrics(selected: DetailBeatmap | null, entry: LiveMapSearchEntry | null, i18n: I18n, rate = 1, shownDanLabel: MapDanLabel = (label) => label) {
@@ -581,149 +555,11 @@ function buildMapMetrics(selected: DetailBeatmap | null, entry: LiveMapSearchEnt
     danImage: dan
       ? getDanTierImageSrc(dan.label, dan.family === "ln" ? "ln" : undefined, entry?.keyCount ?? 4)
       : null,
-    radar: entry
-      ? RADAR_AXES.map((axis) => ({ label: i18n._(axis.label), value: clamp01(entry.patterns[axis.id] ?? 0) }))
-      : [],
   };
 }
 
 function getFarmSpeedRate(speed: LiveFarmHelperSpeedBucket | undefined): number {
   return speed ? SPEED_RATES[speed] : 1;
-}
-
-function RadarChart({ axes }: { axes: Array<{ label: string; value: number }> }) {
-  const { t } = useLingui();
-  const size = 380;
-  const center = size / 2;
-  const maxRadius = 112;
-  const labelRadius = 150;
-  const points = axes.map((axis, index) => {
-    const angle = (-Math.PI / 2) + (index / axes.length) * Math.PI * 2;
-    const radius = maxRadius * clamp01(axis.value);
-    return {
-      label: axis.label,
-      labelLines: splitRadarLabel(axis.label),
-      value: axis.value,
-      x: center + Math.cos(angle) * radius,
-      y: center + Math.sin(angle) * radius,
-      labelX: center + Math.cos(angle) * labelRadius,
-      labelY: center + Math.sin(angle) * labelRadius,
-      axisX: center + Math.cos(angle) * maxRadius,
-      axisY: center + Math.sin(angle) * maxRadius,
-    };
-  });
-  const polygon = points.map((point) => `${point.x},${point.y}`).join(" ");
-  const rings = [0.33, 0.66, 1];
-
-  return (
-    <div className="mt-2 flex justify-center">
-      <svg viewBox={`0 0 ${size} ${size}`} className="h-[300px] w-full max-w-[350px] text-osu-pink" role="img" aria-label={t`Difficulty radar chart`}>
-        {rings.map((ring) => {
-          const ringPoints = axes.map((_, index) => {
-            const angle = (-Math.PI / 2) + (index / axes.length) * Math.PI * 2;
-            const radius = maxRadius * ring;
-            return `${center + Math.cos(angle) * radius},${center + Math.sin(angle) * radius}`;
-          }).join(" ");
-          return <polygon key={ring} points={ringPoints} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />;
-        })}
-        {points.map((point) => (
-          <line key={point.label} x1={center} y1={center} x2={point.axisX} y2={point.axisY} stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-        ))}
-        <polygon points={polygon} fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="2" />
-        {points.map((point) => (
-          <g key={point.label}>
-            <circle cx={point.x} cy={point.y} r="3" fill="currentColor" />
-            <text
-              x={point.labelX}
-              y={point.labelY - (point.labelLines.length > 1 ? 5 : 0)}
-              textAnchor={point.labelX < center - 4 ? "end" : point.labelX > center + 4 ? "start" : "middle"}
-              dominantBaseline="middle"
-              className="fill-osu-f1 text-[11px] font-black uppercase"
-            >
-              {point.labelLines.map((line, index) => (
-                <tspan key={line} x={point.labelX} dy={index === 0 ? 0 : 13}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
-
-function splitRadarLabel(label: string): string[] {
-  const normalized = label.toLowerCase();
-  if (normalized === "chordstream") return ["Chord", "stream"];
-  if (normalized === "chordjack") return ["Chord", "jack"];
-  if (normalized === "jumpstream") return ["Jump", "stream"];
-  if (normalized === "handstream") return ["Hand", "stream"];
-  if (normalized === "dumpstream") return ["Dump", "stream"];
-  return [label];
-}
-
-function AnalysisLoadingState() {
-  const { t } = useLingui();
-  return (
-    <div className="mt-2 flex justify-center">
-      <svg viewBox="0 0 380 380" className="h-[300px] w-full max-w-[350px]" role="img" aria-label={t`Loading map shape analysis`}>
-        {[0.33, 0.66, 1].map((ring) => (
-          <polygon
-            key={ring}
-            points={radarLoadingPolygonPoints(190, 112 * ring, 8)}
-            fill="none"
-            stroke="rgba(255,255,255,0.1)"
-            strokeWidth="1"
-          />
-        ))}
-        {Array.from({ length: 8 }, (_, index) => {
-          const angle = (-Math.PI / 2) + (index / 8) * Math.PI * 2;
-          return (
-            <line
-              key={index}
-              x1="190"
-              y1="190"
-              x2={190 + Math.cos(angle) * 112}
-              y2={190 + Math.sin(angle) * 112}
-              stroke="rgba(255,255,255,0.08)"
-              strokeWidth="1"
-            />
-          );
-        })}
-        <polygon
-          points={radarLoadingPolygonPoints(190, 70, 8)}
-          fill="rgba(255,102,171,0.12)"
-          stroke="rgba(255,102,171,0.45)"
-          strokeWidth="2"
-          className="animate-pulse"
-        />
-        {Array.from({ length: 8 }, (_, index) => {
-          const angle = (-Math.PI / 2) + (index / 8) * Math.PI * 2;
-          const x = 190 + Math.cos(angle) * 150;
-          const y = 190 + Math.sin(angle) * 150;
-          return <circle key={index} cx={x} cy={y} r="12" className="fill-osu-b3/45 animate-pulse" />;
-        })}
-      </svg>
-    </div>
-  );
-}
-
-function AnalysisUnavailableState() {
-  const { t } = useLingui();
-  return (
-    <div className="mt-4 rounded-md border border-osu-b3/20 bg-osu-b5/35 px-3 py-10 text-center">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-osu-f1">{t`analysis unavailable`}</div>
-      <div className="mt-1 text-[12px] font-semibold text-osu-l2">{t`This chart isn't analyzed yet.`}</div>
-    </div>
-  );
-}
-
-function radarLoadingPolygonPoints(center: number, radius: number, count: number): string {
-  return Array.from({ length: count }, (_, index) => {
-    const angle = (-Math.PI / 2) + (index / count) * Math.PI * 2;
-    return `${center + Math.cos(angle) * radius},${center + Math.sin(angle) * radius}`;
-  }).join(" ");
 }
 
 function CompactRow({ label, value }: { label: string; value: string }) {
@@ -1025,10 +861,6 @@ function hasFarmVerdictContext(context: FarmMapContext | null): boolean {
     context.peerFraction != null ||
     context.median != null
   ));
-}
-
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
 }
 
 // The board only sees the player's top plays, so a lane with no score of

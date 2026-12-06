@@ -5058,8 +5058,8 @@ msgid "Analysis is scheduled. This rating will update here automatically when th
 msgstr "Analysis is scheduled. This rating will update here automatically when the result is ready. Some plays may not qualify for a rating."
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "analysis unavailable"
-msgstr "analysis unavailable"
+#~ msgid "analysis unavailable"
+#~ msgstr "analysis unavailable"
 
 #: src/routes/privacy.tsx
 msgid "Analytics And Logs"
@@ -7236,7 +7236,6 @@ msgstr "Chord"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Chordjack"
 msgstr "Chordjack"
 
@@ -7299,8 +7298,8 @@ msgid "Cirno fumo"
 msgstr "Cirno fumo"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "CJ"
-msgstr "CJ"
+#~ msgid "CJ"
+#~ msgstr "CJ"
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "Claim"
@@ -9891,8 +9890,8 @@ msgid "Difficulty"
 msgstr "Difficulty"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "Difficulty radar chart"
-msgstr "Difficulty radar chart"
+#~ msgid "Difficulty radar chart"
+#~ msgstr "Difficulty radar chart"
 
 #: src/components/supporter/ThemeReadabilityPanel.tsx
 msgid "Dim"
@@ -13159,7 +13158,6 @@ msgstr "Handjack"
 #: src/lib/pattern-labels.ts
 #: src/lib/skill-axes.ts
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Handstream"
 msgstr "Handstream"
 
@@ -13994,8 +13992,8 @@ msgid "HP bar marker"
 msgstr "HP bar marker"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "HS"
-msgstr "HS"
+#~ msgid "HS"
+#~ msgstr "HS"
 
 #: src/lib/goal-format.ts
 msgid "HT/DC"
@@ -14740,13 +14738,12 @@ msgstr "Its name"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Jack"
 msgstr "Jack"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "JACK"
-msgstr "JACK"
+#~ msgid "JACK"
+#~ msgstr "JACK"
 
 #: src/lib/pack-run.ts
 msgid "Jackhammer"
@@ -14829,8 +14826,8 @@ msgstr "Joke or broken"
 #~ msgstr "Journal"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "JS"
-msgstr "JS"
+#~ msgid "JS"
+#~ msgstr "JS"
 
 #: src/components/replay/ReplaySideBySideView.tsx
 msgid "Judged"
@@ -14888,7 +14885,6 @@ msgstr "Jump to a page"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Jumpstream"
 msgstr "Jumpstream"
 
@@ -15876,7 +15872,6 @@ msgid "Live updates on"
 msgstr "Live updates on"
 
 #: src/components/maps/MapDetailModal.tsx
-#: src/components/maps/PatternRadar.tsx
 #: src/components/me/dynamic-renders/controls.tsx
 #: src/components/me/GoalsPanel.tsx
 #: src/components/player/ActivityPanel.tsx
@@ -15893,7 +15888,6 @@ msgstr "Live updates on"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 #: src/routes/skins.tsx
 msgid "LN"
 msgstr "LN"
@@ -16201,8 +16195,8 @@ msgid "Loading image…"
 msgstr "Loading image…"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "Loading map shape analysis"
-msgstr "Loading map shape analysis"
+#~ msgid "Loading map shape analysis"
+#~ msgstr "Loading map shape analysis"
 
 #: src/components/maps/MapSearchSection.tsx
 #: src/routes/maps.tsx
@@ -21305,12 +21299,12 @@ msgid "Pattern mix"
 msgstr "Pattern mix"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Pattern profile"
-msgstr "Pattern profile"
+#~ msgid "Pattern profile"
+#~ msgstr "Pattern profile"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "Pattern radar chart"
-msgstr "Pattern radar chart"
+#~ msgid "Pattern radar chart"
+#~ msgstr "Pattern radar chart"
 
 #: src/routes/developers.tsx
 msgid "Pattern ratings by id."
@@ -27895,8 +27889,8 @@ msgid "Stairs"
 msgstr "Stairs"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "STAM"
-msgstr "STAM"
+#~ msgid "STAM"
+#~ msgstr "STAM"
 
 #: src/components/maps/MapDetailModal.tsx
 #: src/components/player/ActivityPanel.tsx
@@ -27905,7 +27899,6 @@ msgstr "STAM"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Stamina"
 msgstr "Stamina"
 
@@ -28249,13 +28242,12 @@ msgstr "Streak"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Stream"
 msgstr "Stream"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "STREAM"
-msgstr "STREAM"
+#~ msgid "STREAM"
+#~ msgstr "STREAM"
 
 #: src/components/maps/MapDetailModal.tsx
 msgid "Streams"
@@ -28885,13 +28877,12 @@ msgstr "Tear open booster packs of maniacards: random osu!mania players minted a
 #: src/lib/pattern-labels.ts
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Tech"
 msgstr "Tech"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "TECH"
-msgstr "TECH"
+#~ msgid "TECH"
+#~ msgstr "TECH"
 
 #: src/components/maps/MapDetailModal.tsx
 #: src/components/prism/PrismVisualizer.tsx
@@ -31110,8 +31101,8 @@ msgstr "This chart is not in the map catalog, so there is nothing to show beyond
 #~ msgstr "This chart is OD {0}, and {mashedCount} of its {1} sections score higher mashed than played as written, so Prism rates them as mashed. They show in white on the strip, over their as-written demand."
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "This chart isn't analyzed yet."
-msgstr "This chart isn't analyzed yet."
+#~ msgid "This chart isn't analyzed yet."
+#~ msgstr "This chart isn't analyzed yet."
 
 #: src/components/player/SkillPlaysExplorer.tsx
 msgid "This chart was edited after this play was set, so the play cannot be matched to the chart's current notes and does not count toward dan."

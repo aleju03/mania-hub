@@ -18,7 +18,6 @@ import { parseCachedManiaBeatmap } from "../../lib/parsed-beatmap-cache";
 import type { ManiaBeatmap } from "../../lib/beatmap-parser";
 import { calculateManiaStarRating } from "../../lib/mania-star-rating";
 import { AdminRemovePlayButton } from "./AdminRemovePlayButton";
-import { PatternRadar } from "./PatternRadar";
 import { danScaleContextFor, formatDanValue, getDanTierImageSrc } from "../../lib/dan-images";
 import { DanProgressRail } from "./DanProgressRail";
 import { PlayResults } from "./PlayResults";
@@ -33,7 +32,7 @@ import { usesPrism } from "#dan/prism/switch";
 import { useNoDans, useWholeMapDans } from "../../store";
 import { useMapDanLabel } from "../../lib/use-map-dan-label";
 import { DAN_SKILLSET_META, msdSkillsetMeta } from "../../lib/skill-axes";
-import { FamilyPatternChip, PATTERN_COLOR, SubPatternChip, entryDiffs, osuBeatmapUrl, osuDirectUrl, oszDownloadUrl, patternLabel, subPatternTags, isLnSkillsetTag, lnSkillTiles, skillTiles, mapBannerUrl } from "./SearchCard";
+import { FamilyPatternChip, SubPatternChip, entryDiffs, osuBeatmapUrl, osuDirectUrl, oszDownloadUrl, subPatternTags, isLnSkillsetTag, lnSkillTiles, skillTiles, mapBannerUrl } from "./SearchCard";
 import { HoverTip } from "../ui/HoverTip";
 import { ChartLabelSection } from "./ChartLabelReport";
 import { useAuth } from "../../lib/auth-context";
@@ -393,7 +392,7 @@ function SpeedModBadge({ mod, rate, on, min, max, onToggle, onRate }: {
 const ANALYSIS_POLL_MS = 5_000;
 const ANALYSIS_WAIT_MS = 3 * 60_000;
 // Charts that never got their analysis while a modal waited, so reopening one
-// shows the pattern profile instead of loading again.
+// doesn't load again.
 const analysisGaveUp = new Set<number>();
 
 function PendingMsdBlock({ label }: { label?: string }) {
@@ -974,15 +973,9 @@ export function MapDetailModal({
     [entry, setKnown, local, numbersKnown, diffs],
   );
 
-  const patterns = useMemo(
-    () => (active ? Object.entries(active.patterns).sort((a, b) => b[1] - a[1]) : []),
-    [active],
-  );
-
   // The active diff's detected subfamily tags (bracket, speedjack, ...), all
   // of them: the modal is the exhaustive view, unlike the cards' capped strip.
-  // Just the primary: the modal's Pattern profile already lists every family
-  // with its number, so secondary chips here would say it twice.
+  // Just the primary family.
   // A stub has no pattern, which would leave an empty chip.
   const familyTags = useMemo(() => (active?.primaryPattern ? [active.primaryPattern] : []), [active]);
   const allSubTags = useMemo(
@@ -1018,8 +1011,8 @@ export function MapDetailModal({
   // full analysis (MSD, dan), which a job runs a moment later: poll the entry
   // until it lands, then refetch the analysis detail for it.
   // Only for a set loaded from osu! this visit, and only while the analysis
-  // row is still missing: a chart that was analyzed and has no MSD keeps its
-  // pattern profile.
+  // row is still missing: a chart that was analyzed and has no MSD stops
+  // waiting.
   const awaitingAnalysisId = status === "ready" && loadedSet != null && active && active.beatmapId > 0 && !active.msd
     && (analysisByBeatmap[active.beatmapId] === undefined || analysisByBeatmap[active.beatmapId]?.status === "missing")
     && !analysisGaveUp.has(active.beatmapId)
@@ -1430,37 +1423,6 @@ export function MapDetailModal({
                     {subTags.map((pattern) => (
                       <SubPatternChip key={pattern} pattern={pattern} />
                     ))}
-                  </div>
-                )}
-
-                {/* Pattern profile: radar + the raw numbers */}
-                {!active.msd && awaitingAnalysisId == null && patterns.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-osu-f1/55">{t`Pattern profile`}</span>
-                    <div className="grid items-center gap-3 rounded-lg bg-white/[0.04] p-3 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
-                      <div className="flex justify-center">
-                        <PatternRadar patterns={active.patterns} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                        {patterns.map(([pattern, value]) => {
-                          const color = PATTERN_COLOR[pattern] ?? "#cfcfe6";
-                          const isPrimary = pattern === active.primaryPattern;
-                          return (
-                            <div key={pattern} className="flex items-center justify-between gap-2">
-                              <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
-                                <span className={`truncate text-[11.5px] ${isPrimary ? "font-bold text-osu-l1" : "text-osu-l2"}`}>
-                                  {patternLabel(pattern)}
-                                </span>
-                              </span>
-                              <span className="shrink-0 text-[11.5px] font-semibold tabular-nums text-osu-l1">
-                                {(value * active.stars * 10).toFixed(1)}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
                   </div>
                 )}
 

@@ -5043,8 +5043,8 @@ msgid "Analysis is scheduled. This rating will update here automatically when th
 msgstr "已安排分析。结果准备好后，评级会在此处自动更新。部分成绩可能不符合评级要求。"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "analysis unavailable"
-msgstr "暂无分析"
+#~ msgid "analysis unavailable"
+#~ msgstr "暂无分析"
 
 #: src/routes/privacy.tsx
 msgid "Analytics And Logs"
@@ -7221,7 +7221,6 @@ msgstr "五押"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Chordjack"
 msgstr "大叠"
 
@@ -7284,8 +7283,8 @@ msgid "Cirno fumo"
 msgstr "琪露诺 fumo"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "CJ"
-msgstr "CJ"
+#~ msgid "CJ"
+#~ msgstr "CJ"
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "Claim"
@@ -9876,8 +9875,8 @@ msgid "Difficulty"
 msgstr "难度"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "Difficulty radar chart"
-msgstr "难度雷达图"
+#~ msgid "Difficulty radar chart"
+#~ msgstr "难度雷达图"
 
 #: src/components/supporter/ThemeReadabilityPanel.tsx
 msgid "Dim"
@@ -13133,7 +13132,6 @@ msgstr "三押叠"
 #: src/lib/pattern-labels.ts
 #: src/lib/skill-axes.ts
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Handstream"
 msgstr "三押切"
 
@@ -13964,8 +13962,8 @@ msgid "HP bar marker"
 msgstr "血条标记"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "HS"
-msgstr "HS"
+#~ msgid "HS"
+#~ msgstr "HS"
 
 #: src/lib/goal-format.ts
 msgid "HT/DC"
@@ -14702,13 +14700,12 @@ msgstr "名字"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Jack"
 msgstr "叠键"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "JACK"
-msgstr "叠键"
+#~ msgid "JACK"
+#~ msgstr "叠键"
 
 #: src/lib/pack-run.ts
 msgid "Jackhammer"
@@ -14791,8 +14788,8 @@ msgstr "恶搞或有问题"
 #~ msgstr "日志"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "JS"
-msgstr "JS"
+#~ msgid "JS"
+#~ msgstr "JS"
 
 #: src/components/replay/ReplaySideBySideView.tsx
 msgid "Judged"
@@ -14850,7 +14847,6 @@ msgstr "跳转到某一页"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Jumpstream"
 msgstr "双押切"
 
@@ -15838,7 +15834,6 @@ msgid "Live updates on"
 msgstr "实时更新已开启"
 
 #: src/components/maps/MapDetailModal.tsx
-#: src/components/maps/PatternRadar.tsx
 #: src/components/me/dynamic-renders/controls.tsx
 #: src/components/me/GoalsPanel.tsx
 #: src/components/player/ActivityPanel.tsx
@@ -15855,7 +15850,6 @@ msgstr "实时更新已开启"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 #: src/routes/skins.tsx
 msgid "LN"
 msgstr "LN"
@@ -16163,8 +16157,8 @@ msgid "Loading image…"
 msgstr "正在加载图片…"
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "Loading map shape analysis"
-msgstr "正在加载谱面形态分析"
+#~ msgid "Loading map shape analysis"
+#~ msgstr "正在加载谱面形态分析"
 
 #: src/components/maps/MapSearchSection.tsx
 #: src/routes/maps.tsx
@@ -21267,12 +21261,12 @@ msgid "Pattern mix"
 msgstr "键型构成"
 
 #: src/components/maps/MapDetailModal.tsx
-msgid "Pattern profile"
-msgstr "键型分布"
+#~ msgid "Pattern profile"
+#~ msgstr "键型分布"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "Pattern radar chart"
-msgstr "键型雷达图"
+#~ msgid "Pattern radar chart"
+#~ msgstr "键型雷达图"
 
 #: src/routes/developers.tsx
 msgid "Pattern ratings by id."
@@ -27849,8 +27843,8 @@ msgid "Stairs"
 msgstr "楼梯"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "STAM"
-msgstr "耐力"
+#~ msgid "STAM"
+#~ msgstr "耐力"
 
 #: src/components/maps/MapDetailModal.tsx
 #: src/components/player/ActivityPanel.tsx
@@ -27859,7 +27853,6 @@ msgstr "耐力"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Stamina"
 msgstr "耐力"
 
@@ -28203,13 +28196,12 @@ msgstr "连续天数"
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
 #: src/routes/news_.prism.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Stream"
 msgstr "切"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "STREAM"
-msgstr "切"
+#~ msgid "STREAM"
+#~ msgstr "切"
 
 #: src/components/maps/MapDetailModal.tsx
 msgid "Streams"
@@ -28839,13 +28831,12 @@ msgstr "撕开 maniacard 补充包：随机的 osu!mania 玩家被制成收藏�
 #: src/lib/pattern-labels.ts
 #: src/lib/skill-axes.ts
 #: src/routes/maps.tsx
-#: src/routes/recommendations/map/$beatmapId.tsx
 msgid "Tech"
 msgstr "技"
 
 #: src/components/maps/PatternRadar.tsx
-msgid "TECH"
-msgstr "技"
+#~ msgid "TECH"
+#~ msgstr "技"
 
 #: src/components/maps/MapDetailModal.tsx
 #: src/components/prism/PrismVisualizer.tsx
@@ -31056,8 +31047,8 @@ msgstr "这张谱面不在谱面库里，所以除了成绩本身没有别的可
 #~ msgstr ""
 
 #: src/routes/recommendations/map/$beatmapId.tsx
-msgid "This chart isn't analyzed yet."
-msgstr "这张谱面还没有被分析。"
+#~ msgid "This chart isn't analyzed yet."
+#~ msgstr "这张谱面还没有被分析。"
 
 #: src/components/player/SkillPlaysExplorer.tsx
 msgid "This chart was edited after this play was set, so the play cannot be matched to the chart's current notes and does not count toward dan."
