@@ -7730,6 +7730,10 @@ msgstr "代码块"
 msgid "Code rain"
 msgstr "代码雨"
 
+#: src/routes/hashi.tsx
+msgid "Code signing costs a few hundred dollars a year, so the installer isn't signed and Windows shows a warning before it runs. Some antivirus programs also flag it because it reads osu! while you play. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+msgstr "代码签名每年要花几百美元，所以安装程序没有签名，Windows 会在运行前显示警告。部分杀毒软件也会因为它在你游玩时读取 osu! 而报毒。点击“更多信息”，然后点击“仍要运行”。<0>源代码</0>在 GitHub 上，可以查看它具体做了什么。"
+
 #: src/components/replay/ReplayBrowseView.tsx
 msgid "Collapse"
 msgstr "收起"
@@ -25686,8 +25690,8 @@ msgid "Sends"
 msgstr "发送"
 
 #: src/routes/hashi.tsx
-msgid "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
-msgstr "把你的 mania 成绩发送到你的个人资料，显示任意模组的排行榜，坟场谱面也可以，并帮你练习打得不好的地方。"
+#~ msgid "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
+#~ msgstr "把你的 mania 成绩发送到你的个人资料，显示任意模组的排行榜，坟场谱面也可以，并帮你练习打得不好的地方。"
 
 #: src/routes/hashi.tsx
 #~ msgid "Sends your mania plays to your profile, shows leaderboards for graveyard maps and any mods, and helps you practice what went wrong."
@@ -27529,9 +27533,9 @@ msgstr "按星级从低到高排序 - 左键清除，右键切换降序"
 msgid "Soul shatter"
 msgstr "灵魂破碎"
 
-#: src/routes/bridge.tsx
-#~ msgid "Source code"
-#~ msgstr "源代码"
+#: src/routes/hashi.tsx
+msgid "Source code"
+msgstr "源代码"
 
 #: src/routes/hashi.tsx
 #~ msgid "Source code on GitHub"
@@ -30111,8 +30115,8 @@ msgid "The images uploaded, but the browser blocked the clipboard. Click Copy BB
 msgstr "图片已上传，但浏览器拦截了剪贴板。请再点一次复制 BBCode。"
 
 #: src/routes/hashi.tsx
-msgid "The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
-msgstr "安装程序没有签名，因为微软对代码签名收费，所以 Windows 会在运行前显示警告。点击“更多信息”，然后点击“仍要运行”。<0>源代码</0>在 GitHub 上，可以查看它具体做了什么。"
+#~ msgid "The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+#~ msgstr "安装程序没有签名，因为微软对代码签名收费，所以 Windows 会在运行前显示警告。点击“更多信息”，然后点击“仍要运行”。<0>源代码</0>在 GitHub 上，可以查看它具体做了什么。"
 
 #: src/routes/companella.tsx
 msgid "The integration backend is not reachable right now."
@@ -31759,6 +31763,10 @@ msgstr "占据了榜单第 {0} 名"
 #: src/components/supporter/frames/FrameDialogs.tsx
 msgid "Tools"
 msgstr "工具"
+
+#: src/routes/hashi.tsx
+msgid "Tools app for osu! and Etterna that also sends your plays to Mania Tracker, on any map and with any mods."
+msgstr "osu! 和 Etterna 的工具应用，也会把你的成绩发送到 Mania Tracker，任何谱面、任何模组都可以。"
 
 #: src/components/player/ProfileStatCards.tsx
 msgid "top"

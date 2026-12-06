@@ -35,7 +35,7 @@ export const Route = createFileRoute("/hashi")({
     const i18n = getI18n(match.context.locale);
     return pageSeo({
       title: "Hashi",
-      description: i18n._(msg`Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong.`),
+      description: i18n._(msg`Tools app for osu! and Etterna that also sends your plays to Mania Tracker, on any map and with any mods.`),
       path: "/hashi",
       origin: match.context.origin,
       imageTitle: "Hashi",
@@ -66,6 +66,14 @@ function useDetectedOs(fromServer: Os | null): Os | null {
 
 function OsLogo({ os, className }: { os: Os; className: string }) {
   return <img src={`/images/os/${os}.svg`} alt="" width={20} height={20} className={className} />;
+}
+
+function GithubMark({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden className={className} fill="currentColor">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  );
 }
 
 type Package = "exe" | "appimage" | "deb" | "rpm";
@@ -378,7 +386,7 @@ function BridgePage() {
             <img src={app.icon} alt="" width={80} height={80} className="h-20 w-20 rounded-full" />
             <h1 className="mt-4 text-2xl font-semibold text-white">{app.name}</h1>
             <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-osu-l2">
-              <Trans>Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong.</Trans>
+              <Trans>Tools app for osu! and Etterna that also sends your plays to Mania Tracker, on any map and with any mods.</Trans>
             </p>
 
             <Downloads downloads={release?.downloads ?? null} os={os} />
@@ -392,6 +400,11 @@ function BridgePage() {
               <span>{t`Windows and Linux`}</span>
               <span aria-hidden className={DIVIDER} />
               <span>{t`lazer and stable`}</span>
+              <span aria-hidden className={DIVIDER} />
+              <a href={MANIA_BRIDGE_SOURCE_URL} target="_blank" rel="noopener noreferrer" onClick={() => track("bridge_source_click")} className={SMALL_LINK}>
+                <GithubMark className="h-3.5 w-3.5" />
+                <Trans>Source code</Trans>
+              </a>
             </div>
           </div>
         </div>
@@ -427,7 +440,7 @@ function BridgePage() {
               <h2 className="text-[13px] font-semibold text-white"><Trans>On Windows</Trans></h2>
               <p className="mt-2">
                 <Trans>
-                  The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The{" "}
+                  Code signing costs a few hundred dollars a year, so the installer isn't signed and Windows shows a warning before it runs. Some antivirus programs also flag it because it reads osu! while you play. Click More info, then Run anyway. The{" "}
                   <a href={MANIA_BRIDGE_SOURCE_URL} target="_blank" rel="noopener noreferrer" onClick={() => track("bridge_source_click")} className={LINK}>source code</a> is on GitHub if you want to check what it does.
                 </Trans>
               </p>

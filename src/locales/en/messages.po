@@ -7745,6 +7745,10 @@ msgstr "Code block"
 msgid "Code rain"
 msgstr "Code rain"
 
+#: src/routes/hashi.tsx
+msgid "Code signing costs a few hundred dollars a year, so the installer isn't signed and Windows shows a warning before it runs. Some antivirus programs also flag it because it reads osu! while you play. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+msgstr "Code signing costs a few hundred dollars a year, so the installer isn't signed and Windows shows a warning before it runs. Some antivirus programs also flag it because it reads osu! while you play. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+
 #: src/components/replay/ReplayBrowseView.tsx
 msgid "Collapse"
 msgstr "Collapse"
@@ -25724,8 +25728,8 @@ msgid "Sends"
 msgstr "Sends"
 
 #: src/routes/hashi.tsx
-msgid "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
-msgstr "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
+#~ msgid "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
+#~ msgstr "Sends your mania plays to your profile, shows leaderboards for any mods even on graveyard maps, and helps you practice what went wrong."
 
 #: src/routes/hashi.tsx
 #~ msgid "Sends your mania plays to your profile, shows leaderboards for graveyard maps and any mods, and helps you practice what went wrong."
@@ -27575,9 +27579,9 @@ msgstr "Sorting lowest star rating first - left click to clear, right click for 
 msgid "Soul shatter"
 msgstr "Soul shatter"
 
-#: src/routes/bridge.tsx
-#~ msgid "Source code"
-#~ msgstr "Source code"
+#: src/routes/hashi.tsx
+msgid "Source code"
+msgstr "Source code"
 
 #: src/routes/hashi.tsx
 #~ msgid "Source code on GitHub"
@@ -30157,8 +30161,16 @@ msgid "The images uploaded, but the browser blocked the clipboard. Click Copy BB
 msgstr "The images uploaded, but the browser blocked the clipboard. Click Copy BBCode once more."
 
 #: src/routes/hashi.tsx
-msgid "The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
-msgstr "The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+#~ msgid "The installer isn't code signed, so Windows shows a warning before it runs and some antivirus programs may flag it. This happens to most small unsigned apps, more so ones that read osu! while it runs, as Hashi does. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+#~ msgstr "The installer isn't code signed, so Windows shows a warning before it runs and some antivirus programs may flag it. This happens to most small unsigned apps, more so ones that read osu! while it runs, as Hashi does. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+
+#: src/routes/hashi.tsx
+#~ msgid "The installer isn't code signed, so Windows shows a warning before it runs, and some antivirus programs flag it because it reads osu! while you play. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+#~ msgstr "The installer isn't code signed, so Windows shows a warning before it runs, and some antivirus programs flag it because it reads osu! while you play. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+
+#: src/routes/hashi.tsx
+#~ msgid "The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
+#~ msgstr "The installer isn't signed, because Microsoft charges for code signing, so Windows shows a warning before it runs. Click More info, then Run anyway. The <0>source code</0> is on GitHub if you want to check what it does."
 
 #: src/routes/companella.tsx
 msgid "The integration backend is not reachable right now."
@@ -31813,6 +31825,14 @@ msgstr "Took the board's #{0} spot"
 #: src/components/supporter/frames/FrameDialogs.tsx
 msgid "Tools"
 msgstr "Tools"
+
+#: src/routes/hashi.tsx
+#~ msgid "Tools app for osu! and Etterna that also lets you send unsubmitted plays to Mania Tracker."
+#~ msgstr "Tools app for osu! and Etterna that also lets you send unsubmitted plays to Mania Tracker."
+
+#: src/routes/hashi.tsx
+msgid "Tools app for osu! and Etterna that also sends your plays to Mania Tracker, on any map and with any mods."
+msgstr "Tools app for osu! and Etterna that also sends your plays to Mania Tracker, on any map and with any mods."
 
 #: src/components/player/ProfileStatCards.tsx
 msgid "top"
