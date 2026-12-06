@@ -713,6 +713,16 @@ describe("importReplaySkinFromOsk lazer LN bodies", () => {
     expect(result.settings.keymodeProfiles["4"].lazerBodies).toBe(true);
   });
 
+  it("follows a client picked by hand over the archive's own files", async () => {
+    const plain = await buildOsk(ini, ["mania-note1.png", "mania-key1.png"]);
+    const asLazer = await importReplaySkinFromOsk(plain, { targetKeyCount: 4, lazerBodies: true });
+    expect(asLazer.settings.keymodeProfiles["4"].lazerBodies).toBe(true);
+
+    const edited = await buildOsk(ini, ["mania-note1.png", "mania-key1.png"], { "skininfo.json": "{}" });
+    const asStable = await importReplaySkinFromOsk(edited, { targetKeyCount: 4, lazerBodies: false });
+    expect(asStable.settings.keymodeProfiles["4"].lazerBodies).toBe(false);
+  });
+
   it("leaves a stable skin unflagged, even over a lazer skin's base settings", async () => {
     const lazer = await importReplaySkinFromOsk(
       await buildOsk(ini, ["mania-note1.png", "mania-key1.png"], { "skininfo.json": "{}" }),

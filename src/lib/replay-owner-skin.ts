@@ -235,9 +235,9 @@ export async function rehydrateOwnerReplaySkinSettings(
     : rehydrated;
 }
 
-function withLazerBodies(settings: ReplaySkinSettings): ReplaySkinSettings {
+function withLazerBodies(settings: ReplaySkinSettings, lazerBodies = true): ReplaySkinSettings {
   const keymodeProfiles = Object.fromEntries(
-    Object.entries(settings.keymodeProfiles).map(([key, profile]) => [key, { ...profile, lazerBodies: true }]),
+    Object.entries(settings.keymodeProfiles).map(([key, profile]) => [key, { ...profile, lazerBodies }]),
   );
   return { ...settings, keymodeProfiles };
 }
@@ -675,7 +675,10 @@ export async function loadOwnerReplaySkin(
       record.settings, archive, targetKeyCount, record.private && access === "viewer",
     );
     if (!rehydrated) return null;
-    const settings = record.skin.lazer ? withLazerBodies(rehydrated) : rehydrated;
+    // A client picked by hand decides both ways; a detected one only adds.
+    const settings = record.skin.lazerManual
+      ? withLazerBodies(rehydrated, record.skin.lazer === true)
+      : record.skin.lazer ? withLazerBodies(rehydrated) : rehydrated;
     const { extractSkinSoundsFromArchive } = await import("./replay-skin-import");
     const sounds = await extractSkinSoundsFromArchive(archive);
     return { record, settings, sounds, archive };

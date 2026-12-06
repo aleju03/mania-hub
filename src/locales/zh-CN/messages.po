@@ -4666,6 +4666,10 @@ msgstr "Aero 窗口"
 msgid "After a row scores, it plays again from the first card and keeps its combo."
 msgstr "一排计分后会从第一张卡再打一遍，连击保留。"
 
+#: src/components/skins/SkinSettingsModal.tsx
+msgid "After changing this, re-render the previews in Edit previews."
+msgstr "修改后，请在“编辑预览”中重新渲染预览。"
+
 #: src/routes/hashi.tsx
 msgid "After each play"
 msgstr "每局之后"
@@ -6973,6 +6977,10 @@ msgstr "根据你的击打在游玩中改变歌曲速度。"
 #~ msgstr ""
 
 #: src/components/skins/SkinSettingsModal.tsx
+msgid "Changing the client failed. Try again."
+msgstr "修改客户端失败。请重试。"
+
+#: src/components/skins/SkinSettingsModal.tsx
 msgid "Changing the keymode label failed. Try again."
 msgstr "修改键数标签失败。请重试。"
 
@@ -7591,6 +7599,8 @@ msgid "client"
 msgstr "客户端"
 
 #: src/components/replay/ReplayInfo.tsx
+#: src/components/skins/SkinSettingsModal.tsx
+#: src/components/skins/SkinUploadModal.tsx
 #: src/routes/discord.tsx
 msgid "Client"
 msgstr "客户端"
@@ -15405,6 +15415,8 @@ msgstr "图层"
 msgid "Layout"
 msgstr "布局"
 
+#: src/components/skins/SkinSettingsModal.tsx
+#: src/components/skins/SkinUploadModal.tsx
 #: src/routes/skins.tsx
 msgid "lazer"
 msgstr "lazer"
@@ -27729,6 +27741,8 @@ msgstr "方形：空"
 msgid "SSR card"
 msgstr "SSR 卡"
 
+#: src/components/skins/SkinSettingsModal.tsx
+#: src/components/skins/SkinUploadModal.tsx
 #: src/routes/skins.tsx
 msgid "stable"
 msgstr "stable"

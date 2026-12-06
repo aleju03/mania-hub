@@ -14,6 +14,7 @@ import {
   normalizeSkinResolution,
   removeSkinScreenshot,
   setMySkinVisibility,
+  setSkinClient,
   setSkinHiddenKeymodes,
   setSkinSpecialKeymodes,
   SKIN_DESCRIPTION_MAX_LENGTH,
@@ -21,6 +22,7 @@ import {
   SKIN_RESOLUTION_PRESETS,
   skinScreenshotLabel,
   updateSkinDetails,
+  type SkinsClient,
   type SkinSummary,
   type SkinVisibility,
 } from "../../lib/skins";
@@ -29,6 +31,11 @@ import { useBodyScrollLock } from "../../lib/use-body-scroll-lock";
 const VISIBILITY_LABELS: Record<SkinVisibility, ReturnType<typeof msg>> = {
   public: msg`public`,
   private: msg`private`,
+};
+
+const CLIENT_LABELS: Record<SkinsClient, ReturnType<typeof msg>> = {
+  stable: msg`stable`,
+  lazer: msg`lazer`,
 };
 
 // Every owner-side control on one surface: name and description, keymode labels, visibility,
@@ -158,6 +165,17 @@ export function SkinSettingsModal({
     void run(
       () => setSkinHiddenKeymodes({ data: { id: skin.id, hiddenKeymodes: next } }),
       t`Changing the shown keymodes failed. Try again.`,
+    );
+  };
+
+  // Which client the skin is drawn for. Detection only knows lazer's own
+  // editor files, so a lazer edition zipped by hand needs this.
+  const client: SkinsClient = skin.lazer ? "lazer" : "stable";
+  const setClient = (next: SkinsClient) => {
+    if (next === client) return;
+    void run(
+      () => setSkinClient({ data: { id: skin.id, client: next } }),
+      t`Changing the client failed. Try again.`,
     );
   };
 
@@ -429,6 +447,28 @@ export function SkinSettingsModal({
 
               {!keymodesOnly && (
                 <>
+                  <SettingsRow label={t`Client`}>
+                    <div className="inline-flex items-center gap-1 rounded-lg bg-osu-b4/70 p-1">
+                      {(["stable", "lazer"] as const).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setClient(option)}
+                          disabled={busy}
+                          aria-pressed={client === option}
+                          className={`rounded-md px-4 py-1.5 text-[12px] font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                            client === option ? "bg-osu-pink/25 text-osu-pink-light" : "text-osu-f1 hover:text-osu-l2"
+                          }`}
+                        >
+                          {i18n._(CLIENT_LABELS[option])}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-osu-f1/70">
+                      <Trans>After changing this, re-render the previews in Edit previews.</Trans>
+                    </p>
+                  </SettingsRow>
+
                   <SettingsRow label={t`Visibility`}>
                     <div className="inline-flex items-center gap-1 rounded-lg bg-osu-b4/70 p-1">
                       {(["public", "private"] as const).map((option) => (

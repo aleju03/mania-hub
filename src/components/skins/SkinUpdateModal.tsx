@@ -25,6 +25,7 @@ import {
   finishSkinEdit,
   formatSkinFileSize,
   markSkinsListStale,
+  pickedSkinLazerBodies,
   SKIN_OSK_MAX_BYTES,
   SkinUploadError,
   startSkinEdit,
@@ -230,6 +231,7 @@ export function SkinUpdateModal({
       let lastPercent = -1;
       const result = await importReplaySkinFromOsk(picked, {
         targetKeyCount: 4,
+        lazerBodies: pickedSkinLazerBodies(skin),
         onProgress: (done, total) => {
           const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
           if (percent !== lastPercent) {

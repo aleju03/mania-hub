@@ -26,7 +26,7 @@ import {
   writeMyReplaySkinMemory,
 } from "../lib/replay-owner-skin";
 import { importReplaySkinFromOsk } from "../lib/replay-skin-import";
-import { canModerateSkinKeymodes, fetchSkinById, formatKeymodes, formatSkinFileSize, keymodeLabel, pingSkinView, readSkinsBrowseEntry, skinDownloadUrl, skinNoteShapeLabel, skinOskFileUrl, skinScreenshotLabel, type SkinSummary } from "../lib/skins";
+import { canModerateSkinKeymodes, fetchSkinById, formatKeymodes, formatSkinFileSize, keymodeLabel, pickedSkinLazerBodies, pingSkinView, readSkinsBrowseEntry, skinDownloadUrl, skinNoteShapeLabel, skinOskFileUrl, skinScreenshotLabel, type SkinSummary } from "../lib/skins";
 import { useSkinLike } from "../lib/use-liked-skins";
 import { pageSeo } from "../lib/seo";
 import { useScrollRestoreRef } from "../lib/use-scroll-restore";
@@ -183,6 +183,7 @@ function SkinDetailView({ loaded }: { loaded: SkinSummary | null }) {
       const blob = await response.blob();
       const result = await importReplaySkinFromOsk(new File([blob], `${skin.name}.osk`), {
         targetKeyCount: skin.keymodes[0] ?? 4,
+        lazerBodies: pickedSkinLazerBodies(skin),
       });
       const payload = dehydrateReplaySkinSettings(result.settings);
       const outcome = await setMyReplaySkin({ data: { skinId: skin.id, settingsJson: JSON.stringify(payload) } });

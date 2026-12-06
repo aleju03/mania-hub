@@ -48,11 +48,17 @@ import {
   uploadSkinPart,
   uploadSkinPreviewsParallel,
   skinPreviewUploadLabel,
+  type SkinsClient,
   type SkinSummary,
   type SkinVisibility,
 } from "../../lib/skins";
 import { useBodyScrollLock } from "../../lib/use-body-scroll-lock";
 
+
+const CLIENT_LABELS: Record<SkinsClient, ReturnType<typeof msg>> = {
+  stable: msg`stable`,
+  lazer: msg`lazer`,
+};
 
 const VISIBILITY_CHOICES: ReadonlyArray<{ value: SkinVisibility; label: ReturnType<typeof msg>; hint: ReturnType<typeof msg> }> = [
   { value: "public", label: msg`Everyone`, hint: msg`On /skins, anyone can download the .osk.` },
@@ -140,6 +146,10 @@ export function SkinUploadModal({
   // Public puts the skin on /skins for anyone to download; private keeps it to
   // the uploader and lets it front their replays without leaving the server.
   const [visibility, setVisibility] = useState<SkinVisibility>("public");
+  // The client the uploader picked, or null while the .osk's own files decide.
+  // A lazer edition zipped by hand has none of lazer's editor files, so it
+  // reads as stable until its uploader says otherwise.
+  const [clientPick, setClientPick] = useState<SkinsClient | null>(null);
   const [screenshots, setScreenshots] = useState<DraftScreenshot[]>([]);
   // A screenshot the uploader would rather have on the browse card than any of
   // the rendered playfields; null leaves the card to the cover keymode.
@@ -394,6 +404,7 @@ export function SkinUploadModal({
     setDragActive(false);
     setFile(null);
     setImported(null);
+    setClientPick(null);
     setError(null);
     setDuplicate(null);
     setPreviews(new Map());
@@ -488,6 +499,7 @@ export function SkinUploadModal({
       });
       setFile(picked);
       setImported(result);
+      setClientPick(null);
       // Hashing starts here, while the uploader is still filling the form, so
       // the publish click can ask the backend whether these exact bytes are
       // already on the site before it starts transferring them. Kept as the
@@ -555,7 +567,8 @@ export function SkinUploadModal({
     if (!imported) return;
     const keymodes = [...imported.summary.keymodes].sort((a, b) => (a === 4 ? -1 : b === 4 ? 1 : a - b));
     const patternFor = (keys: number) => patterns.get(keys) ?? null;
-    const signatureFor = (keys: number) => `${backdropFor(keys)}|${patternFor(keys)?.beatmapId ?? "builtin"}`;
+    // The client is part of the signature: picking the other one redraws.
+    const signatureFor = (keys: number) => `${backdropFor(keys)}|${patternFor(keys)?.beatmapId ?? "builtin"}|${imported.settings.keymodeProfiles[String(keys)]?.lazerBodies ? "lazer" : "stable"}`;
     const pending = keymodes.filter((keys) => renderedRef.current.get(keys) !== signatureFor(keys));
     if (pending.length === 0) return;
     let cancelled = false;
@@ -613,6 +626,26 @@ export function SkinUploadModal({
       cancelled = true;
     };
   }, [imported, backdropFor, patterns, ensureBackdropImage, t]);
+
+  const client: SkinsClient = clientPick
+    ?? (imported && Object.values(imported.settings.keymodeProfiles).some((profile) => profile.lazerBodies) ? "lazer" : "stable");
+  // Flips every keymode's hold drawing to the picked client; the render
+  // effect above sees the changed signature and redraws the previews.
+  const pickClient = useCallback((next: SkinsClient) => {
+    setClientPick(next);
+    // The client rides the upload ticket, so a retry after a failed upload
+    // starts a new one rather than publishing under the earlier pick.
+    ticketRef.current = null;
+    setImported((current) => current && {
+      ...current,
+      settings: {
+        ...current.settings,
+        keymodeProfiles: Object.fromEntries(
+          Object.entries(current.settings.keymodeProfiles).map(([key, profile]) => [key, { ...profile, lazerBodies: next === "lazer" }]),
+        ),
+      },
+    });
+  }, []);
 
   const addScreenshots = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -698,7 +731,7 @@ export function SkinUploadModal({
       if (!ticketRef.current) {
         const oskSha256 = oskHashRef.current?.file === file ? await oskHashRef.current.hash : null;
         const started = await startSkinUpload({
-          data: { name: trimmedName, author: author.trim(), description: description.trim(), oskSha256, visibility, resolution: resolution.trim() },
+          data: { name: trimmedName, author: author.trim(), description: description.trim(), oskSha256, visibility, resolution: resolution.trim(), client: clientPick },
         });
         if (!started.ok) {
           setStep("form");
@@ -829,7 +862,7 @@ export function SkinUploadModal({
       }
       setStep("form");
     }
-  }, [file, name, author, description, resolution, visibility, onPublished, previews, screenshots, coverKeymode, coverShot, hiddenKeymodes, backdropFor, patterns, t, i18n]);
+  }, [file, name, author, description, resolution, visibility, clientPick, onPublished, previews, screenshots, coverKeymode, coverShot, hiddenKeymodes, backdropFor, patterns, t, i18n]);
 
   const uploading = step === "uploading";
 
@@ -930,6 +963,8 @@ export function SkinUploadModal({
                     setResolution={setResolution}
                     visibility={visibility}
                     setVisibility={setVisibility}
+                    client={client}
+                    pickClient={pickClient}
                     screenshots={screenshots}
                     addScreenshots={addScreenshots}
                     renameScreenshot={renameScreenshot}
@@ -1194,6 +1229,8 @@ function FormStep({
   setResolution,
   visibility,
   setVisibility,
+  client,
+  pickClient,
   screenshots,
   addScreenshots,
   renameScreenshot,
@@ -1249,6 +1286,8 @@ function FormStep({
   setResolution: (resolution: string) => void;
   visibility: SkinVisibility;
   setVisibility: (visibility: SkinVisibility) => void;
+  client: SkinsClient;
+  pickClient: (client: SkinsClient) => void;
   screenshots: DraftScreenshot[];
   addScreenshots: (files: FileList | null) => Promise<void>;
   renameScreenshot: (index: number, label: string) => void;
@@ -1503,6 +1542,25 @@ function FormStep({
             ))}
           </datalist>
         </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-osu-f1/55"><Trans>Client</Trans></span>
+          <div className="inline-flex items-center gap-1 self-start rounded-lg bg-osu-b4 p-1">
+            {(["stable", "lazer"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                disabled={uploading}
+                onClick={() => pickClient(option)}
+                aria-pressed={client === option}
+                className={`rounded-md px-4 py-1.5 text-[12px] font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                  client === option ? "bg-osu-pink/25 text-osu-pink-light" : "text-osu-f1 hover:text-osu-l2"
+                }`}
+              >
+                {i18n._(CLIENT_LABELS[option])}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-osu-f1/55"><Trans>Visibility</Trans></span>
           <div className="flex gap-2">

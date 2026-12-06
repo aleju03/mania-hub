@@ -88,6 +88,9 @@ export async function importReplaySkinFromOsk(
     // it here. Besides avoiding a second unzip, that same archive keeps the
     // decoded image promises populated by this import for later rehydration.
     archive?: OskArchive;
+    // The client picked by hand for a catalog skin (pickedSkinLazerBodies).
+    // Left out, the archive's own lazer files decide.
+    lazerBodies?: boolean;
     // Parse progress over the asset references the skin.ini declares (the
     // slow part is extracting and decoding each image out of the zip).
     onProgress?: (done: number, total: number) => void;
@@ -210,7 +213,7 @@ export async function importReplaySkinFromOsk(
 
   // Set either way: profiles start from the base settings, which may still
   // carry the flag from a lazer skin imported before this one.
-  const lazerBodies = isLazerSkinArchive(lookup, skinIni);
+  const lazerBodies = options.lazerBodies ?? isLazerSkinArchive(lookup, skinIni);
   for (const [key, profile] of Object.entries(keymodeProfiles)) {
     keymodeProfiles[key] = { ...profile, lazerBodies };
   }

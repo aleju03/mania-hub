@@ -4681,6 +4681,10 @@ msgstr "Aero window"
 msgid "After a row scores, it plays again from the first card and keeps its combo."
 msgstr "After a row scores, it plays again from the first card and keeps its combo."
 
+#: src/components/skins/SkinSettingsModal.tsx
+msgid "After changing this, re-render the previews in Edit previews."
+msgstr "After changing this, re-render the previews in Edit previews."
+
 #: src/routes/hashi.tsx
 msgid "After each play"
 msgstr "After each play"
@@ -6988,6 +6992,10 @@ msgstr "Changes the song speed during the map based on your hits."
 #~ msgstr "Changes to total pp, existing plays, map data or the rating formula."
 
 #: src/components/skins/SkinSettingsModal.tsx
+msgid "Changing the client failed. Try again."
+msgstr "Changing the client failed. Try again."
+
+#: src/components/skins/SkinSettingsModal.tsx
 msgid "Changing the keymode label failed. Try again."
 msgstr "Changing the keymode label failed. Try again."
 
@@ -7606,6 +7614,8 @@ msgid "client"
 msgstr "client"
 
 #: src/components/replay/ReplayInfo.tsx
+#: src/components/skins/SkinSettingsModal.tsx
+#: src/components/skins/SkinUploadModal.tsx
 #: src/routes/discord.tsx
 msgid "Client"
 msgstr "Client"
@@ -15443,6 +15453,8 @@ msgstr "Layers"
 msgid "Layout"
 msgstr "Layout"
 
+#: src/components/skins/SkinSettingsModal.tsx
+#: src/components/skins/SkinUploadModal.tsx
 #: src/routes/skins.tsx
 msgid "lazer"
 msgstr "lazer"
@@ -27775,6 +27787,8 @@ msgstr "Square: empty"
 msgid "SSR card"
 msgstr "SSR card"
 
+#: src/components/skins/SkinSettingsModal.tsx
+#: src/components/skins/SkinUploadModal.tsx
 #: src/routes/skins.tsx
 msgid "stable"
 msgstr "stable"

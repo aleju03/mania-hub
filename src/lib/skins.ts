@@ -75,6 +75,9 @@ export interface SkinSummary {
   laneCover?: boolean | null;
   maniaStage?: boolean | null;
   lazer?: boolean | null;
+  // The client was picked by hand in the skin's settings (setSkinClient), so
+  // renders follow lazer over what the .osk's own files say.
+  lazerManual?: boolean;
   // The holds are Percy LNs: a tall body strip with its end drawn in.
   percy?: boolean | null;
   // Every distinct tap-note shape across the skin's keymodes, with the
@@ -607,7 +610,7 @@ async function resolveSkinsBackend(): Promise<SkinsBackend | null> {
 }
 
 export const startSkinUpload = createServerFn({ method: "POST" })
-  .validator((data: { name?: unknown; author?: unknown; description?: unknown; oskSha256?: unknown; visibility?: unknown; resolution?: unknown }) => ({
+  .validator((data: { name?: unknown; author?: unknown; description?: unknown; oskSha256?: unknown; visibility?: unknown; resolution?: unknown; client?: unknown }) => ({
     name: typeof data.name === "string" ? data.name.slice(0, 80) : "",
     author: typeof data.author === "string" ? data.author.slice(0, SKIN_AUTHOR_MAX_LENGTH) : "",
     description: typeof data.description === "string" ? data.description.slice(0, SKIN_DESCRIPTION_MAX_LENGTH) : "",
@@ -616,6 +619,8 @@ export const startSkinUpload = createServerFn({ method: "POST" })
       : null,
     visibility: (data.visibility === "private" ? "private" : "public") as SkinVisibility,
     resolution: typeof data.resolution === "string" ? normalizeSkinResolution(data.resolution) : null,
+    // Only when the uploader picked one; otherwise the .osk's files decide.
+    client: (data.client === "stable" || data.client === "lazer" ? data.client : null) as SkinsClient | null,
   }))
   .handler(async ({ data }): Promise<StartSkinUploadResult> => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
@@ -635,6 +640,7 @@ export const startSkinUpload = createServerFn({ method: "POST" })
           oskSha256: data.oskSha256,
           visibility: data.visibility,
           resolution: data.resolution,
+          client: data.client,
         }),
       });
       const body = (await response.json().catch(() => null)) as
@@ -877,6 +883,42 @@ export const setSkinSpecialKeymodes = createServerFn({ method: "POST" })
           asAdmin: cfg.isAdmin,
           asKeymodeModerator: !cfg.isAdmin && canModerateSkinKeymodes(cfg.userId),
         }),
+      });
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; skin?: SkinSummary } | null;
+      if (!response.ok || !body?.ok || !body.skin) return { ok: false };
+      return { ok: true, skin: body.skin };
+    } catch {
+      return { ok: false };
+    }
+  });
+
+// The client a hand-picked skin must be drawn for, or undefined to let the
+// .osk's own files decide. Passed to importReplaySkinFromOsk as lazerBodies.
+export function pickedSkinLazerBodies(skin: Pick<SkinSummary, "lazer" | "lazerManual">): boolean | undefined {
+  return skin.lazerManual ? skin.lazer === true : undefined;
+}
+
+// Picks which client a skin is for. Detection only knows the files lazer's
+// own editor writes, so a lazer edition zipped by hand reads as stable; the
+// uploader (or an admin) gets the last word, and re-uploads keep the pick.
+export const setSkinClient = createServerFn({ method: "POST" })
+  .validator((data: { id?: unknown; client?: unknown }) => {
+    const id = typeof data.id === "string" ? data.id.trim() : "";
+    if (!id || id.length > 64 || (data.client !== "stable" && data.client !== "lazer")) {
+      throw new Error("Invalid client request.");
+    }
+    return { id, client: data.client as SkinsClient };
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean; skin?: SkinSummary }> => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    const cfg = await resolveSkinsBackend();
+    if (!cfg) return { ok: false };
+    try {
+      const response = await fetch(`${cfg.base}/api/skins/client`, {
+        method: "POST",
+        headers: cfg.headers,
+        body: JSON.stringify({ userId: cfg.userId, id: data.id, client: data.client, asAdmin: cfg.isAdmin }),
       });
       const body = (await response.json().catch(() => null)) as { ok?: boolean; skin?: SkinSummary } | null;
       if (!response.ok || !body?.ok || !body.skin) return { ok: false };

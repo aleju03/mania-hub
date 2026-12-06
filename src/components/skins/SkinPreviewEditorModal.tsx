@@ -19,6 +19,7 @@ import {
   finishSkinEdit,
   formatSkinFileSize,
   markSkinsListStale,
+  pickedSkinLazerBodies,
   removeSkinScreenshot,
   setSkinCover,
   SKIN_MAX_SCREENSHOTS,
@@ -279,6 +280,7 @@ export function SkinPreviewEditorModal({
       phase = "parse";
       const result = await importReplaySkinFromOsk(file, {
         targetKeyCount: 4,
+        lazerBodies: pickedSkinLazerBodies(skin),
         onProgress: (done, steps) => {
           const percent = steps > 0 ? Math.min(100, Math.round((done / steps) * 100)) : 0;
           if (percent !== lastPercent && !cancelled) {
