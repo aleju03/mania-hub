@@ -20,6 +20,7 @@ import {
   fetchLivePlayerProfileSnapshotDirect,
   fetchLivePlayerRecentScoresDirect,
   fetchLivePlayerSkillsDirect,
+  refreshLivePlayerSkillsDirect,
   fetchLiveSupporterProfileLook,
   supporterLookPreviewFor,
   fetchServerSupporterLook,
@@ -3571,7 +3572,12 @@ function PlayerSkillsPanel({ user }: { user: OsuUser }) {
     let attempts = 0;
     const load = async () => {
       try {
-        const data = await fetchLivePlayerSkillsDirect(user.id);
+        // After tracking turns on or a score is added, skip the browser's
+        // 60-second copy, which still has the old answer, and replace it so a
+        // page refresh gets the new one too.
+        const data = skillsRefreshKey > 0
+          ? await refreshLivePlayerSkillsDirect(user.id)
+          : await fetchLivePlayerSkillsDirect(user.id);
         if (cancelled) return;
         setSkills(data);
         setSkillsError(false);
