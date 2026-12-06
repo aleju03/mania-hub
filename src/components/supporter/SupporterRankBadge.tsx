@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 
@@ -260,43 +261,52 @@ export function SupporterRankLadder({ runStartedAt, pinned = false, renewing = f
   );
 }
 
-/* The twelve ranks for /support, each with the month it is reached in, and
-   under them what a monthly subscription does to one. */
+/* The twelve ranks for /support in one row (two rows of six, or three of
+   four on a phone, where the row is too narrow for twelve names),
+   each with the month it is reached in. The fire a monthly subscription puts
+   on a rank steps along them. One live fire, not twelve: each is a WebGL
+   context, and a phone's budget is five. It lives in an element of its own
+   that is moved into the current rank's place, so a step recolours the same
+   fire and never mounts a new one. Each rank catches fresh. */
 export function SupporterRankShowcase() {
   const { t } = useLingui();
-  return (
-    <>
-      <Stagger className="grid grid-cols-4 gap-3 sm:grid-cols-6">
-        {SUPPORTER_RANKS.map((def, i) => {
-          const month = i + 1;
-          return (
-            <StaggerItem key={def.id} className="flex flex-col items-center gap-2 rounded-xl bg-osu-b4/60 px-2 py-4">
-              <SupporterRankIcon rank={def} className="h-12 w-12 sm:h-14 sm:w-14" />
-              <span className="text-[13px] font-semibold text-white">{def.name}</span>
-              <span className="-mt-1.5 text-[11px] text-osu-l2">{t`Month ${month}`}</span>
-            </StaggerItem>
-          );
-        })}
-      </Stagger>
-      <RankFireDemo />
-    </>
-  );
-}
-
-/* One burning rank that steps through all twelve, so a visitor sees what a
-   monthly subscription does to theirs. One live fire, not twelve: each is a
-   WebGL context, and a phone's budget is five. Each rank catches fresh. */
-function RankFireDemo() {
   const [index, setIndex] = useState(SUPPORTER_RANKS.length - 1);
   useEffect(() => {
     const timer = setInterval(() => setIndex((value) => (value + 1) % SUPPORTER_RANKS.length), RANK_FIRE_DEMO_MS);
     return () => clearInterval(timer);
   }, []);
-  const rank = SUPPORTER_RANKS[index];
+  const places = useRef<(HTMLSpanElement | null)[]>([]);
+  const [carrier, setCarrier] = useState<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    const element = document.createElement("span");
+    element.className = "contents";
+    setCarrier(element);
+    return () => element.remove();
+  }, []);
+  useLayoutEffect(() => {
+    if (carrier) places.current[index]?.append(carrier);
+  }, [carrier, index]);
   return (
-    <div className="mt-3 flex flex-col items-center gap-2 rounded-xl bg-osu-b4/60 pt-20 pb-5">
-      <RankGem rank={rank} renewing className="h-16 w-16 sm:h-20 sm:w-20" />
-      <span className="text-[13px] font-semibold" style={{ color: rank.accent }}>{rank.name}</span>
+    // columns follow the width the row really has, not the viewport: twelve
+    // across only where every name fits. The top padding is room for the flames.
+    <div className="@container">
+    <Stagger className="grid grid-cols-4 gap-y-7 pt-9 @[30rem]:grid-cols-6 @[30rem]:pt-11 @[57rem]:grid-cols-12">
+      {SUPPORTER_RANKS.map((def, i) => {
+        const month = i + 1;
+        const burning = carrier != null && i === index;
+        return (
+          <StaggerItem key={def.id} lift={false} className={`flex flex-col items-center gap-2 ${burning ? "relative z-10" : ""}`}>
+            {/* the still gem is hidden, not removed: the fire's element sits beside it, outside React's children */}
+            <span ref={(element) => { places.current[i] = element; }} className="flex h-12 items-end justify-center @[30rem]:h-14">
+              <SupporterRankIcon rank={def} className={burning ? "hidden" : "h-10 w-10 @[30rem]:h-12 @[30rem]:w-12"} />
+            </span>
+            <span className="text-[13px] font-semibold transition-colors duration-300" style={{ color: burning ? def.accent : "#fff" }}>{def.name}</span>
+            <span className="-mt-1.5 text-[11px] text-osu-l2">{t`Month ${month}`}</span>
+          </StaggerItem>
+        );
+      })}
+      {carrier ? createPortal(<RankGem rank={SUPPORTER_RANKS[index]} renewing className="h-12 w-12 @[30rem]:h-14 @[30rem]:w-14" />, carrier) : null}
+    </Stagger>
     </div>
   );
 }
