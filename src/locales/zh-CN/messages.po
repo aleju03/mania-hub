@@ -6020,8 +6020,8 @@ msgstr "低于 92%"
 #~ msgstr "低于 96%"
 
 #: src/components/player/DanEvidenceModal.tsx
-msgid "Below the credit that sets the estimate"
-msgstr "低于决定估算的计入段位"
+#~ msgid "Below the credit that sets the estimate"
+#~ msgstr "低于决定估算的计入段位"
 
 #: src/components/player/DanEvidenceModal.tsx
 #: src/components/player/SkillPlaysExplorer.tsx
@@ -31115,8 +31115,8 @@ msgid "This chart's OD is under the dan minimum."
 msgstr "这张谱面的 OD 低于段位要求的最低值。"
 
 #: src/components/player/DanEvidenceModal.tsx
-msgid "This clear backs the estimate"
-msgstr "这次通过支撑了估算"
+#~ msgid "This clear backs the estimate"
+#~ msgstr "这次通过支撑了估算"
 
 #: src/routes/clip.$id.tsx
 msgid "This clip expired"

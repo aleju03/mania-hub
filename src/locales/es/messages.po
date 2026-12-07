@@ -6008,8 +6008,8 @@ msgstr "menos de 92%"
 #~ msgstr "menos de 96%"
 
 #: src/components/player/DanEvidenceModal.tsx
-msgid "Below the credit that sets the estimate"
-msgstr "Por debajo del crédito que fija la estimación"
+#~ msgid "Below the credit that sets the estimate"
+#~ msgstr "Por debajo del crédito que fija la estimación"
 
 #: src/components/player/DanEvidenceModal.tsx
 #: src/components/player/SkillPlaysExplorer.tsx
@@ -31103,8 +31103,8 @@ msgid "This chart's OD is under the dan minimum."
 msgstr "El OD de este chart está por debajo del mínimo para dan."
 
 #: src/components/player/DanEvidenceModal.tsx
-msgid "This clear backs the estimate"
-msgstr "Este clear respalda la estimación"
+#~ msgid "This clear backs the estimate"
+#~ msgstr "Este clear respalda la estimación"
 
 #: src/routes/clip.$id.tsx
 msgid "This clip expired"

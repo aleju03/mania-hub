@@ -1117,7 +1117,7 @@ function ClearRow({
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
       className={`group flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md sm:gap-2 px-2 py-1 text-left transition-colors hover:bg-osu-b4 ${
-        clear.ignoredAsStray ? "opacity-45" : clear.countsTowardDan ? "" : "opacity-60"
+        clear.ignoredAsStray ? "opacity-45" : ""
       }`}
       title={`${play.artist} - ${play.title} [${play.version}]${played ? ` · ${played}` : ""}${
         clear.credential
@@ -1127,12 +1127,10 @@ function ClearRow({
             : clear.creditedDanLabel !== clear.chartDanLabel
               ? ` · ${t`A ${formatDan(clear.chartDanLabel)} chart, credited as ${formatDan(clear.creditedDanLabel)} at this accuracy`}`
               : ""
-      } · ${
+      }${
         clear.ignoredAsStray
-          ? t`Not counted: this clear sits more than five levels under the best clears in this list, so it is left out of the average`
-          : clear.countsTowardDan
-            ? t`This clear backs the estimate`
-            : t`Below the credit that sets the estimate`
+          ? ` · ${t`Not counted: this clear sits more than five levels under the best clears in this list, so it is left out of the average`}`
+          : ""
       } · ${t`view map details`}`}
     >
       <span className="w-4 shrink-0 text-right text-[10px] tabular-nums text-osu-f1">{position}</span>
