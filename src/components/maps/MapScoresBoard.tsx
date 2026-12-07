@@ -491,8 +491,8 @@ function MapScoresList({
 function MapScoreRow({ entry, own, onOpen }: { entry: LiveMapScoreEntry; own: boolean; onOpen: (entry: LiveMapScoreEntry) => void }) {
   const { t } = useLingui();
   const locale = useLocale();
-  // The grade follows the accuracy shown, so a stable SS with 300s reads as the S it is on this scale.
-  const grade = getManiaGradeFromAccuracy(entry.accuracy, entry.mods.map((acronym) => ({ acronym }))) ?? entry.grade;
+  // osu!'s grade: a play with no judgement under 300 is an SS on either client, even at 99.x% on this scale.
+  const grade = getManiaGradeFromAccuracy(entry.accuracy, entry.mods.map((acronym) => ({ acronym })), entry.statistics) ?? entry.grade;
   return (
     // A div, not a button, so the player's name can be a link inside it.
     <div

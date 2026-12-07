@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateReplacementPpGain, getBeatmapKeyCount, getBeatmapKeymodeLabel, getDisplayedAccuracy, getDisplayedRank, getDisplayedTotalScore, getEffectiveManiaKeyCount, getManiaJudgementCounts, getManiaKeyModCount, getModDisplayList, getScoreDisplayValues, getStableScaleManiaAccuracy, getManiaAccuracyFromCounts, hasCustomRateMod, isLazerScore, scoreUsesLazerScoring, withModRate, FIRST_LAZER_REPLAY_VERSION } from "./score";
+import { calculateReplacementPpGain, getBeatmapKeyCount, getBeatmapKeymodeLabel, getDisplayedAccuracy, getDisplayedRank, getDisplayedTotalScore, getEffectiveManiaKeyCount, getManiaJudgementCounts, getManiaKeyModCount, getModDisplayList, getScoreDisplayValues, getStableScaleManiaAccuracy, getManiaAccuracyFromCounts, getManiaGradeFromAccuracy, hasCustomRateMod, hasNoJudgementUnder300, isLazerScore, scoreUsesLazerScoring, withModRate, FIRST_LAZER_REPLAY_VERSION } from "./score";
 import type { OsuScore } from "./types";
 
 function createScore(overrides: Partial<OsuScore>): OsuScore {
@@ -438,5 +438,19 @@ describe("calculateReplacementPpGain", () => {
     const gain = calculateReplacementPpGain(bestScores, 100, null);
 
     expect(gain).toBeCloseTo((600 - 300) * 0.95 ** 99, 6);
+  });
+});
+
+describe("the grade for an accuracy and its judgement counts", () => {
+  it("is an SS with no judgement under 300, even below 100% on the lazer scale", () => {
+    expect(getManiaGradeFromAccuracy(0.9985, [], { perfect: 164, great: 16 })).toBe("X");
+    expect(getManiaGradeFromAccuracy(0.998, ["HD"], { count_geki: 102, count_300: 14, count_katu: 0, count_100: 0, count_50: 0, count_miss: 0 })).toBe("XH");
+  });
+
+  it("goes by accuracy once a judgement fell under 300, or with no counts", () => {
+    expect(getManiaGradeFromAccuracy(0.9985, [], { perfect: 164, great: 15, good: 1 })).toBe("S");
+    expect(getManiaGradeFromAccuracy(0.9985, [])).toBe("S");
+    expect(getManiaGradeFromAccuracy(0.9985, [], null)).toBe("S");
+    expect(hasNoJudgementUnder300({})).toBe(false);
   });
 });

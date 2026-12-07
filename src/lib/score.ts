@@ -422,13 +422,25 @@ function getPreferredAccuracy(score: ScoreLike, isLazer: boolean): number {
  * passes the number that client displayed. Null when there is no usable
  * accuracy to grade, which is not the same as a bottom grade.
  */
-export function getManiaGradeFromAccuracy(accuracy: number, mods?: OsuMod[] | string[]): string | null {
+/** Whether every judgement was a MAX or a 300. False for a play with no counts. */
+export function hasNoJudgementUnder300(stats: OsuScoreStatistics | null | undefined): boolean {
+  if (!stats) return false;
+  const counts = getManiaHitCounts(stats);
+  return counts.countMax + counts.count300 > 0 && counts.count200 + counts.count100 + counts.count50 + counts.countMiss === 0;
+}
+
+/**
+ * The grade for an accuracy. Pass the judgement counts when the play has them:
+ * osu! gives an SS to a play with no judgement under 300 on either client, and
+ * on lazer that play can read 99.x%, since a 300 weighs less than a MAX there.
+ */
+export function getManiaGradeFromAccuracy(accuracy: number, mods?: OsuMod[] | string[], statistics?: OsuScoreStatistics | null): string | null {
   if (!Number.isFinite(accuracy) || accuracy <= 0) {
     return null;
   }
 
   const silverGrade = getModAcronyms(mods as OsuMod[] | undefined).some((mod) => mod === "HD" || mod === "FI" || mod === "FL");
-  if (accuracy >= 1) {
+  if (accuracy >= 1 || hasNoJudgementUnder300(statistics)) {
     return silverGrade ? "XH" : "X";
   }
   if (accuracy > 0.95) {

@@ -35,7 +35,7 @@ export function getTrackedPlayRank(play: TrackedRowPlay): string {
   if (play.rank) return play.rank;
   const accuracy = play.accuracy
     ?? (play.statistics ? getManiaAccuracyFromCounts(play.statistics, play.isLazer ?? play.legacyScoreId == null) : 0);
-  return getManiaGradeFromAccuracy(accuracy, play.mods) ?? "D";
+  return getManiaGradeFromAccuracy(accuracy, play.mods, play.statistics) ?? "D";
 }
 
 export function buildTrackedPlayScore(play: TrackedRowPlay, viewer: TrackedPlayViewer): OsuScore {
