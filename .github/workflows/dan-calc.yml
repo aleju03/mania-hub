@@ -12,6 +12,8 @@ name: dan-calc
 #
 # No --locked: both workspaces ignore Cargo.lock, so each run resolves the
 # dependencies the way a crate depending on dan-calc by git would.
+#
+# A push that only changes Markdown files doesn't run it.
 on:
   push:
     branches: [main, develop]
@@ -19,11 +21,13 @@ on:
       - 'algorithms/dan-calc/**'
       - 'algorithms/prism/**'
       - '.github/workflows/dan-calc.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'algorithms/dan-calc/**'
       - 'algorithms/prism/**'
       - '.github/workflows/dan-calc.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 concurrency:
