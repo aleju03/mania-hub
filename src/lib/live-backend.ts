@@ -2394,9 +2394,9 @@ export type LiveFirstPlacesSort = "recent" | "players";
 
 export interface LivePlayerFirstPlaces {
   userId: number;
-  /** Every first place under the keymode asked for, not only this page. */
+  /** Every first place under the keymode and player count asked for, not only this page. */
   total: number;
-  /** First places per keymode, whatever keymode was asked for. */
+  /** First places per keymode under the player count asked for, whatever keymode was asked for. */
   keyCounts: { keyCount: number; count: number }[];
   plays: LiveFirstPlacePlay[];
   generatedAt: string;
@@ -2405,11 +2405,12 @@ export interface LivePlayerFirstPlaces {
 /** A page of the maps a player stands first on, newest first. Stored boards only: no osu! call. */
 export async function fetchLivePlayerFirstPlacesDirect(
   userId: number,
-  options: { limit?: number; offset?: number; keys?: number; sort?: LiveFirstPlacesSort } = {},
+  options: { limit?: number; offset?: number; keys?: number; minPlayers?: number; sort?: LiveFirstPlacesSort } = {},
 ): Promise<LivePlayerFirstPlaces> {
   if (!Number.isInteger(userId) || userId <= 0) throw new Error("Invalid user ID.");
   const params = new URLSearchParams({ limit: String(options.limit ?? 50), offset: String(options.offset ?? 0) });
   if (options.keys) params.set("keys", String(options.keys));
+  if (options.minPlayers && options.minPlayers > 1) params.set("minPlayers", String(options.minPlayers));
   if (options.sort && options.sort !== "recent") params.set("sort", options.sort);
   return fetchLiveJson(`/api/profiles/${userId}/first-places?${params}`);
 }

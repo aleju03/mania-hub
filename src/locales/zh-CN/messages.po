@@ -3252,6 +3252,10 @@ msgstr "免费 2 个月"
 msgid "2. Your passes earn credit by accuracy"
 msgstr "2. 你的通过按准确率计分"
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "2+ players"
+msgstr "2 名以上玩家"
+
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "200"

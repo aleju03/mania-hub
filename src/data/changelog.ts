@@ -64,6 +64,7 @@ export const CELEBRATIONS: Record<string, ChangelogCelebration> = {
 };
 
 export const UPDATES: ChangelogUpdate[] = [
+  { date: "2026-12-06", text: "Added a First Places tab to profiles." },
   { date: "2026-11-23", text: "Added sorting by dan, LN dan and MSD to the Discord bot's /top, which now shows its plays as an image.", to: "/discord", more: [{ text: "Names on /rankings are in each player's avatar color like on the website." }] },
   { date: "2026-11-23", text: "Added a New skins feed to the Discord bot.", bold: "New skins", to: "/discord", image: { src: "/images/changelog/2026-11-23-discord-new-skins-feed.webp", alt: "A New skins post from the bot: the skin's name, its uploader, the preview with three screenshots, its keymodes and description", width: 448, height: 581 } },
   { date: "2026-11-19", text: "Added a frame editor to the Workshop, to draw your own avatar frames.", to: "/workshop/frames" },

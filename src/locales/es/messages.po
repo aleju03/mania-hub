@@ -3240,6 +3240,10 @@ msgstr "2 meses gratis"
 msgid "2. Your passes earn credit by accuracy"
 msgstr "2. Tus pases dan crédito según su acc"
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "2+ players"
+msgstr "2+ jugadores"
+
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 msgid "200"
