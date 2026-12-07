@@ -2377,6 +2377,43 @@ export async function fetchLivePlayerKeymodePpDirect(userId: number): Promise<Li
   return fetchLiveJson(`/api/profiles/${userId}/keymode-pp`);
 }
 
+/** What a tracked-play row and its details card read: a tracked play whose pp may be missing. */
+export type TrackedRowPlay = Omit<LiveKeymodePpPlay, "pp"> & { pp: number | null };
+
+/* A map the player stands first on among tracked players, on the map's usual
+   board (nomod, DT and HT at their default rates). A tracked play, except that
+   a map that gives no pp has none. */
+export interface LiveFirstPlacePlay extends TrackedRowPlay {
+  /** The map's status on osu! (ranked, loved, graveyard, ...). */
+  status: string | null;
+  /** Tracked players with a play on the board, this one included. */
+  players: number;
+}
+
+export type LiveFirstPlacesSort = "recent" | "players";
+
+export interface LivePlayerFirstPlaces {
+  userId: number;
+  /** Every first place under the keymode asked for, not only this page. */
+  total: number;
+  /** First places per keymode, whatever keymode was asked for. */
+  keyCounts: { keyCount: number; count: number }[];
+  plays: LiveFirstPlacePlay[];
+  generatedAt: string;
+}
+
+/** A page of the maps a player stands first on, newest first. Stored boards only: no osu! call. */
+export async function fetchLivePlayerFirstPlacesDirect(
+  userId: number,
+  options: { limit?: number; offset?: number; keys?: number; sort?: LiveFirstPlacesSort } = {},
+): Promise<LivePlayerFirstPlaces> {
+  if (!Number.isInteger(userId) || userId <= 0) throw new Error("Invalid user ID.");
+  const params = new URLSearchParams({ limit: String(options.limit ?? 50), offset: String(options.offset ?? 0) });
+  if (options.keys) params.set("keys", String(options.keys));
+  if (options.sort && options.sort !== "recent") params.set("sort", options.sort);
+  return fetchLiveJson(`/api/profiles/${userId}/first-places?${params}`);
+}
+
 /** Which keymodes that tail holds, without the plays. */
 export interface LivePlayerKeymodePpKeys {
   userId: number;

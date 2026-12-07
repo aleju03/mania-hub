@@ -42,7 +42,7 @@ import {
   forgetLiveSupporterLook,
   LiveBackendRequestError,
   type LivePlayerSkills,
-  type LiveKeymodePpPlay,
+  type TrackedRowPlay,
   type LivePlayerKeymodePpTail,
   type LivePlayerProfileSnapshot,
   type RestrictedPpPlayer,
@@ -142,6 +142,7 @@ import { isPlayerTabScrollPending, usePlayerTabScroll } from "../../lib/player-t
 import { getPlayerTabLabelMsg, PLAYER_TABS, type PlayerTab } from "../../lib/player-tabs";
 import { getTrackedPlayRank } from "../../lib/tracked-play-score";
 import { ScoreDetailModal, ScoreRow, TrackedScoreRow, getScoreRowLayout, type BestListRow } from "../../components/player/ScoreRows";
+import { PlayerFirstPlacesPanel } from "../../components/player/PlayerFirstPlacesPanel";
 import { ScorePlayDetailModal } from "../../components/player/ScorePlayDetailModal";
 import { PlayerActivityPanel } from "../../components/player/ActivityPanel";
 import { BpmBreakdownModal, ModUsageModal, PpDistributionModal } from "../../components/player/InsightModals";
@@ -286,6 +287,7 @@ function normalizePlayerTab(tab: PlayerTab): PlayerTab {
 function getPlayerTabLabel(tab: PlayerTab): string {
   if (tab === "best") return "Best Performance";
   if (tab === "recent") return "Recent Plays";
+  if (tab === "firsts") return "First Places";
   if (tab === "card") return "Maniacard";
   if (tab === "activity") return "Activity";
   if (tab === "skills") return "Skills";
@@ -295,6 +297,7 @@ function getPlayerTabLabel(tab: PlayerTab): string {
 function getPlayerTabSlug(tab: PlayerTab): string | null {
   if (tab === "best") return null;
   if (tab === "card") return "maniacard";
+  if (tab === "firsts") return "first-places";
   return tab;
 }
 
@@ -307,6 +310,7 @@ function getPlayerTabPath(username: string, tab: PlayerTab): string {
 function getPlayerTabFromPathname(pathname: string): PlayerTab {
   const tabSlug = pathname.split("/").filter(Boolean)[2];
   if (tabSlug === "recent") return "recent";
+  if (tabSlug === "first-places") return "firsts";
   if (tabSlug === "about") return "about";
   if (tabSlug === "maniacard") return "card";
   if (tabSlug === "skills") return "skills";
@@ -1499,7 +1503,7 @@ export function PlayerProfilePage({
   /* A tracked play opens the same details card a window play does, built from
      the day-best row on the spot. No fetch: 200 rows on screen must not become
      200 osu! calls, and what the row never stored stays a dash on the card. */
-  const openTrackedPlayDetails = useCallback((play: LiveKeymodePpPlay) => {
+  const openTrackedPlayDetails = useCallback((play: TrackedRowPlay) => {
     if (!user) return;
     setDetailScore(buildTrackedPlayScore(play, {
       id: user.id,
@@ -3258,6 +3262,16 @@ export function PlayerProfilePage({
               >
                 <PlayerActivityPanel user={user} />
               </motion.div>
+            ) : tab === "firsts" ? (
+              <motion.div
+                key="firsts"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14 }}
+              >
+                <PlayerFirstPlacesPanel userId={user.id} onOpenDetails={openTrackedPlayDetails} />
+              </motion.div>
             ) : tab === "skills" ? (
               <motion.div
                 key="skills"
@@ -3322,7 +3336,7 @@ export function PlayerProfilePage({
             )}
           </AnimatePresence>
 
-          {tab !== "about" && tab !== "card" && tab !== "activity" && !loadingScores && !scoresError && canShowMore && (
+          {tab !== "about" && tab !== "card" && tab !== "activity" && tab !== "firsts" && !loadingScores && !scoresError && canShowMore && (
             <div className="pt-3 flex justify-center">
               <button
                 type="button"

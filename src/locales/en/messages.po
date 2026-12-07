@@ -2380,6 +2380,10 @@ msgstr "{total, plural, one {# player farmed this} other {# players farmed this}
 msgid "{total, plural, one {# server} other {# servers}}"
 msgstr "{total, plural, one {# server} other {# servers}}"
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "{total, plural, one {first place} other {first places}}"
+msgstr "{total, plural, one {first place} other {first places}}"
+
 #: src/routes/top-plays.tsx
 msgid "{totalCount} players"
 msgstr "{totalCount} players"
@@ -2649,6 +2653,11 @@ msgstr "#{serialText}"
 #: src/components/packs/GiftInbox.tsx
 msgid "#{serialText} of {0}"
 msgstr "#{serialText} of {0}"
+
+#. placeholder {0}: formatNumber(play.players, locale)
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "#1 of {0}"
+msgstr "#1 of {0}"
 
 #: src/components/ui/Pagination.tsx
 #~ msgid "← Prev"
@@ -8723,6 +8732,10 @@ msgstr "Couldn't load chart preview audio"
 msgid "Couldn't load collections."
 msgstr "Couldn't load collections."
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "Couldn't load first places right now."
+msgstr "Couldn't load first places right now."
+
 #: src/components/companella/ProfileImportedPlays.tsx
 #~ msgid "Couldn't load imported plays right now."
 #~ msgstr "Couldn't load imported plays right now."
@@ -12071,6 +12084,7 @@ msgid "First page"
 msgstr "First page"
 
 #: src/components/replay/ReplayBrowseView.tsx
+#: src/lib/player-tabs.ts
 msgid "First Places"
 msgstr "First Places"
 
@@ -16299,6 +16313,7 @@ msgstr "loading..."
 #: src/components/maps/MapScoresBoard.tsx
 #: src/components/packs/CardCollectors.tsx
 #: src/components/packs/SetsView.tsx
+#: src/components/player/PlayerFirstPlacesPanel.tsx
 #: src/components/replay/ReplayBufferingIndicator.tsx
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/settings/LazySettingsPanel.tsx
@@ -17590,6 +17605,10 @@ msgstr "Most played in {countryName}"
 #~ msgid "Most Played, Favourites and Random are built per country, plus one combined board for Global. There isn't one for {countryName} yet, so pick one of its countries, switch to Global, or open Farmed."
 #~ msgstr "Most Played, Favourites and Random are built per country, plus one combined board for Global. There isn't one for {countryName} yet, so pick one of its countries, switch to Global, or open Farmed."
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "Most players"
+msgstr "Most players"
+
 #: src/components/player/FeaturedPlays.tsx
 msgid "Most pp"
 msgstr "Most pp"
@@ -18131,6 +18150,7 @@ msgstr "newest"
 #: src/components/me/MyDataPanel.tsx
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/player/FeaturedPlays.tsx
+#: src/components/player/PlayerFirstPlacesPanel.tsx
 #: src/routes/workshop.themes.gallery.tsx
 msgid "Newest"
 msgstr "Newest"
@@ -18471,6 +18491,10 @@ msgstr "No favourites match your filters. Try loosening them."
 #: src/routes/discord.tsx
 msgid "No feeds yet"
 msgstr "No feeds yet"
+
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "No first places"
+msgstr "No first places"
 
 #: src/components/supporter/LoadoutSlots.tsx
 msgid "No foil"
@@ -26372,6 +26396,7 @@ msgstr "show more"
 
 #: src/components/discord/FeedPlayersModal.tsx
 #: src/components/player/FeaturedPlays.tsx
+#: src/components/player/PlayerFirstPlacesPanel.tsx
 #: src/components/player/SkillPlaysExplorer.tsx
 #: src/components/player/SkillPlaysModal.tsx
 #: src/components/team/TeamProfilePage.tsx

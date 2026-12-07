@@ -22,6 +22,14 @@ const TAB_ICONS: Record<PlayerTab, ReactNode> = {
       <path d="M12 7.6v4.9l3.3 2" />
     </>
   ),
+  // a medal on its ribbon
+  firsts: (
+    <>
+      <path d="M7.6 2.8l4.4 6.6 4.4-6.6" />
+      <circle cx="12" cy="15.2" r="5.9" />
+      <path d="M10.9 13.6l1.5-1v5.3" strokeWidth="1.6" />
+    </>
+  ),
   // the skill chart
   skills: (
     <>

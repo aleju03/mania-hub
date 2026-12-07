@@ -1,5 +1,5 @@
 import { getManiaAccuracyFromCounts, getManiaGradeFromAccuracy, getModAcronyms, getScoreSpeedBucket } from "./score";
-import type { LiveKeymodePpPlay, LivePlayerActivityMap, LivePlayerDanCourseEvidence } from "./live-backend";
+import type { LivePlayerActivityMap, LivePlayerDanCourseEvidence, TrackedRowPlay } from "./live-backend";
 import type { OsuMod, OsuScore } from "./types";
 
 /** Who the profile belongs to, which is who every tracked play on it is by. */
@@ -31,14 +31,14 @@ export interface TrackedPlayViewer {
  * is worse than no grade at all. The play's own accuracy is preferred because
  * it is the number the card shows next to the grade.
  */
-export function getTrackedPlayRank(play: LiveKeymodePpPlay): string {
+export function getTrackedPlayRank(play: TrackedRowPlay): string {
   if (play.rank) return play.rank;
   const accuracy = play.accuracy
     ?? (play.statistics ? getManiaAccuracyFromCounts(play.statistics, play.isLazer ?? play.legacyScoreId == null) : 0);
   return getManiaGradeFromAccuracy(accuracy, play.mods) ?? "D";
 }
 
-export function buildTrackedPlayScore(play: LiveKeymodePpPlay, viewer: TrackedPlayViewer): OsuScore {
+export function buildTrackedPlayScore(play: TrackedRowPlay, viewer: TrackedPlayViewer): OsuScore {
   const rateModded = getScoreSpeedBucket(play.mods) !== "normal";
   const playedAt = play.playedAt ?? undefined;
   return {

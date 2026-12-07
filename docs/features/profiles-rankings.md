@@ -58,6 +58,14 @@ The Activity type draws the last 53 weeks (26 for Half year) of the public `/act
   - A failed rebuild keeps serving the previous board and retries after a minute.
 - **Clears board** (`clear-leaderboards.ts`, `/api/snapshots/clears-leaderboard`): verified passes, not estimates. A Courses column and one column per practice skillset; each player once at their highest cleared level, then by accuracy, then by who got there first. `loadAllDanClears` keeps only runs at or above the bar. Official plays and active roster members only. Built on the maps snapshot thread at most every five minutes while read.
 
+## First places
+
+The profile's First Places tab (`features/first-places.ts`, `/api/profiles/:id/first-places`): the maps a player stands first on among tracked players, with the full count. `keys` narrows it to one keymode, `sort=players` puts the boards with the most players first instead of the newest, and `limit` (up to 100) and `offset` page it; `keyCounts` always lists every keymode, which is what the filter chips are built from.
+
+- **Source**: `map_board_bests`, the table behind the map modal's Scores tab, so the order and the filters are that board's (deactivated players and plays on notes the map no longer has are left out). Only the usual board counts (nomod, DT and HT at their default rates). Unranked maps count, and so does a map nobody else has a play on. No osu! calls, no table, no job.
+- **Cost**: the table is keyed by map, so finding one player's rows in it is a walk over all of it (0.13 s on 3.9M rows). The read takes the player's maps from their activity instead (keyed by player, packed months plus the hot rows) and looks the board rows up by key: 2-4 ms for most players, about 0.1 s for the players with the most maps. No new index. It depends on every board row having an activity row for its map, which held for 600 players and 87,243 board rows on 2026-12-06. It runs on the `profiles` read thread and responses are cached for a minute.
+- **Row**: carries `players`, the tracked players on that board (this one included), shown as "#1 of N". Shaped like a tracked play (`keymode-pp.ts`) so the profile draws it with `TrackedScoreRow` and opens the same details card. Accuracy and grade are the ones the player's client showed; the board itself ranks on the 305-weighted accuracy. `pp` is null on a map that gives none.
+
 ## Unrated plays
 
 The board for plays the skill ratings leave out (`/rankings?tab=unrated`) and the Unrated plays view on the Skills tab. `unrated-plays.ts` owns both.

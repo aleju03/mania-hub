@@ -3,7 +3,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { ExternalLink, Play, X } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { LiveKeymodePpPlay } from "../../lib/live-backend";
+import type { LiveKeymodePpPlay, TrackedRowPlay } from "../../lib/live-backend";
 import {
   formatNumber,
   formatAccuracy,
@@ -161,16 +161,19 @@ const REPLAY_BUTTON_CLASS =
  * numbers stay in their columns, and the details card it opens is built from
  * the same row rather than fetched.
  */
-export function TrackedScoreRow({
+export function TrackedScoreRow<P extends TrackedRowPlay>({
   play,
   position,
   layout = EMPTY_SCORE_ROW_LAYOUT,
   onOpenDetails,
+  extra,
 }: {
-  play: LiveKeymodePpPlay;
+  play: P;
   position: number;
   layout?: ScoreRowLayout;
-  onOpenDetails: (play: LiveKeymodePpPlay) => void;
+  onOpenDetails: (play: P) => void;
+  /** One more cell ahead of the accuracy, for a list with a number of its own. */
+  extra?: ReactNode;
 }) {
   const locale = useLocale();
   const { t } = useLingui();
@@ -231,6 +234,7 @@ export function TrackedScoreRow({
               ))}
             </div>
             <div className="ml-auto flex flex-shrink-0 items-center gap-1.5">
+              {extra != null && <span className="whitespace-nowrap text-xs text-osu-f1 tabular-nums">{extra}</span>}
               {play.accuracy != null && (
                 <span className="whitespace-nowrap text-xs text-osu-l2 tabular-nums">{formatAccuracy(play.accuracy)}</span>
               )}
@@ -264,6 +268,7 @@ export function TrackedScoreRow({
             </div>
           )}
           <div className="flex items-center gap-2">
+            {extra != null && <span className="w-20 text-right text-xs tabular-nums text-osu-f1">{extra}</span>}
             <span className="w-14 text-right text-xs tabular-nums text-osu-l2">
               {play.accuracy != null ? formatAccuracy(play.accuracy) : "-"}
             </span>

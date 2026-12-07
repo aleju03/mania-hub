@@ -132,6 +132,7 @@ import { Route as CompanellaDocsReferenceClientDotmjsRouteImport } from './route
 import { Route as PacksOverjoyIdRouteImport } from './routes/packs_.overjoy.$id'
 import { Route as PlayerUsernameAboutRouteImport } from './routes/player/$username/about'
 import { Route as PlayerUsernameActivityRouteImport } from './routes/player/$username/activity'
+import { Route as PlayerUsernameFirstPlacesRouteImport } from './routes/player/$username/first-places'
 import { Route as PlayerUsernameManiacardRouteImport } from './routes/player/$username/maniacard'
 import { Route as PlayerUsernameRecentRouteImport } from './routes/player/$username/recent'
 import { Route as PlayerUsernameSkillsRouteImport } from './routes/player/$username/skills'
@@ -784,6 +785,12 @@ const PlayerUsernameActivityRoute = PlayerUsernameActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => PlayerUsernameRoute,
 } as any)
+const PlayerUsernameFirstPlacesRoute =
+  PlayerUsernameFirstPlacesRouteImport.update({
+    id: '/first-places',
+    path: '/first-places',
+    getParentRoute: () => PlayerUsernameRoute,
+  } as any)
 const PlayerUsernameManiacardRoute = PlayerUsernameManiacardRouteImport.update({
   id: '/maniacard',
   path: '/maniacard',
@@ -1085,6 +1092,7 @@ export interface FileRoutesByFullPath {
   '/packs/overjoy/$id': typeof PacksOverjoyIdRoute
   '/player/$username/about': typeof PlayerUsernameAboutRoute
   '/player/$username/activity': typeof PlayerUsernameActivityRoute
+  '/player/$username/first-places': typeof PlayerUsernameFirstPlacesRoute
   '/player/$username/maniacard': typeof PlayerUsernameManiacardRoute
   '/player/$username/recent': typeof PlayerUsernameRecentRoute
   '/player/$username/skills': typeof PlayerUsernameSkillsRoute
@@ -1242,6 +1250,7 @@ export interface FileRoutesByTo {
   '/packs/overjoy/$id': typeof PacksOverjoyIdRoute
   '/player/$username/about': typeof PlayerUsernameAboutRoute
   '/player/$username/activity': typeof PlayerUsernameActivityRoute
+  '/player/$username/first-places': typeof PlayerUsernameFirstPlacesRoute
   '/player/$username/maniacard': typeof PlayerUsernameManiacardRoute
   '/player/$username/recent': typeof PlayerUsernameRecentRoute
   '/player/$username/skills': typeof PlayerUsernameSkillsRoute
@@ -1400,6 +1409,7 @@ export interface FileRoutesById {
   '/packs_/overjoy/$id': typeof PacksOverjoyIdRoute
   '/player/$username/about': typeof PlayerUsernameAboutRoute
   '/player/$username/activity': typeof PlayerUsernameActivityRoute
+  '/player/$username/first-places': typeof PlayerUsernameFirstPlacesRoute
   '/player/$username/maniacard': typeof PlayerUsernameManiacardRoute
   '/player/$username/recent': typeof PlayerUsernameRecentRoute
   '/player/$username/skills': typeof PlayerUsernameSkillsRoute
@@ -1559,6 +1569,7 @@ export interface FileRouteTypes {
     | '/packs/overjoy/$id'
     | '/player/$username/about'
     | '/player/$username/activity'
+    | '/player/$username/first-places'
     | '/player/$username/maniacard'
     | '/player/$username/recent'
     | '/player/$username/skills'
@@ -1716,6 +1727,7 @@ export interface FileRouteTypes {
     | '/packs/overjoy/$id'
     | '/player/$username/about'
     | '/player/$username/activity'
+    | '/player/$username/first-places'
     | '/player/$username/maniacard'
     | '/player/$username/recent'
     | '/player/$username/skills'
@@ -1873,6 +1885,7 @@ export interface FileRouteTypes {
     | '/packs_/overjoy/$id'
     | '/player/$username/about'
     | '/player/$username/activity'
+    | '/player/$username/first-places'
     | '/player/$username/maniacard'
     | '/player/$username/recent'
     | '/player/$username/skills'
@@ -2912,6 +2925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayerUsernameActivityRouteImport
       parentRoute: typeof PlayerUsernameRoute
     }
+    '/player/$username/first-places': {
+      id: '/player/$username/first-places'
+      path: '/first-places'
+      fullPath: '/player/$username/first-places'
+      preLoaderRoute: typeof PlayerUsernameFirstPlacesRouteImport
+      parentRoute: typeof PlayerUsernameRoute
+    }
     '/player/$username/maniacard': {
       id: '/player/$username/maniacard'
       path: '/maniacard'
@@ -3166,6 +3186,7 @@ const RecommendationsRouteWithChildren = RecommendationsRoute._addFileChildren(
 interface PlayerUsernameRouteChildren {
   PlayerUsernameAboutRoute: typeof PlayerUsernameAboutRoute
   PlayerUsernameActivityRoute: typeof PlayerUsernameActivityRoute
+  PlayerUsernameFirstPlacesRoute: typeof PlayerUsernameFirstPlacesRoute
   PlayerUsernameManiacardRoute: typeof PlayerUsernameManiacardRoute
   PlayerUsernameRecentRoute: typeof PlayerUsernameRecentRoute
   PlayerUsernameSkillsRoute: typeof PlayerUsernameSkillsRoute
@@ -3174,6 +3195,7 @@ interface PlayerUsernameRouteChildren {
 const PlayerUsernameRouteChildren: PlayerUsernameRouteChildren = {
   PlayerUsernameAboutRoute: PlayerUsernameAboutRoute,
   PlayerUsernameActivityRoute: PlayerUsernameActivityRoute,
+  PlayerUsernameFirstPlacesRoute: PlayerUsernameFirstPlacesRoute,
   PlayerUsernameManiacardRoute: PlayerUsernameManiacardRoute,
   PlayerUsernameRecentRoute: PlayerUsernameRecentRoute,
   PlayerUsernameSkillsRoute: PlayerUsernameSkillsRoute,

@@ -2369,6 +2369,10 @@ msgstr "{total, plural, other {# 名玩家刷过这张}}"
 msgid "{total, plural, one {# server} other {# servers}}"
 msgstr "{total, plural, other {# 个服务器}}"
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "{total, plural, one {first place} other {first places}}"
+msgstr "{total, plural, other {个第一名成绩}}"
+
 #: src/routes/top-plays.tsx
 msgid "{totalCount} players"
 msgstr "{totalCount} 名玩家"
@@ -2638,6 +2642,11 @@ msgstr "#{serialText}"
 #: src/components/packs/GiftInbox.tsx
 msgid "#{serialText} of {0}"
 msgstr "#{serialText}（共 {0}）"
+
+#. placeholder {0}: formatNumber(play.players, locale)
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "#1 of {0}"
+msgstr "{0} 人中第 1"
 
 #: src/components/ui/Pagination.tsx
 #~ msgid "← Prev"
@@ -8708,6 +8717,10 @@ msgstr "无法加载谱面预览音频"
 msgid "Couldn't load collections."
 msgstr "无法加载收藏夹。"
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "Couldn't load first places right now."
+msgstr "暂时无法加载第一名成绩。"
+
 #: src/components/companella/ProfileImportedPlays.tsx
 #~ msgid "Couldn't load imported plays right now."
 #~ msgstr "暂时无法加载导入的成绩。"
@@ -12045,6 +12058,7 @@ msgid "First page"
 msgstr "第一页"
 
 #: src/components/replay/ReplayBrowseView.tsx
+#: src/lib/player-tabs.ts
 msgid "First Places"
 msgstr "第一名成绩"
 
@@ -16261,6 +16275,7 @@ msgstr "加载中…"
 #: src/components/maps/MapScoresBoard.tsx
 #: src/components/packs/CardCollectors.tsx
 #: src/components/packs/SetsView.tsx
+#: src/components/player/PlayerFirstPlacesPanel.tsx
 #: src/components/replay/ReplayBufferingIndicator.tsx
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/settings/LazySettingsPanel.tsx
@@ -17552,6 +17567,10 @@ msgstr "{countryName} 游玩最多"
 #~ msgid "Most Played, Favourites and Random are built per country, plus one combined board for Global. There isn't one for {countryName} yet, so pick one of its countries, switch to Global, or open Farmed."
 #~ msgstr "游玩最多、收藏和随机按国家/地区构建，另有一个合并的全球榜单。{countryName} 还没有自己的榜单，请选择其中的某个国家/地区、切换到全球，或打开刷图热门。"
 
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "Most players"
+msgstr "最多玩家"
+
 #: src/components/player/FeaturedPlays.tsx
 msgid "Most pp"
 msgstr "最多 pp"
@@ -18093,6 +18112,7 @@ msgstr "最新"
 #: src/components/me/MyDataPanel.tsx
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/player/FeaturedPlays.tsx
+#: src/components/player/PlayerFirstPlacesPanel.tsx
 #: src/routes/workshop.themes.gallery.tsx
 msgid "Newest"
 msgstr "最新"
@@ -18433,6 +18453,10 @@ msgstr "没有符合筛选条件的收藏。试着放宽一些。"
 #: src/routes/discord.tsx
 msgid "No feeds yet"
 msgstr "暂无推送"
+
+#: src/components/player/PlayerFirstPlacesPanel.tsx
+msgid "No first places"
+msgstr "没有第一名成绩"
 
 #: src/components/supporter/LoadoutSlots.tsx
 msgid "No foil"
@@ -26334,6 +26358,7 @@ msgstr "显示更多"
 
 #: src/components/discord/FeedPlayersModal.tsx
 #: src/components/player/FeaturedPlays.tsx
+#: src/components/player/PlayerFirstPlacesPanel.tsx
 #: src/components/player/SkillPlaysExplorer.tsx
 #: src/components/player/SkillPlaysModal.tsx
 #: src/components/team/TeamProfilePage.tsx
