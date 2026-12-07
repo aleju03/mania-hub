@@ -48,7 +48,7 @@ Goals are ScoreV2 accuracy, with no Wife3 conversion.
 
 ```toml
 [dependencies]
-dan-calc = { git = "https://github.com/aleju03/mania-hub", branch = "main" }
+dan-calc = { git = "https://github.com/aleju03/mania-tracker", branch = "main" }
 ```
 
 ```rust

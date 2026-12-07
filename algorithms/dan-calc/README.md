@@ -8,7 +8,7 @@ Add it to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-dan-calc = { git = "https://github.com/aleju03/mania-hub", branch = "main" }
+dan-calc = { git = "https://github.com/aleju03/mania-tracker", branch = "main" }
 ```
 
 You only depend on `dan-calc`. The other crates in `crates/` and `../prism/crates` are the pieces it is built from, and Cargo fetches them for you. The first build takes about a minute because of wasmtime.
@@ -24,7 +24,7 @@ MinaCalc runs as wasm under wasmtime, and its builds have to be compiled to mach
 
 ```toml
 [dependencies]
-dan-calc = { git = "https://github.com/aleju03/mania-hub", branch = "main", default-features = false, features = ["aot"] }
+dan-calc = { git = "https://github.com/aleju03/mania-tracker", branch = "main", default-features = false, features = ["aot"] }
 ```
 
 Both give the same results. With `aot` the build script compiles for the target as such, not for the CPU of the machine building it, so a binary built in CI runs on any CPU of that target.
@@ -35,7 +35,7 @@ Both give the same results. With `aot` the build script compiles for the target 
 
 ```toml
 [dependencies]
-dan-calc = { git = "https://github.com/aleju03/mania-hub", branch = "main", default-features = false, features = ["native"] }
+dan-calc = { git = "https://github.com/aleju03/mania-tracker", branch = "main", default-features = false, features = ["native"] }
 ```
 
 ## Use
@@ -113,7 +113,7 @@ A file that isn't a mania chart comes back with `supported: false` and no dan, n
 ## Try it
 
 ```sh
-git clone https://github.com/aleju03/mania-hub
+git clone https://github.com/aleju03/mania-tracker
 cd mania-hub/algorithms/dan-calc
 cargo run --release --example estimate -- path/to/chart.osu 1.2
 cargo run --release --example estimate -- path/to/chart.osu 1.0 HR
