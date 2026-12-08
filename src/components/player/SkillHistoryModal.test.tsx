@@ -60,6 +60,20 @@ describe("skill history", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("leaves out stored values the keymode has no axis for", async () => {
+    const withHalves = (base: LivePlayerSkillHistorySnapshot, jack: number, jackSpeed: number, stream: number): LivePlayerSkillHistorySnapshot =>
+      ({ ...base, ratings: { ...base.ratings, Chordjack: jack, JackSpeed: jackSpeed, Stream: stream } });
+    fetchHistory.mockResolvedValue({ items: [{ id: 2, recordedAt: "2026-09-04T12:30:00Z", version: 24,
+      snapshot: withHalves(snapshot(10.32, 9), 10.13, 9.37, 8.11), previous: withHalves(snapshot(10.18, 9), 10, 9, 8) }], nextBefore: null });
+    const view = render(<I18nProvider i18n={getI18n("en")}><SkillHistoryModal userId={99} keyCount={7} onClose={() => {}} /></I18nProvider>);
+    await waitFor(() => expect(view.getByRole("button", { expanded: false })).toBeTruthy());
+    fireEvent.click(view.getByRole("button", { expanded: false }));
+    expect(view.getByText("Jack")).toBeTruthy();
+    expect(view.getByText("+0.13")).toBeTruthy();
+    expect(view.queryByText("JackSpeed")).toBeNull();
+    expect(view.queryByText("Stream")).toBeNull();
+  });
+
   it("retains the loaded history when an older page fails and retries that cursor", async () => {
     fetchHistory.mockResolvedValueOnce({ items: [{ id: 2, recordedAt: "2026-09-04T12:30:00Z", version: 24,
       snapshot: snapshot(25, 24), previous: snapshot(26, 24) }], nextBefore: 2 })
