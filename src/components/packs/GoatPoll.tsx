@@ -30,7 +30,7 @@ import { avatarImageSrc } from "#/components/ui/Avatar";
 import { CountryFlag } from "#/components/ui/CountryFlag";
 import { SearchInput } from "#/components/ui/SearchInput";
 import { GoatPollVotersModal } from "./GoatPollVoters";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { scaledMediaQuery } from "#/lib/ui-scale-values";
 
 /* The temporary community vote for the next GOAT card: a timed window where
@@ -247,6 +247,7 @@ function NomineeRow({
   onInspect?: () => void;
   onVote: (nomineeId: string, next: number) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   // Clicking the arrow you already picked clears the vote, so undoing does not
   // need a third control.
@@ -279,7 +280,7 @@ function NomineeRow({
           <button
             type="button"
             onClick={onInspect}
-            title={t`See who voted on ${nominee.username}`}
+            title={t`See who voted on ${shown(nominee.osuUserId, nominee.username)}`}
             className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left transition-opacity hover:opacity-70"
           >
             {nameLine}
@@ -344,7 +345,7 @@ function NomineeRow({
           type="button"
           disabled={disabled}
           onClick={() => cast(1)}
-          aria-label={t`Vote for ${nominee.username}`}
+          aria-label={t`Vote for ${shown(nominee.osuUserId, nominee.username)}`}
           aria-pressed={vote === 1}
           className={`grid h-6 w-6 place-items-center rounded transition-colors ${
             disabled ? "cursor-default text-osu-f1/20" : "cursor-pointer hover:text-osu-c1"
@@ -363,7 +364,7 @@ function NomineeRow({
           type="button"
           disabled={disabled}
           onClick={() => cast(-1)}
-          aria-label={t`Vote against ${nominee.username}`}
+          aria-label={t`Vote against ${shown(nominee.osuUserId, nominee.username)}`}
           aria-pressed={vote === -1}
           className={`grid h-6 w-6 place-items-center rounded transition-colors ${
             disabled ? "cursor-default text-osu-f1/20" : "cursor-pointer hover:text-osu-c1"

@@ -68,6 +68,7 @@ import {
 import { scaledPx } from "#/lib/ui-scale-values";
 import { hideBrokenImage } from "../../lib/custom-themes";
 import { fetchOwnCustomThemes, type CustomThemeSummary, type OwnCustomThemes } from "../../lib/supporter-custom-themes";
+import { useShownNames } from "../ui/UsernameText";
 
 /* The right side of the /supporter loadout: the six slots, each showing what
    it holds, and under them the drawer of the open slot. Pointing at an item
@@ -568,7 +569,10 @@ export interface DrawerProps {
   current: Loadout;
   disabled: boolean;
   avatar: string | undefined;
+  /** The name the previews wear: the one the player shows. */
   username: string;
+  /** Their osu! name, for links to the profile. */
+  profileName?: string;
   custom: CustomMotif | null;
   canUpload: boolean;
   onTry: (slot: SlotId, value: SlotValue | undefined) => void;
@@ -641,6 +645,7 @@ function useColumns(min: number, gap: number) {
 /* The workshop's frames this viewer may wear: the shared list and their own,
    as picker entries named by their makers. */
 function useWorkshopFrameEntries(): FrameEntry[] {
+  const shown = useShownNames();
   const [made, setMade] = useState<SubmittedFrame[]>([]);
   useEffect(() => {
     let alive = true;
@@ -655,7 +660,7 @@ function useWorkshopFrameEntries(): FrameEntry[] {
     };
   }, []);
   // a maker's name is not a catalog string, so it rides as its own message
-  return made.map((entry) => ({ id: entry.id, label: { id: `workshop-frame:${entry.id}`, message: entry.name }, by: entry.submittedBy.username }));
+  return made.map((entry) => ({ id: entry.id, label: { id: `workshop-frame:${entry.id}`, message: entry.name }, by: shown(entry.submittedBy.id, entry.submittedBy.username) }));
 }
 
 function FrameDrawer({ current, disabled, avatar, onTry, onPick }: DrawerProps) {
@@ -1371,7 +1376,7 @@ function OwnThemeIcon({ className }: { className: string }) {
   );
 }
 
-function ThemeDrawer({ current, disabled, avatar, username, canUpload, onTry, onPick, onThemeOptions, onWearOwnTheme }: DrawerProps) {
+function ThemeDrawer({ current, disabled, avatar, username, profileName, canUpload, onTry, onPick, onThemeOptions, onWearOwnTheme }: DrawerProps) {
   const { t, i18n } = useLingui();
   /* The viewer's own themes (the workshop's), live ones only, next to the
      built-ins so they are put on from the same place. */
@@ -1478,7 +1483,7 @@ function ThemeDrawer({ current, disabled, avatar, username, canUpload, onTry, on
             <span className="block text-[11px] text-osu-f1">{t`Set on your profile, so you can see how it reads as you go.`}</span>
           </span>
           <a
-            href={`/player/${encodeURIComponent(username)}?adjust=theme`}
+            href={`/player/${encodeURIComponent(profileName ?? username)}?adjust=theme`}
             className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:brightness-110"
           >
             {t`Open my profile`}

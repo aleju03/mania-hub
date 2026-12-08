@@ -18,6 +18,7 @@ import { fetchLiveSupporterLook, peekLiveSupporterLook } from "#/lib/live-backen
 import { parseSupporterLook, supporterLookSignature, type SupporterLook } from "#/lib/supporter-card-looks";
 import { useWebGlSlot } from "../../../lib/gl-budget";
 import { scaledMediaQuery } from "#/lib/ui-scale-values";
+import { useShownNames, useListDisplayName } from "../../ui/UsernameText";
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -147,6 +148,7 @@ export function ManiaCard3DPanel({
   showTierProgress = true,
   sleeve = null,
 }: ManiaCardPanelProps) {
+  const shown = useShownNames();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<ManiaCardRenderer | null>(null);
   const latestReadyDataRef = useRef<ManiaCardReadyData | null>(null);
@@ -159,11 +161,14 @@ export function ManiaCard3DPanel({
   const ratingModalOpenRef = useRef(false);
   const reducedMotion = useReducedMotion();
   const supporterLook = useSupporterLook(team ? 0 : user.id, supporterLookOverride);
+  const cardName = useListDisplayName(team ? null : user.id);
   const data = useMemo(
     () => precomputedSkills
       ? buildManiaCardRenderDataFromSkills({ user, skills: precomputedSkills, scores, tierOverride, team, supporterLook })
       : buildManiaCardRenderData({ user, scores, tierOverride, supporterLook }),
-    [precomputedSkills, scores, team, tierOverride, user, supporterLook],
+    // cardName: the builders read the shown name themselves; this rebuilds the card when it lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [precomputedSkills, scores, team, tierOverride, user, supporterLook, cardName],
   );
   const dataSignature = useMemo(() => getManiaCardRenderDataSignature(data), [data]);
   /* The same without the supporter foil: two cards that differ only there
@@ -333,7 +338,7 @@ export function ManiaCard3DPanel({
           role="img"
           className="relative w-full overflow-visible"
           style={{ aspectRatio: "5 / 7", touchAction: "none" }}
-          aria-label={`${data.user.username} ${data.tierStyle.label} Maniacard. Control ${data.skills.fingerControl}, Speed ${data.skills.speed}, Precision ${data.skills.accuracy}.`}
+          aria-label={`${shown(data.user.id, data.user.username)} ${data.tierStyle.label} Maniacard. Control ${data.skills.fingerControl}, Speed ${data.skills.speed}, Precision ${data.skills.accuracy}.`}
         />
         {!rendererReady && (
           <div

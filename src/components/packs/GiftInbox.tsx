@@ -8,7 +8,7 @@ import { PackDialog } from "./PackDialog";
 import { CollectionCardTile } from "./CardTile";
 import { useCardThumbnails } from "./useCardThumbnails";
 import { cardThumbnailKeyForCollectionCard, getMemoryCardThumbnail } from "./cardThumbnailCache";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 export function GiftInbox({ onReceived }: { onReceived: () => void }) {
   const { t } = useLingui();
@@ -141,6 +141,7 @@ function GiftReceipt({ gift, onThumbnailError, onRespond, answering, disabled }:
   answering: boolean;
   disabled: boolean;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const card = gift.card;
   const tier = card ? MANIA_TIER_STYLES[collectedCardTier(card)] : null;
@@ -176,7 +177,7 @@ function GiftReceipt({ gift, onThumbnailError, onRespond, answering, disabled }:
               const serialText = serial.toLocaleString("en-US");
               return <p className={`mt-2 text-[12px] font-bold tabular-nums ${serial === 1 ? "text-amber-300" : "text-white"}`}>
                 {card.mintedTotal && card.mintedTotal > serial ? t`#${serialText} of ${card.mintedTotal.toLocaleString("en-US")}` : t`#${serialText}`}
-                {card.serialFrom?.pulled ? <span className="ml-1 font-normal text-osu-f1">{t`pulled by ${card.serialFrom.username}`}</span> : null}
+                {card.serialFrom?.pulled ? <span className="ml-1 font-normal text-osu-f1">{t`pulled by ${shown(card.serialFrom.userId, card.serialFrom.username)}`}</span> : null}
               </p>;
             })()}
             {gift.status === "pending"

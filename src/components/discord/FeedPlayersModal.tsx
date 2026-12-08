@@ -11,6 +11,7 @@ import { COUNTRY_OPTIONS, getCountryName } from "../../lib/country";
 import type { BotFeedPlayer } from "../../lib/discord-bot";
 import { CountryFlag } from "../ui/CountryFlag";
 import { SelectMenu, type SelectMenuOption } from "../ui/SelectMenu";
+import { useShownNames } from "../ui/UsernameText";
 
 const PAGE = 30;
 // The view that lists the players of every country on the left at once.
@@ -87,6 +88,7 @@ export function FeedPlayersModal({ title, players, excluded: initialExcluded, mo
   onSave: (choice: FeedPlayersChoice) => void;
   onClose: () => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   useBodyScrollLock(true);
   const summarize = useFeedPlayersSummary();
@@ -468,7 +470,7 @@ export function FeedPlayersModal({ title, players, excluded: initialExcluded, mo
                           {on ? <Check className="h-3 w-3 text-white" strokeWidth={3.5} /> : null}
                         </span>
                         {user.avatarUrl ? <img src={user.avatarUrl} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-full" /> : <span className="h-6 w-6 shrink-0 rounded-full bg-white/[0.1]" />}
-                        <span className={`min-w-0 truncate text-[14px] font-semibold ${on ? "text-white" : "text-osu-l2"}`}>{user.username}</span>
+                        <span className={`min-w-0 truncate text-[14px] font-semibold ${on ? "text-white" : "text-osu-l2"}`}>{shown(user.id, user.username)}</span>
                         {user.countryCode && viewCountries.length > 1 ? <span className="text-[11px] text-osu-f1">{user.countryCode}</span> : null}
                         {user.pp != null ? <span className="ml-auto shrink-0 text-[13px] text-osu-l2">{Math.round(user.pp).toLocaleString("en-US")}pp</span> : null}
                       </button>

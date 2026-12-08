@@ -17,6 +17,7 @@ import { framedAvatarStyle, type SupporterAvatarFrameId } from "../lib/supporter
 import { fetchCustomThemeGallery, type CustomThemeSummary } from "../lib/supporter-custom-themes";
 import type { SupporterProfileThemeId } from "../lib/supporter-profile-themes";
 import type { SubmittedFrame } from "../lib/workshop-frames";
+import { useShownNames } from "../components/ui/UsernameText";
 
 /* The workshop as a storefront: a rail of where to go, a featured slide
    rotating through what players made, shelves of new frames and popular
@@ -44,6 +45,7 @@ type Slide =
 const LIVE_BACKDROPS: SupporterProfileThemeId[] = ["vaporwave", "synthwave", "sakura", "aurora"];
 
 function WorkshopPage() {
+  const shown = useShownNames();
   const { t } = useLingui();
   const viewer = useAuth().viewer;
   const avatar = viewer ? avatarImageSrc(viewer.avatarUrl, viewer.id) : undefined;
@@ -95,7 +97,7 @@ function WorkshopPage() {
                   <div className="grid h-[150px] place-items-center bg-cover bg-center" style={{ backgroundImage: `url(${backdrop(index)})` }}>
                     <FramedAvatar frame={frame.id} avatar={avatar} size={64} />
                   </div>
-                  <Caption name={frame.name} by={frame.submittedBy.username} />
+                  <Caption name={frame.name} by={shown(frame.submittedBy.id, frame.submittedBy.username)} />
                 </Link>
               ))}
             </Shelf>
@@ -106,7 +108,7 @@ function WorkshopPage() {
               {shownThemes.slice(0, 5).map((theme) => (
                 <Link key={theme.id} to="/workshop/themes/gallery" className="overflow-hidden rounded-xl bg-osu-b4 transition hover:brightness-110">
                   <img src={theme.stillUrl ?? undefined} alt="" loading="lazy" onError={hideBrokenImage} className="block aspect-video w-full bg-osu-b6 object-cover" />
-                  <Caption name={theme.name} by={theme.author.username} extra={theme.wearers > 0 ? (theme.wearers === 1 ? t`1 using it` : t`${theme.wearers} using it`) : null} />
+                  <Caption name={theme.name} by={shown(theme.author.id, theme.author.username)} extra={theme.wearers > 0 ? (theme.wearers === 1 ? t`1 using it` : t`${theme.wearers} using it`) : null} />
                 </Link>
               ))}
             </Shelf>
@@ -149,6 +151,7 @@ function Rail() {
 
 /* The featured slide: one player-made frame or theme at a time, the viewer wearing it. */
 function Featured({ slides, avatar }: { slides: Slide[]; avatar: string | undefined }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const reduced = useReducedMotion();
   const [at, setAt] = useState(0);
@@ -175,7 +178,7 @@ function Featured({ slides, avatar }: { slides: Slide[]; avatar: string | undefi
           <div className="relative max-w-[380px] px-6 sm:px-12">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-osu-pink-light">{slide.kind === "frame" ? t`Featured frame` : t`Featured theme`}</p>
             <h2 className="mt-2 text-[26px] font-bold leading-tight text-white sm:text-[32px]">{slide.kind === "frame" ? slide.frame.name : slide.theme.name}</h2>
-            <p className="mt-1 text-[13px] text-white/70">{t`by ${slide.kind === "frame" ? slide.frame.submittedBy.username : slide.theme.author.username}`}</p>
+            <p className="mt-1 text-[13px] text-white/70">{t`by ${slide.kind === "frame" ? shown(slide.frame.submittedBy.id, slide.frame.submittedBy.username) : shown(slide.theme.author.id, slide.theme.author.username)}`}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {slide.kind === "frame" ? (
                 <>

@@ -7,12 +7,13 @@ import { useLingui } from "@lingui/react/macro";
 import type { ServerPackCollectionMissingPlayer } from "#/lib/pack-wallet-sync";
 import { CountryFlag } from "../ui/CountryFlag";
 import type { WishlistApi } from "./useWishlist";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 export function MissingPlayerTile({ player, wishlist }: {
   player: ServerPackCollectionMissingPlayer;
   wishlist?: Pick<WishlistApi, "userIds" | "toggle" | "full">;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const tileRef = useRef<HTMLAnchorElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -59,7 +60,7 @@ export function MissingPlayerTile({ player, wishlist }: {
     </button>}
     {menu && createPortal(<>
       <div className="fixed inset-0 z-40" onPointerDown={() => setMenu(null)} onContextMenu={(event) => { event.preventDefault(); setMenu(null); }} />
-      <div ref={menuRef} role="menu" aria-label={player.username} style={{ left: menu.x, top: menu.y }}
+      <div ref={menuRef} role="menu" aria-label={shown(player.userId, player.username)} style={{ left: menu.x, top: menu.y }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
           event.preventDefault();

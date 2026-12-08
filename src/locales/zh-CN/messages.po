@@ -414,7 +414,7 @@ msgstr "{0} - {1} · {2} 次游玩"
 msgid "{0} - {1} · {2} plays"
 msgstr "{0} - {1} · {2} 次游玩"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/routes/tracker.tsx
 msgid "{0} - click to filter"
 msgstr "{0} - 点击筛选"
@@ -431,7 +431,7 @@ msgstr "{0} · {1} 帧"
 msgid "{0} ({1} stars)"
 msgstr "{0} ({1} 星)"
 
-#. placeholder {0}: activeData.user.username
+#. placeholder {0}: shown(activeData.user.id, activeData.user.username)
 #. placeholder {1}: activeData.tierStyle.label
 #: src/components/packs/RevealStage.tsx
 msgid "{0} {1} maniacard"
@@ -567,8 +567,8 @@ msgstr "{0} 天"
 msgid "{0} default"
 msgstr "默认 {0}"
 
-#. placeholder {0}: entry.user.username
 #. placeholder {0}: score.beatmapset?.title ?? scoreTitleFallback
+#. placeholder {0}: shown(entry.user.id, entry.user.username)
 #: src/components/packs/album/AlbumView.tsx
 #: src/components/player/ScoreRows.tsx
 msgid "{0} details"
@@ -685,7 +685,7 @@ msgstr "{0} 已上线"
 msgid "{0} is yours"
 msgstr "{0} 归你所有"
 
-#. placeholder {0}: user.username
+#. placeholder {0}: shown(user.id, user.username)
 #: src/routes/player/$username.tsx
 msgid "{0} keeps their skill ratings private."
 msgstr "{0} 未公开其技能评分。"
@@ -727,9 +727,9 @@ msgstr "已加载 {0}"
 msgid "{0} locked"
 msgstr "已锁定 {0} 项"
 
-#. placeholder {0}: activeData.user.username
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(activeData.user.id, activeData.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/album/AlbumView.tsx
 #: src/components/packs/CardSpotlight.tsx
 #: src/components/packs/CardTile.tsx
@@ -1041,7 +1041,7 @@ msgstr "{0} 个可抽选项"
 msgid "{0} preview"
 msgstr "{0} 预览"
 
-#. placeholder {0}: card.username
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/collections/CardMarks.tsx
 msgid "{0} pulled their own card"
 msgstr "{0} 抽到了自己的卡片"
@@ -1162,7 +1162,7 @@ msgstr "{0} 赞成 · {1} 反对"
 msgid "{0} using it"
 msgstr "{0} 人在用"
 
-#. placeholder {0}: playerPeakMember.username
+#. placeholder {0}: shown(playerPeakMember.id, playerPeakMember.username)
 #. placeholder {1}: formatDate(playerPeak.updated_at, "UTC", locale)
 #: src/components/team/TeamProfilePage.tsx
 msgid "{0}, {1}"
@@ -1175,7 +1175,7 @@ msgid "{0}, {1} members"
 msgstr "{0}，{1} 名成员"
 
 #. placeholder {0}: skin.name
-#. placeholder {1}: skin.ownerUsername
+#. placeholder {1}: titlePlayerName(skin.ownerUserId, skin.ownerUsername)
 #: src/routes/skins_.$id.tsx
 msgid "{0}, an osu!mania skin for {keymodes} uploaded by {1}. Download the .osk or browse more skins."
 msgstr "{0}，由 {1} 上传的 {keymodes} osu!mania 皮肤。下载 .osk 或浏览更多皮肤。"
@@ -1207,7 +1207,7 @@ msgstr "{0}：{count} 次游玩"
 msgid "{0}: {count} plays"
 msgstr "{0}：{count} 次游玩"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #. placeholder {1}: formatPpGain(player.totalGain)
 #: src/components/top-plays/PpGainsRail.tsx
 msgid "{0}: +{1}pp - click to filter"
@@ -1218,12 +1218,12 @@ msgstr "{0}：+{1}pp - 点击筛选"
 msgid "{0}: no tracked plays"
 msgstr "{0}：没有追踪到的成绩"
 
-#. placeholder {0}: card.player.user.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
 #: src/components/packs/PackSummary.tsx
 msgid "{0}'s card, cut in half"
 msgstr "{0} 的卡片，被撕成两半"
 
-#. placeholder {0}: card.player.user.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
 #: src/components/packs/PackSummary.tsx
 msgid "{0}'s card, recycled for {recycledFor} shards"
 msgstr "{0} 的卡片，回收得到 {recycledFor} 个碎片"
@@ -1875,7 +1875,7 @@ msgstr "{mapCount, plural, other {共 # 张谱面}}"
 #~ msgid "{mapName} played live"
 #~ msgstr ""
 
-#. placeholder {0}: collection.owner.username
+#. placeholder {0}: titlePlayerName(collection.owner.userId, collection.owner.username)
 #: src/routes/collections_.$id.tsx
 msgid "{maps} osu!mania maps picked by {0}."
 msgstr "{0} 挑选的 {maps} 张 osu!mania 谱面。"
@@ -6538,9 +6538,9 @@ msgstr "无序列表"
 msgid "Buy"
 msgstr "购买"
 
-#. placeholder {0}: by.username || by.id
 #. placeholder {0}: entry.by
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: nameOf(by.id, by.username) || by.id
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/LoadoutSlots.tsx
 #: src/components/supporter/SupporterExtras.tsx
 #: src/components/supporter/WorkshopFrames.tsx
@@ -6701,7 +6701,7 @@ msgstr "卡牌等级 {level}"
 msgid "Card level {level}: {copies} copies held, next at {next}. Spares recycle for +{bonus}%."
 msgstr "卡牌等级 {level}：已获得 {copies} 张，下一级需要 {next} 张。回收重复时多得 {bonus}%。"
 
-#. placeholder {0}: collector.username
+#. placeholder {0}: shown(collector.userId, collector.username)
 #: src/components/packs/collections/RecordBoards.tsx
 msgid "Card levels added up over every card {0} has held. A card gains a level each time the copies held of it double, recycled copies included."
 msgstr "{0} 拥有过的所有卡牌的等级总和。一张卡牌拥有过的副本数每翻一倍就升一级，已回收的副本也计算在内。"
@@ -9871,8 +9871,8 @@ msgstr "降序"
 msgid "Description <0>(optional)</0>"
 msgstr "简介 <0>(可选)</0>"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/packs/PackSummary.tsx
 msgid "Deselect {0}"
@@ -10919,7 +10919,7 @@ msgstr "耐久"
 msgid "English"
 msgstr "英语"
 
-#. placeholder {0}: viewer.username
+#. placeholder {0}: nameOf(viewer.id, viewer.username)
 #: src/routes/supporter.tsx
 msgid "Enjoy your supporter week, {0}."
 msgstr "好好享受你的支持者周，{0}。"
@@ -11833,7 +11833,7 @@ msgstr "填充"
 msgid "Fills the stage and holds still, in place of the background."
 msgstr "铺满画布并保持静止，替换原有背景。"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "Filter {0}'s runs..."
 msgstr "筛选 {0} 的成绩…"
@@ -11944,7 +11944,7 @@ msgstr "找一个 osu!mania 的 Discord 服务器加入，或者发布你自己�
 #~ msgid "Find farm maps for {0}"
 #~ msgstr "为 {0} 查找刷分谱面"
 
-#. placeholder {0}: viewer.username
+#. placeholder {0}: shown(viewer.id, viewer.username)
 #: src/routes/recommendations.tsx
 msgid "Find maps for {0}"
 msgstr "为 {0} 查找谱面"
@@ -14531,7 +14531,7 @@ msgstr "插入"
 #~ msgid "Inside the .osk"
 #~ msgstr ".osk 内部"
 
-#. placeholder {0}: card.username
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/collections/ShowcaseWall.tsx
 msgid "Inspect {0}'s maniacard"
 msgstr "查看 {0} 的 maniacard"
@@ -15252,7 +15252,7 @@ msgstr "标签"
 msgid "Ladder"
 msgstr "段位表"
 
-#. placeholder {0}: card.ownerName
+#. placeholder {0}: shown(card.owner, card.ownerName)
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "Laid down by {0}"
 msgstr "由 {0} 放下"
@@ -18133,7 +18133,7 @@ msgstr "网站记录到新的最佳成绩、snipe 和 skill change 时会发送�
 msgid "new updates"
 msgstr "有新更新"
 
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "New, by {0}"
 msgstr "新作，作者 {0}"
@@ -20301,22 +20301,22 @@ msgstr "待处理"
 msgid "Open {0} on osu!"
 msgstr "在 osu! 上打开 {0}"
 
-#. placeholder {0}: entry.user.username
+#. placeholder {0}: shown(entry.user.id, entry.user.username)
 #: src/components/maps/MapScoresBoard.tsx
 #: src/routes/snipes.tsx
 msgid "Open {0}'s play"
 msgstr "打开 {0} 的成绩"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: event.sniper.username
-#. placeholder {0}: event.victim.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(event.sniper.id, event.sniper.username)
+#. placeholder {0}: shown(event.victim.id, event.victim.username)
 #: src/components/packs/PackSummary.tsx
 #: src/routes/snipes.tsx
 #: src/routes/top-plays.tsx
 msgid "Open {0}'s profile"
 msgstr "打开 {0} 的个人资料"
 
-#. placeholder {0}: current.player.user.username
+#. placeholder {0}: shown(current.player.user.id, current.player.user.username)
 #: src/components/packs/RevealStage.tsx
 msgid "Open {0}'s profile in a new tab"
 msgstr "在新标签页打开 {0} 的主页"
@@ -22882,12 +22882,12 @@ msgstr "再次抽到的人"
 msgid "Pulled by"
 msgstr "抽到的人"
 
-#. placeholder {0}: card.serialFrom.username
+#. placeholder {0}: shown(card.serialFrom.userId, card.serialFrom.username)
 #: src/components/packs/GiftInbox.tsx
 msgid "pulled by {0}"
 msgstr "由 {0} 抽到"
 
-#. placeholder {0}: pulledBy.username
+#. placeholder {0}: nameOf(pulledBy.userId, pulledBy.username)
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Pulled by {0}"
 msgstr "由 {0} 抽到"
@@ -23971,15 +23971,15 @@ msgid "Remove"
 msgstr "移除"
 
 #. placeholder {0}: entry.card.name
-#. placeholder {0}: player.username
 #. placeholder {0}: server.name
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/packs/run/chain/ChainShop.tsx
 #: src/components/player/ServerLinks.tsx
 #: src/routes/discord.tsx
 msgid "Remove {0}"
 msgstr "移除 {0}"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.userId, player.username)
 #: src/routes/recommendations.tsx
 msgid "Remove {0} from recent"
 msgstr "从最近记录中移除 {0}"
@@ -23994,7 +23994,7 @@ msgstr "把 {0} 从最近观看中移除"
 msgid "Remove {0} from the poll"
 msgstr "把 {0} 从投票中移除"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.userId, player.username)
 #: src/components/packs/WishlistLine.tsx
 msgid "Remove {0} from your wishlist"
 msgstr "将 {0} 从愿望单移除"
@@ -24274,7 +24274,7 @@ msgstr "回放（.osr）"
 #~ msgid "Replay again"
 #~ msgstr "再看一次"
 
-#. placeholder {0}: clip.ownerUsername
+#. placeholder {0}: titlePlayerName(clip.ownerUserId, clip.ownerUsername)
 #: src/routes/clip.$id.tsx
 msgid "Replay clip shared by {0}"
 msgstr "{0} 分享的回放片段"
@@ -24602,7 +24602,7 @@ msgstr "审核"
 #~ msgid "Review ingredients ({available}/{0})"
 #~ msgstr "查看材料（{available}/{0}）"
 
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "Reviewed, by {0}"
 msgstr "已审核，作者 {0}"
@@ -25594,7 +25594,7 @@ msgstr "看看支持者能获得什么"
 msgid "See which plays are waiting"
 msgstr "查看哪些成绩在等待"
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPoll.tsx
 msgid "See who voted on {0}"
 msgstr "查看谁为 {0} 投了票"
@@ -25621,8 +25621,8 @@ msgstr "选择"
 msgid "Select (again to swap rectangle and ellipse)"
 msgstr "选择（再按一次切换矩形和椭圆）"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/packs/PackSummary.tsx
 msgid "Select {0}"
@@ -25748,7 +25748,7 @@ msgstr "发送测试"
 msgid "Send the chart file when the site does not already have it"
 msgstr "在本站还没有谱面文件时上传该文件"
 
-#. placeholder {0}: recipient.username
+#. placeholder {0}: nameOf(recipient.userId, recipient.username)
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Send to {0}"
 msgstr "送给 {0}"
@@ -25798,7 +25798,7 @@ msgstr "发送"
 #~ msgstr "将你的 osu!mania 成绩发送到 Mania Tracker，并在你的个人资料上显示你正在玩什么。"
 
 #. placeholder {0}: sendSerial.toLocaleString("en-US")
-#. placeholder {1}: recipient?.username ?? ""
+#. placeholder {1}: recipient ? nameOf(recipient.userId, recipient.username) : ""
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Sent #{0} to {1}."
 msgstr "已把 #{0} 送给 {1}。"
@@ -25807,7 +25807,7 @@ msgstr "已把 #{0} 送给 {1}。"
 msgid "Sent along with it:"
 msgstr "将一并发送："
 
-#. placeholder {0}: shown.submitted.submittedBy.username
+#. placeholder {0}: nameOf(shown.submitted.submittedBy.id, shown.submitted.submittedBy.username)
 #: src/components/supporter/SupportShowcase.tsx
 msgid "Sent in by {0}"
 msgstr "由 {0} 上传"
@@ -25821,7 +25821,7 @@ msgstr "通过 {0} 提交"
 #~ msgid "Sent through Companella"
 #~ msgstr "通过 Companella 提交"
 
-#. placeholder {0}: recipient?.username ?? ""
+#. placeholder {0}: recipient ? nameOf(recipient.userId, recipient.username) : ""
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Sent to {0}."
 msgstr "已送给 {0}。"
@@ -26131,7 +26131,7 @@ msgstr "获得碎片"
 msgid "Share"
 msgstr "分享"
 
-#. placeholder {0}: card.username
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CardSpotlight.tsx
 msgid "Share {0}'s maniacard"
 msgstr "分享 {0} 的 maniacard"
@@ -27694,7 +27694,7 @@ msgstr "规范"
 msgid "Spectate"
 msgstr "观战"
 
-#. placeholder {0}: params.username
+#. placeholder {0}: loaderData?.name ?? params.username
 #: src/routes/player/$username_.live.tsx
 msgid "Spectate {0} playing osu!mania live."
 msgstr "实时观战 {0} 游玩 osu!mania。"
@@ -27712,7 +27712,7 @@ msgctxt "Hashi feature"
 msgid "Spectating"
 msgstr "观战"
 
-#. placeholder {0}: params.username
+#. placeholder {0}: loaderData?.name ?? params.username
 #: src/routes/player/$username_.live.tsx
 msgid "Spectating {0}"
 msgstr "正在观战 {0}"
@@ -28231,7 +28231,7 @@ msgstr "仅静帧"
 #~ msgid "Still out there ({0})"
 #~ msgstr "尚未被找到 ({0})"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "Stop browsing {0}"
 msgstr "不再浏览 {0}"
@@ -29088,7 +29088,7 @@ msgstr "有问题的文本"
 msgid "Thai"
 msgstr "泰语"
 
-#. placeholder {0}: viewer.username
+#. placeholder {0}: nameOf(viewer.id, viewer.username)
 #: src/routes/supporter.tsx
 msgid "Thank you for supporting, {0}."
 msgstr "感谢你的支持，{0}。"
@@ -32649,7 +32649,7 @@ msgstr "解除绑定"
 msgid "Unlist"
 msgstr "下架"
 
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "Unlisted, by {0}"
 msgstr "已下架，作者 {0}"
@@ -32936,12 +32936,12 @@ msgstr "上传于"
 msgid "uploaded by"
 msgstr "上传者"
 
-#. placeholder {0}: uploader.username || String(uploader.userId)
+#. placeholder {0}: shown(uploader.userId, uploader.username) || String(uploader.userId)
 #: src/components/replay/CommunityReplayCard.tsx
 msgid "Uploaded by {0}"
 msgstr "由 {0} 上传"
 
-#. placeholder {0}: skin.ownerUsername
+#. placeholder {0}: shown(skin.ownerUserId, skin.ownerUsername)
 #: src/components/skins/SkinCard.tsx
 msgid "uploaded by <0>{0}</0>"
 msgstr "由 <0>{0}</0> 上传"
@@ -33279,8 +33279,8 @@ msgstr "视图"
 msgid "View {0} [{1}]"
 msgstr "查看 {0} [{1}]"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/packs/PackSummary.tsx
 msgid "View {0}'s card"
@@ -33449,12 +33449,12 @@ msgstr "虚空"
 #~ msgid "Volume"
 #~ msgstr ""
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPoll.tsx
 msgid "Vote against {0}"
 msgstr "投票反对 {0}"
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPoll.tsx
 msgid "Vote for {0}"
 msgstr "投票支持 {0}"
@@ -33471,7 +33471,7 @@ msgstr "投了反对"
 msgid "voted for"
 msgstr "投了赞成"
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPollVoters.tsx
 msgid "Votes for {0}"
 msgstr "{0} 的投票"
@@ -33668,12 +33668,12 @@ msgstr "水印"
 msgid "We don't have enough data on players near your pp to build recommendations. Try another key mode, or check back once more nearby players are tracked."
 msgstr "我们对你 pp 附近玩家的数据还不够，无法生成推荐。换一个键数试试，或者等更多相近玩家被追踪后再来。"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "We have no replay-ready plays stored for {0} yet."
 msgstr "我们还没有存到 {0} 可用于回放的成绩。"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "We have no run by {0} on this map. Paste a link to their score to use it."
 msgstr "我们没有 {0} 在这张谱面上的成绩。粘贴其成绩链接就能用。"
@@ -33842,6 +33842,7 @@ msgstr "你想增加或修改什么？"
 #~ msgid "What you need"
 #~ msgstr "需要什么"
 
+#: src/components/me/MyDataPanel.tsx
 #: src/components/me/MyStatsInsights.tsx
 msgid "What you play"
 msgstr "你在玩什么"

@@ -25,6 +25,7 @@ import {
   submitWorkshopFrame,
 } from "../../lib/supporter-look-settings";
 import { FRAME_NAME_MAX, registerSubmittedFrames, uploadFramePart as upload, type SubmittedFrame } from "../../lib/workshop-frames";
+import { useShownNames } from "../ui/UsernameText";
 
 /* The workshop's frame maker (/workshop/frames). A supporter draws on the
    template, picks the still (and, if they like, a looping WebM and a round
@@ -97,6 +98,7 @@ async function measurePicture(file: File, round: boolean): Promise<{ overhang: [
 }
 
 export function WorkshopFrames() {
+  const shown = useShownNames();
   const { t } = useLingui();
   const auth = useAuth();
   const viewer = auth.viewer;
@@ -246,7 +248,7 @@ export function WorkshopFrames() {
       <FramedAvatar frame={frame.id} avatar={avatar} size={84} />
       <div className="w-full min-w-0 text-center">
         <p className="truncate text-[13px] font-semibold text-white">{frame.name}</p>
-        <p className="truncate text-[11px] text-osu-f1">{note ?? t`by ${frame.submittedBy.username}`}</p>
+        <p className="truncate text-[11px] text-osu-f1">{note ?? t`by ${shown(frame.submittedBy.id, frame.submittedBy.username)}`}</p>
       </div>
       <div className="flex flex-wrap justify-center gap-1.5">{actions}</div>
     </article>
@@ -380,7 +382,7 @@ export function WorkshopFrames() {
                   <button type="button" disabled={busy !== null} onClick={() => void moderate(frame, frame.listed ? "unlist" : "list")} className={BUTTON}>{frame.listed ? t`Unlist` : t`List`}</button>
                   <button type="button" disabled={busy !== null} onClick={() => void moderate(frame, "delete")} className={BUTTON}>{t`Delete`}</button>
                 </>,
-                !frame.reviewed ? t`New, by ${frame.submittedBy.username}` : frame.listed ? t`Reviewed, by ${frame.submittedBy.username}` : t`Unlisted, by ${frame.submittedBy.username}`,
+                !frame.reviewed ? t`New, by ${shown(frame.submittedBy.id, frame.submittedBy.username)}` : frame.listed ? t`Reviewed, by ${shown(frame.submittedBy.id, frame.submittedBy.username)}` : t`Unlisted, by ${shown(frame.submittedBy.id, frame.submittedBy.username)}`,
               ))}
             </div>
           )}

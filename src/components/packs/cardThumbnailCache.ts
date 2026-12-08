@@ -1,6 +1,7 @@
 import { spellSeed } from "#/lib/pack-spell-art";
 import { cardMotifSignature } from "#/lib/card-motif";
 import { collectedCardTier, type CollectedCard } from "#/lib/pack-collection";
+import { subscribeListDisplayNames } from "#/lib/list-display-names";
 import {
   fetchPackCardThumbnailBaseUrl,
   fetchR2PackCardThumbnails,
@@ -426,6 +427,11 @@ function signatureNumber(value: number): string {
    always a different object and can never be served a stale key. Keyed by
    width too, or the 240px key would be handed to any other size. */
 const keyCacheByWidth = new Map<number, WeakMap<CollectedCard, string | null>>();
+
+/* A key hashes the name on the card's face, and the name a player shows
+   arrives with the name map: keys made before it landed, or before a name
+   changed, are dropped. */
+subscribeListDisplayNames(() => keyCacheByWidth.clear());
 
 export function cardThumbnailKeyForCollectionCard(card: CollectedCard, width = COLLECTION_CARD_THUMB_WIDTH): string | null {
   let cached = keyCacheByWidth.get(width);

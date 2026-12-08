@@ -71,6 +71,7 @@ import { GradeImg } from "../ui/GradeImg";
 import { ModBadge } from "../ui/ModBadge";
 import { StarRatingBadge } from "../maps/SearchCard";
 import { ReplayProgressBar } from "./ReplayControls";
+import { useShownNames } from "../ui/UsernameText";
 
 /* Two runs of one chart, playing at once. Both playfields follow a single
    MAP-TIME clock and the stats column between them is read straight off the
@@ -1443,6 +1444,7 @@ function SkinPicker({ sides, playerSkins, presets, choices, resolving, onPick }:
   resolving: boolean;
   onPick: (index: 0 | 1, choice: SideSkinChoice) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1487,7 +1489,7 @@ function SkinPicker({ sides, playerSkins, presets, choices, resolving, onPick }:
             const sideIndex = index as 0 | 1;
             const choice = choices[sideIndex];
             const record = playerSkins[sideIndex];
-            const name = side.score.user?.username ?? side.replay.header.playerName ?? t`Unknown`;
+            const name = side.score.user ? shown(side.score.user.id, side.score.user.username) : side.replay.header.playerName ?? t`Unknown`;
             const options: { key: string; label: string; title?: string; choice: SideSkinChoice }[] = [
               ...(record
                 ? [{

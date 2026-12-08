@@ -8,10 +8,11 @@ import { avatarImageSrc } from "#/components/ui/Avatar";
 import { CountryFlag } from "#/components/ui/CountryFlag";
 import type { PackWishlist } from "#/lib/pack-wishlist";
 import { PackDialog } from "./PackDialog";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 /** The toolbar shows only the count; names and odds belong inside the manager. */
 export function WishlistLine({ wishlist, onRemove }: { wishlist: PackWishlist; onRemove: (userId: number) => void }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -60,7 +61,7 @@ export function WishlistLine({ wishlist, onRemove }: { wishlist: PackWishlist; o
           <button
             type="button"
             onClick={() => onRemove(player.userId)}
-            aria-label={t`Remove ${player.username} from your wishlist`}
+            aria-label={t`Remove ${shown(player.userId, player.username)} from your wishlist`}
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-osu-f1 transition-colors hover:bg-osu-b3/60 hover:text-white"
           >
             <X size={13} />

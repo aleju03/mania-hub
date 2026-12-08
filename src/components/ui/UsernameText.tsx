@@ -1,7 +1,8 @@
-import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useSyncExternalStore, type CSSProperties } from "react";
 import { getAvatarAccentStoreKey } from "../../lib/avatar-accent";
 import { requestAvatarAccent } from "../../lib/avatar-accent-harvest";
-import { ensureSupporterNameStyles, getListDisplayName, getSupporterNameFont, getSupporterNameOutline, getSupporterNameStyle, subscribeSupporterNameStyles } from "../../lib/live-backend";
+import { ensureSupporterNameStyles, getSupporterNameFont, getSupporterNameOutline, getSupporterNameStyle, subscribeSupporterNameStyles } from "../../lib/live-backend";
+import { getListDisplayName, getListDisplayNames, requestListDisplayNames, subscribeListDisplayNames } from "../../lib/list-display-names";
 import { SupporterStyledName } from "../supporter/SupporterNameStyle";
 import { nameOutlineInline } from "../../lib/supporter-name-styles";
 import type { SupporterNameFontId } from "../../lib/supporter-name-fonts";
@@ -25,7 +26,7 @@ import { useAppStore } from "../../store";
 export function useListDisplayName(userId: number | null | undefined): string | null {
   const hydrated = useHydrated();
   const name = useSyncExternalStore(
-    subscribeSupporterNameStyles,
+    subscribeListDisplayNames,
     () => (hydrated && userId ? getListDisplayName(userId) : null),
     () => null,
   );
@@ -33,6 +34,22 @@ export function useListDisplayName(userId: number | null | undefined): string | 
     if (userId) ensureSupporterNameStyles();
   }, [userId]);
   return name;
+}
+
+/* The same name for where UsernameText cannot go (a sentence, a tooltip, an
+   alt text) and for a component that names several players: hand it a
+   player's id and osu! name, and it answers with the name they show. The osu!
+   name stays what links and lookups use. */
+export function useShownNames(): (userId: number | string | null | undefined, username: string) => string {
+  const hydrated = useHydrated();
+  const names = useSyncExternalStore(subscribeListDisplayNames, getListDisplayNames, getListDisplayNames);
+  useEffect(() => {
+    requestListDisplayNames();
+  }, []);
+  return useCallback(
+    (userId, username) => (hydrated && Number(userId) > 0 ? names.get(Number(userId)) ?? username : username),
+    [hydrated, names],
+  );
 }
 
 export function UsernameText({

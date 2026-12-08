@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { titlePlayerName } from "../lib/shown-names-server";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/clip/$id")({
     const videoUrl = absoluteUrl(sharedClipMediaPath(clip.id, "video"), origin);
     const seo = pageSeo({
       title: clip.title,
-      description: i18n._(msg`Replay clip shared by ${clip.ownerUsername}`),
+      description: i18n._(msg`Replay clip shared by ${titlePlayerName(clip.ownerUserId, clip.ownerUsername)}`),
       path: sharedClipPath(clip.id),
       origin,
       image: clip.hasPoster ? sharedClipMediaPath(clip.id, "poster") : undefined,

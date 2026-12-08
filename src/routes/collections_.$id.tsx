@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { titlePlayerName } from "../lib/shown-names-server";
 import { Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { getI18n } from "../lib/i18n";
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/collections_/$id")({
     return pageSeo({
       title: collection.title,
       description: collection.description?.replace(/\s+/g, " ").slice(0, 160)
-        || i18n._(msg`${maps} osu!mania maps picked by ${collection.owner.username}.`),
+        || i18n._(msg`${maps} osu!mania maps picked by ${titlePlayerName(collection.owner.userId, collection.owner.username)}.`),
       path: `/collections/${collection.slug || collection.id}`,
       origin: match.context.origin,
       // The card is drawn per collection (cover collage, title, owner, counts),

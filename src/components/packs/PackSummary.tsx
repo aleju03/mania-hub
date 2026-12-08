@@ -23,7 +23,7 @@ import type { PackSpell } from "#/lib/pack-pending";
 import { SpellFace } from "./SpellFace";
 import { SlicedFace } from "./SlicedFace";
 import { rememberTeamName } from "../../lib/analytics-teams";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import type { PackRunOpenPayload } from "#/lib/pack-run";
 import { EditionSheen } from "./run/EditionSheen";
 import { HandScore } from "./run/HandScore";
@@ -146,6 +146,7 @@ export function PackSummary({
   flyFrom = null,
   run = null,
 }: PackSummaryProps) {
+  const nameOf = useShownNames();
   const { t } = useLingui();
   const instant = flyFrom !== null;
   /* The ring marks the best card in the hand, which is a tier question before
@@ -656,14 +657,14 @@ export function PackSummary({
                 aria-pressed={selecting ? isSelected : undefined}
                 aria-label={
                   isRecycled
-                    ? t`${card.player.user.username}'s card, recycled for ${recycledFor} shards`
+                    ? t`${nameOf(card.player.user.id, card.player.user.username)}'s card, recycled for ${recycledFor} shards`
                     : damage
-                      ? t`${card.player.user.username}'s card, cut in half`
+                      ? t`${nameOf(card.player.user.id, card.player.user.username)}'s card, cut in half`
                       : selecting
                         ? isSelected
-                          ? t`Deselect ${card.player.user.username}`
-                          : t`Select ${card.player.user.username}`
-                        : t`View ${card.player.user.username}'s card`
+                          ? t`Deselect ${nameOf(card.player.user.id, card.player.user.username)}`
+                          : t`Select ${nameOf(card.player.user.id, card.player.user.username)}`
+                        : t`View ${nameOf(card.player.user.id, card.player.user.username)}'s card`
                 }
               >
                 <div
@@ -718,7 +719,7 @@ export function PackSummary({
                     const face = card.thumbnail ? (
                       <img
                         src={card.thumbnail}
-                        alt={t`${card.player.user.username} maniacard`}
+                        alt={t`${nameOf(card.player.user.id, card.player.user.username)} maniacard`}
                         className={`h-full w-full object-cover transition-[opacity,filter] duration-500 ${
                           isRecycled ? "opacity-20 grayscale" : ""
                         }`}
@@ -790,7 +791,7 @@ export function PackSummary({
                     to="/player/$username"
                     params={{ username: card.player.user.username }}
                     className="flex items-center justify-center gap-1.5 hover:underline underline-offset-4 decoration-osu-f1/60"
-                    aria-label={t`Open ${card.player.user.username}'s profile`}
+                    aria-label={t`Open ${nameOf(card.player.user.id, card.player.user.username)}'s profile`}
                   >
                     <CountryFlag code={card.player.user.country_code} size="xs" decorative />
                     <UsernameText username={card.player.user.username} userId={card.player.user.id} className="truncate text-[13px] font-bold text-white" />

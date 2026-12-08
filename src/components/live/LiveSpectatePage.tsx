@@ -15,6 +15,7 @@ import type { ServerReplay } from "../../lib/replay-types";
 import type { OsuMod, ReplayFrame } from "../../lib/types";
 import type { ReplayEtternaOptions } from "../replay/ReplayCanvas";
 import { parseEtternaMines, type EtternaRecordedResult } from "#replay-judge/etterna-judgement";
+import { useShownNames } from "../ui/UsernameText";
 
 /** How far behind the player the stage runs: the batching gap plus room for a late batch. */
 const DELAY_MS = 1_000;
@@ -83,7 +84,7 @@ function viewerMods(play: LivePlay, chart: LoadedChart): OsuMod[] {
   return mods;
 }
 
-export function LiveSpectatePage({ user }: { user: string }) {
+export function LiveSpectatePage({ user, userId = null }: { user: string; /* The player's id when the route already resolved it, for the name they show while offline. */ userId?: number | null }) {
   const live = useLiveSpectate(user);
   const play = live.play;
   // Quitting to song select leaves the last play behind; the stage goes back to waiting.
@@ -121,14 +122,15 @@ export function LiveSpectatePage({ user }: { user: string }) {
   return (
     <div className="flex-1">
       <div className="min-h-[80vh] bg-osu-b5">
-        {idle || play.convert ? <LiveIdle live={live} user={user} /> : <LivePlayStage key={play.play_id} live={live} play={play} user={user} lagRef={lagRef} />}
+        {idle || play.convert ? <LiveIdle live={live} user={user} userId={userId} /> : <LivePlayStage key={play.play_id} live={live} play={play} user={user} lagRef={lagRef} />}
       </div>
     </div>
   );
 }
 
 /** The stage while there is nothing to draw: offline, in the menus, or waiting for a chart. */
-function LiveIdle({ live, user, message }: { live: LiveSpectateState; user: string; message?: string }) {
+function LiveIdle({ live, user, userId = null, message }: { live: LiveSpectateState; user: string; userId?: number | null; message?: string }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   // The stream names the player only while they play; otherwise the link may carry just their id.
   const [storedName, setStoredName] = useState<string | null>(null);
@@ -141,7 +143,7 @@ function LiveIdle({ live, user, message }: { live: LiveSpectateState; user: stri
       .catch(() => {});
     return () => { cancelled = true; };
   }, [needsName, user]);
-  const name = live.username ?? storedName ?? user;
+  const name = shown(live.userId ?? userId ?? (/^\d+$/.test(user) ? Number(user) : null), live.username ?? storedName ?? user);
   // In the menus the stage says what stable's spectator screen says, with the
   // player's name for "Host", and nothing about the map being browsed.
   const waiting = live.status === "live" && !message;

@@ -22,6 +22,7 @@ import {
   fetchMyUploadedReplays,
   type MyUploadedReplay,
 } from "../lib/uploaded-replays";
+import { useShownNames } from "../components/ui/UsernameText";
 
 // Everything the signed-in viewer has uploaded, with the delete beside each
 // row. Uploads are otherwise unlisted - a share link is the only way back to
@@ -255,6 +256,7 @@ function UploadRow({
   onOpen: () => void;
   onDelete: () => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const description = upload.description;
@@ -318,7 +320,7 @@ function UploadRow({
               loading="lazy"
             />
             <span className="hidden max-w-32 truncate text-xs font-semibold text-white sm:inline">
-              {upload.ownerUsername || `user ${upload.ownerUserId}`}
+              {shown(upload.ownerUserId, upload.ownerUsername) || `user ${upload.ownerUserId}`}
             </span>
           </span>
         )}

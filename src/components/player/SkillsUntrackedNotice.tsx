@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 
 import { addSelfToRoster, type RosterSelfTrackResult } from "../../lib/roster-self-track";
 import { showTrackingStartedToast } from "../me/TrackingToasts";
+import { useShownNames } from "../ui/UsernameText";
 
 // The Skills tab has useful top-play ratings before a player is tracked, which
 // made it easy to mistake signing in (and seeing those ratings) for enabling
@@ -11,17 +12,21 @@ import { showTrackingStartedToast } from "../me/TrackingToasts";
 // the same owner from the signed login cookie; it never trusts a profile id
 // supplied by the browser.
 export function SkillsUntrackedNotice({
-  username,
+  userId,
+  username: osuName,
   isOwner,
   onTracked,
   performAction,
 }: {
+  /* The player's id, for the name they show. */
+  userId?: number;
   username: string;
   isOwner: boolean;
   onTracked?: () => void;
   // Dev previews can exercise the exact component without changing a roster.
   performAction?: () => Promise<RosterSelfTrackResult>;
 }) {
+  const username = useShownNames()(userId, osuName);
   const { t } = useLingui();
   const [status, setStatus] = useState<"idle" | "pending" | "done" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);

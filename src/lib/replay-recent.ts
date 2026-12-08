@@ -22,6 +22,8 @@ export interface RecentReplayEntry {
   version?: string;
   keyCount?: number;
   playerName: string;
+  /** The player's osu! id when the replay is a stored score, for the name they show. */
+  playerId?: number;
   coverUrl?: string;
   grade?: string;
   accuracy?: number;
@@ -84,6 +86,7 @@ export function normalizeRecentReplayEntry(value: unknown): RecentReplayEntry | 
     version: optionalString(raw.version),
     keyCount: optionalNumber(raw.keyCount),
     playerName: optionalString(raw.playerName) ?? "Unknown player",
+    playerId: optionalNumber(raw.playerId),
     coverUrl: optionalString(raw.coverUrl),
     grade: optionalString(raw.grade),
     accuracy: optionalNumber(raw.accuracy),

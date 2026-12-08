@@ -69,7 +69,7 @@ import {
   playStreakWrong,
   warmPackAudio,
 } from "./packSfx";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 // Higher or lower, hosted by the packs page: the board is the page's middle,
 // so the pull ticker, the wallet and the shard count stay where they were
@@ -361,6 +361,7 @@ function CardBack({ src }: { src: string | null }) {
    stored plays for). Built from the back's own frame and centre disc so it
    reads as a card in the same deck, not as a card that failed. */
 function ArtlessCardFront({ player }: { player: StreakPlayer }) {
+  const shown = useShownNames();
   const avatarSrc = avatarImageSrc(player.avatarUrl, player.userId) ?? `/api/avatar?u=${player.userId}`;
   const [avatarLoaded, setAvatarLoaded] = useState(false);
   useEffect(() => setAvatarLoaded(false), [avatarSrc]);
@@ -369,7 +370,7 @@ function ArtlessCardFront({ player }: { player: StreakPlayer }) {
       <div className="absolute inset-[6px] rounded-[8px] border border-white/20" />
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative flex h-[62px] w-[62px] items-center justify-center overflow-hidden rounded-full border-2 border-white/25 bg-osu-b5 text-xl font-bold text-white/45 sm:h-[84px] sm:w-[84px] sm:text-2xl">
-          <span aria-hidden>{player.username.trim().slice(0, 1).toUpperCase()}</span>
+          <span aria-hidden>{shown(player.userId, player.username).trim().slice(0, 1).toUpperCase()}</span>
           <img
             src={avatarSrc}
             alt=""
@@ -401,8 +402,9 @@ function CardFace({
   tone: "neutral" | "correct" | "wrong";
   caption: string;
 }) {
+  const shown = useShownNames();
   const player = card.player;
-  const username = player.username;
+  const username = shown(player.userId, player.username);
   const { t } = useLingui();
   const reducedMotion = useReducedMotion();
   return (
@@ -538,6 +540,7 @@ export function StreakGame({
      wallet is fetched again. */
   onWalletRefresh?: () => void;
 }) {
+  const shown = useShownNames();
   const auth = useAuth();
   const { t, i18n } = useLingui();
   /* Only the two date questions ("oldest top May 2014") need it, but the month
@@ -1397,7 +1400,7 @@ export function StreakGame({
                           ? t`You stopped at ${streak} in a row.`
                           : endedBy === "timeout" && round.rightValue === null
                             ? t`Out of time.`
-                            : i18n._(copy.reveal(round.right.player.username, round.rightValue ?? 0, locale))}
+                            : i18n._(copy.reveal(shown(round.right.player.userId, round.right.player.username), round.rightValue ?? 0, locale))}
                       </div>
                       <div className="text-[12px] text-osu-f1">
                         {streak === 0

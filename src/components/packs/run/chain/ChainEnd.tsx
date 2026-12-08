@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useShownNames } from "../../../ui/UsernameText";
 import { motion } from "framer-motion";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CHAIN_RULES, CHAIN_RUN_NAME, CHAIN_SCENE_NAMES, formatChainScore, type ChainBoardEntry, type ChainRunView } from "#/lib/chain-run";
@@ -140,6 +141,7 @@ export function ChainOver({
      player's own runs, and the board opens on today's. */
   daily?: boolean;
 }) {
+  const nameOf = useShownNames();
   const { t } = useLingui();
   const animate = fresh && !reducedMotion;
   useEffect(() => {
@@ -216,7 +218,7 @@ export function ChainOver({
           </div>
         )}
         <div className={`w-full ${narrow ? "mt-4" : "mt-5"}`}>
-          <BoardPanel loadBoard={loadBoard} loadSheet={loadSheet} mine={mine} mineName={mine.username || <Trans>This run</Trans>} refreshKey={view.runNo} animate={animate} initialPeriod={daily ? "day" : "all"} />
+          <BoardPanel loadBoard={loadBoard} loadSheet={loadSheet} mine={mine} mineName={mine.username ? nameOf(mine.userId, mine.username) : <Trans>This run</Trans>} refreshKey={view.runNo} animate={animate} initialPeriod={daily ? "day" : "all"} />
         </div>
         <motion.div
           className="mt-6"

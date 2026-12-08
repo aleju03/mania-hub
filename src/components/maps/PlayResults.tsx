@@ -6,6 +6,7 @@ import { useLocale } from "../../lib/locale-context";
 import type { AppLocale } from "../../lib/locale";
 import { GradeImg } from "../ui/GradeImg";
 import { PlayModRow, accuracyCurrencyLabel, type MapDetailPlayContext } from "./MapDetailModal";
+import { useShownNames } from "../ui/UsernameText";
 
 // Follows the default osu!mania skin: 300 gold, 200 green, 100 blue, 50 grey and
 // a miss red. The skin draws MAX as a rainbow, so it takes lazer's Perfect color.
@@ -46,6 +47,7 @@ function Hairline() {
 // The score as a results screen: grade and accuracy first, and one bar for the
 // spread of judgements.
 export function PlayResults({ play }: { play: MapDetailPlayContext }) {
+  const shownName = useShownNames()(play.userId, play.username);
   const { t } = useLingui();
   const locale = useLocale();
   const score = play.score;
@@ -78,7 +80,7 @@ export function PlayResults({ play }: { play: MapDetailPlayContext }) {
                 className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-osu-l2"
                 title={play.playedAt ? formatTimeAgoTooltip(play.playedAt, locale) : undefined}
               >
-                <span className="font-semibold text-white">{play.username}</span>
+                <span className="font-semibold text-white">{shownName}</span>
                 <Hairline />
                 <span>{play.playedAt ? formatTimeAgo(play.playedAt, locale) : "—"}</span>
                 <Hairline />

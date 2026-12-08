@@ -15,7 +15,7 @@ import {
 } from "#/lib/live-backend";
 import { CountryFlag } from "../../ui/CountryFlag";
 import { BoardSkeleton, Section, SectionHeading } from "./chrome";
-import { UsernameText } from "../../ui/UsernameText";
+import { UsernameText, useShownNames } from "../../ui/UsernameText";
 
 /* The record boards. Every collector row is a link into their shelf, which is
    the whole point of the page: a board is a list of people to go and look at,
@@ -207,6 +207,7 @@ export function RecordBoards({
   viewerId?: number | null;
   standing?: LivePackCollectorStanding | null;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const { boards, totals } = stats;
@@ -237,7 +238,7 @@ export function RecordBoards({
           values={(collector) => ({
             value: formatNumber(collector.mastery),
             unit: collector.mastery === 1 ? t`level` : t`levels`,
-            title: t`Card levels added up over every card ${collector.username} has held. A card gains a level each time the copies held of it double, recycled copies included.`,
+            title: t`Card levels added up over every card ${shown(collector.userId, collector.username)} has held. A card gains a level each time the copies held of it double, recycled copies included.`,
           })}
         />
       )}

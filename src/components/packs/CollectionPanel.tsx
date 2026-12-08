@@ -43,7 +43,7 @@ import { useSupporterPackStyle } from "#/lib/use-supporter-pack-style";
 import type { SupporterBinderId } from "#/lib/supporter-pack-style";
 import { BINDER_PAGE_SIZE, BinderPages } from "./BinderPages";
 import { rememberTeamName } from "../../lib/analytics-teams";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { fetchLivePackBoardOwner, fetchLivePackEditions } from "#/lib/live-backend";
 import type { RunEdition } from "#/lib/pack-run";
 
@@ -490,6 +490,7 @@ export function CollectionPanel({
   wishlist,
   editionsVersion = null,
 }: CollectionPanelProps) {
+  const shown = useShownNames();
   const { t, i18n } = useLingui();
   // Only for the self chip's badge, which wears the collector's own face.
   const viewer = useAuth().viewer;
@@ -1821,7 +1822,7 @@ export function CollectionPanel({
                     }}
                     className="relative block w-full cursor-pointer"
                     aria-pressed={cardSelected}
-                    aria-label={cardSelected ? t`Deselect ${card.username}` : t`Select ${card.username}`}
+                    aria-label={cardSelected ? t`Deselect ${shown(card.userId, card.username)}` : t`Select ${shown(card.userId, card.username)}`}
                   >
                     <CollectionCardTile card={card} thumbnail={thumbnail} canBackfill={syncStatus !== "syncing"} onApplyMint={applyMintAndRefresh} onThumbnailError={handleThumbnailError} edition={(editions[cardKey]?.[0] as RunEdition | undefined) ?? null} />
                     <span
@@ -1850,7 +1851,7 @@ export function CollectionPanel({
                     }}
                     className="block w-full transition-transform duration-150 hover:-translate-y-1 cursor-pointer"
                     style={liftedCardKey === cardKey ? { visibility: "hidden" } : undefined}
-                    aria-label={t`View ${card.username}'s card`}
+                    aria-label={t`View ${shown(card.userId, card.username)}'s card`}
                   >
                     <CollectionCardTile card={card} thumbnail={thumbnail} canBackfill={syncStatus !== "syncing"} onApplyMint={applyMintAndRefresh} onThumbnailError={handleThumbnailError} edition={(editions[cardKey]?.[0] as RunEdition | undefined) ?? null} />
                   </button>

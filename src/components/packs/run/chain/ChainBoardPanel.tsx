@@ -22,6 +22,7 @@ import { ChainCardFace } from "./ChainCardFace";
 import { SCENE_ART_ID } from "./ChainHud";
 import { KIT, kitPinkAlpha, MARKER, SceneMedallion } from "./chainKit";
 import { ModChip } from "./ModPin";
+import { useShownNames } from "../../../ui/UsernameText";
 
 export type LoadBoard = (period: ChainBoardPeriod, user: number | null) => Promise<ChainBoardPage>;
 export type LoadSheet = (userId: number, period: ChainBoardPeriod) => Promise<ChainRunSheet | null>;
@@ -95,6 +96,7 @@ export function BoardRows({
   mineName?: ReactNode;
   onPick?: (entry: ChainBoardEntry) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const others = entries.filter((entry) => entry.userId !== mine?.userId);
   const rank = mine?.rank ?? 0;
@@ -129,7 +131,7 @@ export function BoardRows({
         <span className="flex min-w-0 items-center gap-2">
           <RunFlag cc={entry.cc} height={compact ? 11 : 14} />
           <span className="truncate font-black" style={{ color: own ? KIT.pink : "rgba(243,233,216,0.85)" }}>
-            {own && mineName ? mineName : entry.username || "?"}
+            {own && mineName ? mineName : entry.username ? shown(entry.userId, entry.username) : "?"}
           </span>
         </span>
         <span className="text-center tabular-nums text-[#f3e9d8]" style={{ fontFamily: MARKER, fontSize: compact ? 15 : 20 }}>
@@ -258,6 +260,7 @@ export function BoardPanel({
 /* A board entry's run, over the table: how far it got, its best row, the
    scenes, practice and mods it held, and its deck. */
 function RunSheet({ entry, period, loadSheet, onClose }: { entry: ChainBoardEntry | null; period: ChainBoardPeriod; loadSheet: LoadSheet; onClose: () => void }) {
+  const nameOf = useShownNames();
   const { t, i18n } = useLingui();
   const [sheet, setSheet] = useState<ChainRunSheet | null | "loading">("loading");
   const [narrow, setNarrow] = useState(false);
@@ -328,7 +331,7 @@ function RunSheet({ entry, period, loadSheet, onClose }: { entry: ChainBoardEntr
             <div className="mt-2 flex max-w-full items-center gap-3">
               <RunFlag cc={head.cc} height={narrow ? 22 : 28} />
               <span className="truncate leading-none" style={{ fontFamily: MARKER, fontSize: narrow ? 34 : 46 }}>
-                {head.username || "?"}
+                {head.username ? nameOf(head.userId, head.username) : "?"}
               </span>
             </div>
             {snap?.won && (

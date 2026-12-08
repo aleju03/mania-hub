@@ -7,9 +7,10 @@ import { PackDialog } from "./PackDialog";
 import { CollectionCardTile } from "./CardTile";
 import { useCardThumbnails } from "./useCardThumbnails";
 import { cardThumbnailKeyForCollectionCard, getMemoryCardThumbnail } from "./cardThumbnailCache";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 export function GiftSpareDialog({ card, onClose, onSent }: { card: CollectedCard; onClose: () => void; onSent: () => void }) {
+  const nameOf = useShownNames();
   const { t } = useLingui();
   const [query, setQuery] = useState("");
   const [recipients, setRecipients] = useState<GiftCollector[]>([]);
@@ -86,7 +87,7 @@ export function GiftSpareDialog({ card, onClose, onSent }: { card: CollectedCard
           ? shown ? t`One copy for a friend, #${shown.toLocaleString("en-US")}. You keep ${remaining}.` : t`One copy for a friend. You keep ${remaining}.`
           : t`Your only copy. It leaves your collection when they accept.`}</p>
         {sent ? <div role="status" className="mt-4">
-          <p className="flex items-center gap-2 text-[13px] text-white"><Check className="shrink-0 text-emerald-300" size={16} />{sendSerial ? t`Sent #${sendSerial.toLocaleString("en-US")} to ${recipient?.username ?? ""}.` : t`Sent to ${recipient?.username ?? ""}.`}</p>
+          <p className="flex items-center gap-2 text-[13px] text-white"><Check className="shrink-0 text-emerald-300" size={16} />{sendSerial ? t`Sent #${sendSerial.toLocaleString("en-US")} to ${recipient ? nameOf(recipient.userId, recipient.username) : ""}.` : t`Sent to ${recipient ? nameOf(recipient.userId, recipient.username) : ""}.`}</p>
           <p className="mt-1 text-[12px] text-osu-f1">{t`The card stays yours until they accept it.`}</p>
           {message.trim() && <p className="mt-2 break-words text-[12px] italic text-osu-f1 [overflow-wrap:anywhere]">{message.trim()}</p>}
           <button type="button" onClick={onClose} className="mt-4 rounded-lg bg-osu-pink/20 px-4 py-2 text-[12px] font-semibold text-white">{t`Done`}</button>
@@ -115,7 +116,7 @@ export function GiftSpareDialog({ card, onClose, onSent }: { card: CollectedCard
           {message.length > GIFT_MESSAGE_MAX_CHARS - 20 && <p className="mt-1 text-right text-[11px] text-osu-f1">{GIFT_MESSAGE_MAX_CHARS - message.length}</p>}
           {error && <p role="alert" className="mt-3 text-[12px] text-rose-300">{error}</p>}
           <button type="button" onClick={() => void send()} disabled={!recipient || busy || card.copies < 1} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-osu-pink/20 px-3 py-2 text-[12px] font-semibold text-white hover:bg-osu-pink/30 disabled:cursor-not-allowed disabled:opacity-40">
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Gift size={14} />}{busy ? t`Sending…` : recipient ? t`Send to ${recipient.username}` : t`Choose a collector`}
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Gift size={14} />}{busy ? t`Sending…` : recipient ? t`Send to ${nameOf(recipient.userId, recipient.username)}` : t`Choose a collector`}
           </button>
         </>}
       </div>
@@ -126,6 +127,7 @@ export function GiftSpareDialog({ card, onClose, onSent }: { card: CollectedCard
 /* Which numbered copy goes. The lowest numbers lead and the first three wear
    the medal colours, so giving away a #1 is never an accident. */
 export function CopyPicker({ held, picked, locked, onPick }: { held: HeldCopies; picked: number | null; locked: boolean; onPick: (serial: number) => void }) {
+  const nameOf = useShownNames();
   const { t } = useLingui();
   const tone = (serial: number) => serial === 1 ? "text-amber-300" : serial === 2 ? "text-slate-200" : serial === 3 ? "text-orange-300" : "text-white";
   return <div className="mt-3">
@@ -134,7 +136,7 @@ export function CopyPicker({ held, picked, locked, onPick }: { held: HeldCopies;
       {held.serials.map(({ serial, pulledBy }) => {
         const on = serial === picked;
         return <button key={serial} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => onPick(serial)}
-          title={pulledBy ? t`Pulled by ${pulledBy.username}` : undefined}
+          title={pulledBy ? t`Pulled by ${nameOf(pulledBy.userId, pulledBy.username)}` : undefined}
           className={`rounded-md border px-2 py-1 text-[12px] font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${tone(serial)} ${on ? "border-osu-pink/70 bg-osu-pink/20" : "border-osu-b3/40 bg-white/[0.03] hover:bg-white/5"}`}>
           #{serial.toLocaleString("en-US")}
         </button>;

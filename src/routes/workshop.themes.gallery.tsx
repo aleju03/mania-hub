@@ -24,6 +24,7 @@ import {
 } from "../lib/supporter-custom-themes";
 import { fetchSupporterLookState } from "../lib/supporter-look-settings";
 import { useBodyScrollLock } from "../lib/use-body-scroll-lock";
+import { useShownNames } from "../components/ui/UsernameText";
 
 /* Themes supporters chose to share: stills in a grid, one playing live at a
    time when opened, to wear, remix or report. Its maker can edit or delete it
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/workshop/themes/gallery")({
 });
 
 function ThemeGalleryPage() {
+  const shown = useShownNames();
   const { t } = useLingui();
   const [sort, setSort] = useState<"new" | "worn">("new");
   const [themes, setThemes] = useState<CustomThemeSummary[] | null>(null);
@@ -90,7 +92,7 @@ function ThemeGalleryPage() {
                 <div className="p-3">
                   <h3 className="truncate text-[14px] font-semibold text-white">{theme.name}</h3>
                   <p className="mt-0.5 flex items-center gap-2 text-[11.5px] text-osu-f1">
-                    <span className="truncate">{t`by ${theme.author.username}`}</span>
+                    <span className="truncate">{t`by ${shown(theme.author.id, theme.author.username)}`}</span>
                     <span aria-hidden className="h-3 w-px shrink-0 bg-white/15" />
                     <span className="shrink-0">{theme.wearers === 1 ? t`1 using it` : t`${theme.wearers} using it`}</span>
                   </p>
@@ -115,6 +117,7 @@ function ThemeGalleryPage() {
 }
 
 function GalleryThemeModal({ summary, onClose, onDeleted }: { summary: CustomThemeSummary; onClose: () => void; onDeleted: () => void }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const auth = useAuth();
   const [theme, setTheme] = useState<GalleryCustomTheme | null | undefined>(undefined);
@@ -194,7 +197,7 @@ function GalleryThemeModal({ summary, onClose, onDeleted }: { summary: CustomThe
           <div className="min-w-0 flex-1">
             <h2 className="text-[16px] font-bold text-white">{summary.name}</h2>
             <p className="mt-0.5 text-[12px] text-osu-f1">
-              {t`by ${summary.author.username}`}
+              {t`by ${shown(summary.author.id, summary.author.username)}`}
               {summary.remixedFrom ? <> <span aria-hidden className="mx-1.5 inline-block h-3 w-px translate-y-0.5 bg-white/15" /> {t`a remix`}</> : null}
             </p>
             {theme?.credits ? <p className="mt-2 text-[12px] text-osu-l2">{theme.credits}</p> : null}

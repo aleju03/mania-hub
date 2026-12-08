@@ -36,7 +36,7 @@ import { SpellFace } from "./SpellFace";
 import { SlicedFace } from "./SlicedFace";
 import { TierBurst } from "./TierBurst";
 import type { SupporterCardSleeveId } from "#/lib/supporter-pack-style";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { EDITION_COPY, EDITION_TINT } from "#/lib/pack-run";
 import { scaledMediaQuery } from "#/lib/ui-scale-values";
 
@@ -636,6 +636,7 @@ export function RevealStage({
   onComplete,
   sleeve = null,
 }: RevealStageProps) {
+  const shown = useShownNames();
   const sleeveRef = useRef(sleeve);
   sleeveRef.current = sleeve;
   const { t, i18n } = useLingui();
@@ -1264,7 +1265,7 @@ export function RevealStage({
             kind: finaleKind,
             thumbnail: entry.thumbnail,
             glowColor: entry.glowColor ?? (finaleKind === "milestone" ? { r: 246, g: 195, b: 67, a: 1 } : { r: 192, g: 132, b: 252, a: 1 }),
-            username: entry.player.user.username,
+            username: shown(entry.player.user.id, entry.player.user.username),
             milestoneTarget: entry.player.milestoneTarget,
           });
         }
@@ -1500,7 +1501,7 @@ export function RevealStage({
               const tile = (
                 <CascadeTile
                   entry={revealed[position]}
-                  username={cards[position]?.player.user.username ?? ""}
+                  username={cards[position] ? shown(cards[position].player.user.id, cards[position].player.user.username) : ""}
                   cardBack={cardBack}
                   /* Compact takes the phone's flat crossfade too: no
                      perspective, no turn, the face simply comes up where the
@@ -1609,7 +1610,7 @@ export function RevealStage({
           role="img"
           aria-label={
             activeData && phase === "shown"
-              ? t`${activeData.user.username} ${activeData.tierStyle.label} maniacard`
+              ? t`${shown(activeData.user.id, activeData.user.username)} ${activeData.tierStyle.label} maniacard`
               : undefined
           }
         />
@@ -1618,7 +1619,7 @@ export function RevealStage({
         {activeFallback && phase === "shown" && (
           <img
             src={activeFallback}
-            alt={activeData ? t`${activeData.user.username} maniacard` : t`Maniacard`}
+            alt={activeData ? t`${shown(activeData.user.id, activeData.user.username)} maniacard` : t`Maniacard`}
             className="absolute inset-0 z-[15] h-full w-full rounded-[18px] object-cover"
             draggable={false}
           />
@@ -1628,7 +1629,7 @@ export function RevealStage({
         {phase === "shown" && !activeData && (
           <div className="absolute inset-0 z-[15] grid place-items-center rounded-[18px] border-2 border-osu-b3/40 bg-osu-b4/90 px-6 text-center">
             <div>
-              <div className="text-sm font-bold text-white">{cards[index]?.player.user.username}</div>
+              <div className="text-sm font-bold text-white">{cards[index] ? shown(cards[index].player.user.id, cards[index].player.user.username) : null}</div>
               <div className="mt-2 text-[12px] text-osu-f1">
                 {mintFailure === "fetch" ? (
                   <Trans>Couldn't load this player's plays right now. The card is in your collection and will mint itself there.</Trans>
@@ -1695,7 +1696,7 @@ export function RevealStage({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 hover:underline underline-offset-4 decoration-osu-f1/60"
-                  aria-label={t`Open ${current.player.user.username}'s profile in a new tab`}
+                  aria-label={t`Open ${shown(current.player.user.id, current.player.user.username)}'s profile in a new tab`}
                 >
                   <img
                     src={current.player.user.avatar_url}
@@ -1832,7 +1833,7 @@ export function RevealStage({
               style={{ aspectRatio: "5 / 7", opacity: flight?.cardIndex === position ? 0 : 1 }}
             >
               {entry.thumbnail ? (
-                <img src={entry.thumbnail} alt={entry.player.user.username} className="h-full w-full object-cover" draggable={false} />
+                <img src={entry.thumbnail} alt={shown(entry.player.user.id, entry.player.user.username)} className="h-full w-full object-cover" draggable={false} />
               ) : (
                 <div className="h-full w-full bg-osu-b4/70" />
               )}

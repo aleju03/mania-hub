@@ -25,7 +25,7 @@ import { getRecentCommunityUploads, type CommunityUploadEntry } from "#/lib/uplo
 import { getCommunityBeatmapAssetUrl } from "#/lib/community-beatmap-assets";
 import { searchPlayersOnOsu } from "#/lib/player-search";
 import type { BeatmapScoreLookupStatus, OsuBeatmap, OsuBeatmapset, OsuScore } from "#/lib/types";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { SetTitle, SetArtist } from "../../lib/original-titles";
 
 export type ReplayBrowseMode = "player" | "beatmap" | "side-by-side" | "upload";
@@ -1487,6 +1487,7 @@ function ScoreInputPreview({
   error: string | null;
   onOpen: () => void;
 }) {
+  const shown = useShownNames();
   const { t, i18n } = useLingui();
   if (loading) {
     return (
@@ -1533,7 +1534,7 @@ function ScoreInputPreview({
         <div className="text-[10px] text-osu-f1 truncate">
           {unavailable
             ? i18n._(availability.message)
-            : `${score.user?.username ?? t`Unknown player`}${score.beatmap?.version ? ` // [${score.beatmap.version}]` : ""}`}
+            : `${score.user ? shown(score.user.id, score.user.username) : t`Unknown player`}${score.beatmap?.version ? ` // [${score.beatmap.version}]` : ""}`}
         </div>
       </div>
       <ScoreModBadges score={score} className="hidden sm:flex flex-shrink-0 gap-0.5" hideWhenEmpty />

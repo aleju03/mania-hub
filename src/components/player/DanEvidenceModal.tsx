@@ -29,6 +29,7 @@ import { useBodyScrollLock } from "../../lib/use-body-scroll-lock";
 import { useLocale } from "../../lib/locale-context";
 import { useWholeDans } from "../../store";
 import { SongTitle } from "../../lib/original-titles";
+import { useShownNames } from "../ui/UsernameText";
 
 // The dan chip's accent per side; decorative only, identity stays on the text.
 const SIDE_COLOR: Record<"rc" | "ln", string> = { rc: "#e0b04c", ln: "#f07474" };
@@ -48,7 +49,9 @@ interface DanEvidenceModalProps {
   onOpenCourseScore?: (course: LivePlayerDanCourseEvidence) => void;
 }
 
-export function DanEvidenceModal({ userId, username, keyCount, side, onClose, onOpenCourseScore }: DanEvidenceModalProps) {
+export function DanEvidenceModal({ userId, username: osuName, keyCount, side, onClose, onOpenCourseScore }: DanEvidenceModalProps) {
+  // The name the player shows; links and lookups keep the osu! name.
+  const username = useShownNames()(userId, osuName);
   const { t, i18n } = useLingui();
   const [evidence, setEvidence] = useState<LivePlayerDanEvidence | null>(null);
   const [loading, setLoading] = useState(true);
@@ -775,7 +778,7 @@ export function DanEvidenceModal({ userId, username, keyCount, side, onClose, on
           onClose={() => setDetail(null)}
           play={{
             beatmapId: detail.play.beatmapId,
-            username,
+            username: osuName,
             accuracy: detail.play.accuracy,
             pp: detail.play.pp,
             rateMod: rateModFor(detail.play.rate, detail.play.rateMod),
@@ -787,7 +790,7 @@ export function DanEvidenceModal({ userId, username, keyCount, side, onClose, on
             scoreId: detail.play.scoreId,
             userId,
             importId: detail.play.importId,
-            sharePath: skillPlayShareLink(username, detail.play, `dan:${side}`),
+            sharePath: skillPlayShareLink(osuName, detail.play, `dan:${side}`),
             score: detail.play.score,
             skillRatings: detail.play.skillRatings,
             rating: detail.dan?.chartRating ?? 0,

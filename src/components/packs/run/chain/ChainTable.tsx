@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useShownNames } from "../../../ui/UsernameText";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
@@ -178,6 +179,7 @@ function useBoardBox() {
    owns the run; this replays what it answers and keeps only the row being
    arranged. */
 export function ChainTable(props: ChainTableProps) {
+  const nameOf = useShownNames();
   const { view, best, busy, act, reducedMotion, packThumbs, loadBoard, loadSheet, onExit, script, guest = false, mode = "normal", onMode, blade = null, coach, onTutorial } = props;
   const coachRef = useRef(coach);
   coachRef.current = coach;
@@ -1602,7 +1604,7 @@ export function ChainTable(props: ChainTableProps) {
               <div className="mb-2 px-2.5 leading-none text-[#f3e9d8]" style={{ fontFamily: MARKER, fontSize: 22 }}>
                 <Trans>Leaderboard</Trans>
               </div>
-              <BoardPanel key={mode} compact loadBoard={loadBoard} loadSheet={loadSheet} mine={daily ? null : best} mineName={best?.username} refreshKey={`${view?.runNo ?? 0}:${shown?.round ?? 0}`} initialPeriod={daily ? "day" : "all"} />
+              <BoardPanel key={mode} compact loadBoard={loadBoard} loadSheet={loadSheet} mine={daily ? null : best} mineName={best ? nameOf(best.userId, best.username) : undefined} refreshKey={`${view?.runNo ?? 0}:${shown?.round ?? 0}`} initialPeriod={daily ? "day" : "all"} />
             </div>
           )}
 

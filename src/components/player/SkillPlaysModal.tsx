@@ -21,6 +21,7 @@ import { ReplayChip } from "../ui/ReplayChip";
 import { useBodyScrollLock } from "../../lib/use-body-scroll-lock";
 import { useLocale } from "../../lib/locale-context";
 import { SongTitle } from "../../lib/original-titles";
+import { useShownNames } from "../ui/UsernameText";
 
 const SKILL_PLAYS_PAGE_SIZE = 50;
 
@@ -139,13 +140,15 @@ interface SkillPlaysModalProps {
 
 export function SkillPlaysModal({
   userId,
-  username,
+  username: osuName,
   keyCount,
   axis,
   label,
   color,
   onClose,
 }: SkillPlaysModalProps) {
+  // The name the player shows; links and lookups keep the osu! name.
+  const username = useShownNames()(userId, osuName);
   const { t } = useLingui();
   const [items, setItems] = useState<LivePlayerSkillPlay[]>([]);
   const [total, setTotal] = useState(0);
@@ -381,7 +384,7 @@ export function SkillPlaysModal({
           onClose={() => setDetail(null)}
           play={{
             beatmapId: detail.play.beatmapId,
-            username,
+            username: osuName,
             accuracy: detail.play.accuracy,
             pp: detail.play.pp,
             rateMod: rateModFor(detail.play.rate, detail.play.rateMod),
@@ -393,7 +396,7 @@ export function SkillPlaysModal({
             scoreId: detail.play.scoreId,
             userId,
             importId: detail.play.importId,
-            sharePath: skillPlayShareLink(username, detail.play, axis),
+            sharePath: skillPlayShareLink(osuName, detail.play, axis),
             score: detail.play.score,
             skillRatings: detail.play.skillRatings,
             rating: detail.play.rating,

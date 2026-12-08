@@ -13,14 +13,15 @@ import { withModRate } from "#/lib/score";
 import { uploadStarRating } from "#/lib/uploaded-replay-feed";
 import type { CommunityUploadEntry } from "#/lib/uploaded-replay-payload";
 import { ReplayCoverFallback } from "./ReplayCoverFallback";
+import { useShownNames } from "../ui/UsernameText";
 
 export const CommunityReplayCard = memo(function CommunityReplayCard({ upload }: { upload: CommunityUploadEntry }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const [failedCover, setFailedCover] = useState<string | null>(null);
   const title = upload.beatmap?.title || upload.originalFilename || t`Unknown beatmap`;
   const uploader = upload.uploadedBy;
-  const playerName = upload.playerName;
   const stars = uploadStarRating(upload);
   const cover = upload.beatmap?.beatmapsetId
     ? `https://assets.ppy.sh/beatmaps/${upload.beatmap.beatmapsetId}/covers/cover@2x.jpg`
@@ -28,6 +29,8 @@ export const CommunityReplayCard = memo(function CommunityReplayCard({ upload }:
       : upload.standInBeatmapsetId ? `https://assets.ppy.sh/beatmaps/${upload.standInBeatmapsetId}/covers/cover@2x.jpg` : null;
   // A player's own upload says who played it once.
   const uploaderPlayed = !!uploader?.username && uploader.username.toLowerCase() === upload.playerName?.toLowerCase();
+  // The file only carries a name; when it is the uploader's own, it reads by the name they show.
+  const playerName = uploaderPlayed && uploader ? shown(uploader.userId, upload.playerName) : upload.playerName;
   return (
     <Link
       to="/replay"
@@ -65,7 +68,7 @@ export const CommunityReplayCard = memo(function CommunityReplayCard({ upload }:
           {upload.beatmap && <p className="mt-1 truncate text-xs text-osu-f1" title={`${upload.beatmap.artist} · ${upload.beatmap.version}`}>{upload.beatmap.artist} · {upload.beatmap.version}</p>}
           <p className="mt-1.5 truncate text-xs font-semibold text-osu-l2"><Trans>Played by {playerName}</Trans></p>
           <p className="mt-0.5 truncate text-[11px] text-osu-f1">
-            {uploader && !uploaderPlayed && <><Trans>Uploaded by {uploader.username || String(uploader.userId)}</Trans><span aria-hidden="true"> · </span></>}
+            {uploader && !uploaderPlayed && <><Trans>Uploaded by {shown(uploader.userId, uploader.username) || String(uploader.userId)}</Trans><span aria-hidden="true"> · </span></>}
             {formatTimeAgo(new Date(upload.uploadedAt).toISOString(), locale)}
           </p>
         </div>

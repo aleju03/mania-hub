@@ -1,4 +1,5 @@
 import { parseSubmittedCompanion, parseSupporterCompanion, type SubmittedCompanion, type SupporterCompanion } from "./supporter-companions";
+import { getListDisplayName as readListDisplayName, getListDisplayNames, setListDisplayNames, setListDisplayNamesLoader } from "./list-display-names";
 import { isSupporterCardSleeve, NO_PACK_STYLE, parsePackStyle, type SupporterCardSleeveId, type SupporterPackStyle } from "./supporter-pack-style";
 import { parseProfileStats, parseProfileStatsData, type ProfileStatId, type ProfileStatsData } from "./profile-stats";
 import { parseProfilePlays, type ProfilePlays } from "./profile-plays";
@@ -5471,21 +5472,22 @@ export function setSupporterSleeveLocally(userId: number, sleeve: SupporterCardS
    backend's display-names.ts), for names in lists. They ride the name style
    map's fetch and its listeners. */
 const LIST_DISPLAY_NAME_MAX_LENGTH = 40;
-let listDisplayNames: ReadonlyMap<number, string> = new Map();
 
 export function getListDisplayName(userId: number): string | null {
-  return listDisplayNames.get(userId) ?? null;
+  return readListDisplayName(userId);
 }
 
 /* After the owner picks or drops theirs, so their name updates at once. */
 export function setListDisplayNameLocally(userId: number, name: string | null): void {
-  const names = new Map(listDisplayNames);
+  const names = new Map(getListDisplayNames());
   if (name) names.set(userId, name);
   else names.delete(userId);
-  listDisplayNames = names;
+  setListDisplayNames(names);
   markNameStyleMapStale();
   for (const listener of nameStyleListeners) listener();
 }
+
+setListDisplayNamesLoader(() => ensureSupporterNameStyles());
 
 export function ensureSupporterNameStyles(): void {
   if (nameStyleMapInflight || !getLiveBackendUrl()) return;
@@ -5514,7 +5516,7 @@ export function ensureSupporterNameStyles(): void {
       for (const [id, name] of Object.entries(body?.names ?? {})) {
         if (typeof name === "string" && name && name.length <= LIST_DISPLAY_NAME_MAX_LENGTH) names.set(Number(id), name);
       }
-      listDisplayNames = names;
+      setListDisplayNames(names);
       nameStyleMap = { at: Date.now(), styles, fonts, outlines, frames, sleeves, themes };
       for (const listener of nameStyleListeners) listener();
     })

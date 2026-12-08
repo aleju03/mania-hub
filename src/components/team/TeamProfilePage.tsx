@@ -54,7 +54,7 @@ import { GradeImg } from "../ui/GradeImg";
 import { ModBadge } from "../ui/ModBadge";
 import { Skeleton } from "../ui/LoadingSkeleton";
 import { Pagination } from "../ui/Pagination";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { BBCodePreview } from "../player/bbcode/BBCodePreview";
 import { DanLevelBadge } from "../player/DanLevelBadge";
 import { ScoreDetailModal, ScoreRow, getScoreRowLayout } from "../player/ScoreRows";
@@ -117,6 +117,7 @@ export function TeamProfilePage({
   tab: TeamTab;
   onTabChange: (tab: TeamTab) => void;
 }) {
+  const shown = useShownNames();
   const { t, i18n } = useLingui();
   const locale = useLocale();
   const [snapshot, setSnapshot] = useState<LiveTeamProfileSnapshot | null>(initialSnapshot);
@@ -471,8 +472,8 @@ export function TeamProfilePage({
               valueClassName={playerPeak ? getRankTierClass(playerPeak.rank) || "text-white" : "text-white"}
               sub={playerPeak && playerPeakMember ? (
                 playerPeak.updated_at
-                  ? t`${playerPeakMember.username}, ${formatDate(playerPeak.updated_at, "UTC", locale)}`
-                  : playerPeakMember.username
+                  ? t`${shown(playerPeakMember.id, playerPeakMember.username)}, ${formatDate(playerPeak.updated_at, "UTC", locale)}`
+                  : shown(playerPeakMember.id, playerPeakMember.username)
               ) : null}
             />
             <HeroStat

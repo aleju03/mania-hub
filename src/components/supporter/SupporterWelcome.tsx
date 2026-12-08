@@ -4,6 +4,7 @@ import { useAuth } from "../../lib/auth-context";
 import { fetchSupporterWelcome, markGiftCodeReminderShown, markSupporterWelcomeSeen } from "../../lib/supporter-look-settings";
 import { loadViewerGift } from "../../lib/viewer-gift-code";
 import { rememberViewerSupporter } from "../../lib/viewer-supporter";
+import { useShownNames } from "../ui/UsernameText";
 
 /* The site's one-time thank-you to a supporter, on whatever page they open
    first after time was bought for them. Mounted once in the root layout. It
@@ -29,6 +30,7 @@ export function requestSupporterWelcome() {
 }
 
 export function SupporterWelcome() {
+  const shown = useShownNames();
   const viewer = useAuth().viewer;
   const [show, setShow] = useState<{ expiresAt: number | null; giftFrom: string | null } | null>(null);
   const [reminder, setReminder] = useState<{ code: string; expiresAt: number } | null>(null);
@@ -118,7 +120,7 @@ export function SupporterWelcome() {
   if (!show) return null;
   return (
     <Suspense fallback={null}>
-      <SupporterWelcomeOverlay username={viewer.username} expiresAt={show.expiresAt} giftFrom={show.giftFrom} onDone={() => setShow(null)} />
+      <SupporterWelcomeOverlay username={shown(viewer.id, viewer.username)} expiresAt={show.expiresAt} giftFrom={show.giftFrom} onDone={() => setShow(null)} />
     </Suspense>
   );
 }

@@ -50,6 +50,7 @@ import { backgroundLayer, duplicateLayer, LayerInspector, LayersList, moveLayer,
 import { StartPicker } from "./StartPicker";
 import { ThemeCodeEditor, type ThemeCodeEditorHandle } from "./ThemeCodeEditor";
 import { fitPictureForUpload } from "../../../lib/fit-picture-for-upload";
+import { useShownNames } from "../../ui/UsernameText";
 
 /* The code theme editor (/workshop/themes/$themeId): the author's GLSL on
    the left, checked as they type by the same checker the backend runs on
@@ -1678,6 +1679,7 @@ function MockPanel({ label, value, note }: { label: string; value: string; note:
 }
 
 function MockProfile({ phone, look }: { phone: boolean; look: CustomThemeLook }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const { viewer } = useAuth();
   const ref = useRef<HTMLDivElement>(null);
@@ -1690,7 +1692,7 @@ function MockProfile({ phone, look }: { phone: boolean; look: CustomThemeLook })
     observer.observe(el);
     return () => observer.disconnect();
   }, [size.width]);
-  const name = viewer?.username ?? t`Your name`;
+  const name = viewer ? shown(viewer.id, viewer.username) : t`Your name`;
   const tabs = [t`Best Performance`, t`Recent Plays`, t`Skills`, t`About`];
   const avatar = viewer?.avatarUrl ? (
     <img src={viewer.avatarUrl} alt="" className="h-full w-full object-cover" draggable={false} />

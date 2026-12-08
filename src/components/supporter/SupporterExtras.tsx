@@ -18,6 +18,7 @@ import { UploadIcon } from "./LoadoutIcons";
 import { BinderBook, FrameThumb } from "./LoadoutSlots";
 import { ProfileThemeSwatch } from "./ProfileThemeBackdrop";
 import { SupporterStyledName } from "./SupporterNameStyle";
+import { useShownNames } from "../ui/UsernameText";
 
 /* The /supporter page's two sections under the loadout: the four stat cards
    under the viewer's profile (the same picker as the profile's own corner
@@ -132,6 +133,7 @@ export function CompanionSection({ viewerId, supporter, value, onPick, saveError
   onPick: (id: string | null, companion: SupporterCompanion | null) => void;
   saveError?: string | null;
 }) {
+  const nameOf = useShownNames();
   const { t, i18n } = useLingui();
   const auth = useAuth();
   const saved = value ?? NONE;
@@ -255,7 +257,7 @@ export function CompanionSection({ viewerId, supporter, value, onPick, saveError
           )}
           {by && (
             <a href={`/player/${encodeURIComponent(by.username || String(by.id))}`} className="mt-0.5 text-center text-[10.5px] text-osu-f1 hover:text-white">
-              {t`by ${by.username || by.id}`}
+              {t`by ${nameOf(by.id, by.username) || by.id}`}
             </a>
           )}
           {unlisted && (

@@ -79,7 +79,7 @@ import { Skeleton } from "../components/ui/LoadingSkeleton";
 import { Pagination } from "../components/ui/Pagination";
 import { StarRangePill } from "../components/maps/StarRangePill";
 import { ModBadge } from "../components/ui/ModBadge";
-import { UsernameText } from "../components/ui/UsernameText";
+import { UsernameText, useShownNames } from "../components/ui/UsernameText";
 import { useAuth } from "../lib/auth-context";
 import { pageSeo } from "../lib/seo";
 import { getI18n } from "../lib/i18n";
@@ -3260,6 +3260,7 @@ function PlayerPicker({ viewer, onPick, keyMode, view }: {
   keyMode: LiveFarmHelperKeyMode;
   view: LiveFarmHelperView;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const [recents, setRecents] = useState<RecentPlayer[]>([]);
   const pickIntentProps = usePickIntent(keyMode, view, viewer);
@@ -3288,7 +3289,7 @@ function PlayerPicker({ viewer, onPick, keyMode, view }: {
                   type="button"
                   onClick={() => onPick(String(viewer.id))}
                   {...pickIntentProps(String(viewer.id))}
-                  aria-label={t`Find maps for ${viewer.username}`}
+                  aria-label={t`Find maps for ${shown(viewer.id, viewer.username)}`}
                   className="group inline-flex items-center gap-2.5 rounded-xl border border-osu-b3/30 bg-osu-b4 py-1.5 pl-2 pr-3 text-lg font-bold text-osu-c1 transition-colors duration-150 hover:border-osu-pink/60 hover:bg-osu-b3"
                 >
                   <Avatar url={viewer.avatarUrl} userId={viewer.id} size={30} />
@@ -3349,7 +3350,7 @@ function PlayerPicker({ viewer, onPick, keyMode, view }: {
                   <button
                     type="button"
                     onClick={() => removeRecent(player.userId)}
-                    aria-label={t`Remove ${player.username} from recent`}
+                    aria-label={t`Remove ${shown(player.userId, player.username)} from recent`}
                     className="flex h-5 w-5 shrink-0 items-center justify-center text-osu-f1 transition-colors hover:text-osu-c1"
                   >
                     <X className="h-3 w-3" />

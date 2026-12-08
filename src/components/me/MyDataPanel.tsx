@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useShownNames } from "../ui/UsernameText";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
 
@@ -193,6 +194,7 @@ function scoreMatchesTrackedFilters(score: MyDataTrackedPlay, filters: MyDataTra
 }
 
 export function MyDataPanel() {
+  const nameOf = useShownNames();
   const { t } = useLingui();
   const auth = useAuth();
   const location = useLocation();
@@ -767,11 +769,11 @@ export function MyDataPanel() {
               {look?.nameStyle || look?.nameFont ? (
                 <Link to="/player/$username" params={{ username }} className="flex min-w-0 transition-opacity hover:opacity-85">
                   {/* the name truncates itself, so its style's glow draws past the box */}
-                  <SupporterStyledName nameStyle={look.nameStyle} nameFont={look.nameFont} name={username} className="min-w-0 truncate text-[17px] font-bold text-white" />
+                  <SupporterStyledName nameStyle={look.nameStyle} nameFont={look.nameFont} name={nameOf(viewer.id, username)} className="min-w-0 truncate text-[17px] font-bold text-white" />
                 </Link>
               ) : (
                 <Link to="/player/$username" params={{ username }} className="truncate text-[17px] font-bold text-white hover:text-osu-pink-light">
-                  {username}
+                  {nameOf(viewer.id, username)}
                 </Link>
               )}
               {country ? <CountryFlag code={country} size="md" decorative /> : null}

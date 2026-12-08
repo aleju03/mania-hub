@@ -78,7 +78,7 @@ import { OsuLogo } from "../../components/ui/OsuLogo";
 import { CountryFlag } from "../../components/ui/CountryFlag";
 import { ModBadge } from "../../components/ui/ModBadge";
 import { ScoreRowSkeleton, Skeleton } from "../../components/ui/LoadingSkeleton";
-import { UsernameText, useListDisplayName } from "../../components/ui/UsernameText";
+import { UsernameText, useListDisplayName, useShownNames } from "../../components/ui/UsernameText";
 import { ManiaCard3DPanel as ManiaCardPanel, preloadManiaCard3DPanel } from "../../components/player/maniacard3d/LazyManiaCard3DPanel";
 import { computeManiaSkills, type ManiaCardTier, type ManiaSkills } from "../../lib/maniacard";
 import { SkillBreakdownBody, SkillModePanel, SkillModeOption } from "../../components/player/SkillBreakdown";
@@ -526,12 +526,24 @@ export async function loadPlayerRouteData(username: string): Promise<PlayerLoade
   return buildPlayerLoaderData(cachedSnapshot, supporterLook);
 }
 
+/* The name the player shows, as the profile's loader read it: handed the
+   profile route's own loader data, or a tab route's matches. */
+export function playerHeadDisplayName(source: PlayerLoaderData | ReadonlyArray<{ loaderData?: unknown }> | undefined): string | null {
+  const data = Array.isArray(source)
+    ? source.map((match) => match.loaderData as PlayerLoaderData | undefined).find((loaded) => loaded?.cachedSnapshot)
+    : (source as PlayerLoaderData | undefined);
+  return data?.cachedSnapshot?.user?.display_name || null;
+}
+
 export function buildPlayerRouteHead({
   username,
+  displayName,
   origin,
   tab,
 }: {
   username: string;
+  /* The name the player shows, which the title and description read by; the path and image keep the osu! name. */
+  displayName?: string | null;
   origin: string;
   tab?: PlayerTab;
 }) {
@@ -539,19 +551,19 @@ export function buildPlayerRouteHead({
   const suffix = normalizedTab !== "best" ? ` ${getPlayerTabLabel(normalizedTab)}` : "";
   const path = getPlayerTabPath(username, normalizedTab);
   return pageSeo({
-    title: `${username}${suffix}`,
-    description: `${username}'s osu!mania stats.`,
+    title: `${displayName || username}${suffix}`,
+    description: `${displayName || username}'s osu!mania stats.`,
     path,
     origin,
-    image: playerOgImagePath(username),
+    image: playerOgImagePath(username, displayName),
     type: "profile",
   });
 }
 
 export const Route = createFileRoute("/player/$username")({
   loader: async ({ params }) => loadPlayerRouteData(params.username),
-  head: ({ params, match }) =>
-    buildPlayerRouteHead({ username: params.username, origin: match.context.origin }),
+  head: ({ params, match, loaderData }) =>
+    buildPlayerRouteHead({ username: params.username, displayName: playerHeadDisplayName(loaderData), origin: match.context.origin }),
   component: PlayerDefaultRoute,
 });
 
@@ -1074,6 +1086,7 @@ export function PlayerProfilePage({
   initialTab: PlayerTab;
   showCountryFlag?: boolean;
 }) {
+  const shown = useShownNames();
   const navigate = useNavigate();
   const hasHydrated = useHasHydrated();
   const cardTierPreview = useCardTierPreview();
@@ -2455,7 +2468,7 @@ export function PlayerProfilePage({
           >
             <motion.img
               src={avatarSrc}
-              alt={`${user.username}'s avatar`}
+              alt={`${shown(user.id, user.username)}'s avatar`}
               className="w-[300px] h-[300px] rounded-2xl shadow-[0_12px_60px_rgba(0,0,0,0.7)] object-cover"
               onClick={(e) => e.stopPropagation()}
               initial={{ scale: 0.85, opacity: 0 }}
@@ -2694,12 +2707,12 @@ export function PlayerProfilePage({
               >
                 <img
                   src={avatarSrc}
-                  alt={`${user.username}'s avatar`}
+                  alt={`${shown(user.id, user.username)}'s avatar`}
                   className="h-full w-full object-cover"
                   loading="lazy"
                 />
               </button>
-              {heroFrame && <SupporterAvatarFrame frame={heroFrame} userId={profileUserId} name={user.username} />}
+              {heroFrame && <SupporterAvatarFrame frame={heroFrame} userId={profileUserId} name={shown(user.id, user.username)} />}
             </div>
             <div className={`min-w-0 flex-1 basis-[11rem] ${heroFrameWide ? "max-sm:contents" : ""}`}>
               <h1 className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 ${heroFrameWide ? "max-sm:min-w-auto max-sm:max-w-full max-sm:flex-1 max-sm:basis-0" : ""}`}>
@@ -3525,6 +3538,7 @@ const PLAYS_VIEWS: SkillPlaysExplorerView[] = ["msd", "dan", "unrated"];
 const SKILLS_COLUMN_CLASS = "mx-auto max-w-[880px]";
 
 function PlayerSkillsPanel({ user }: { user: OsuUser }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const auth = useAuth();
   const noDans = useNoDans();
@@ -3710,6 +3724,7 @@ function PlayerSkillsPanel({ user }: { user: OsuUser }) {
   const untrackedNote = skills?.tracked === false && !restricted ? (
     <div className={`mb-4 ${SKILLS_COLUMN_CLASS}`}>
       <SkillsUntrackedNotice
+        userId={user.id}
         username={user.username}
         isOwner={auth.viewer?.id === user.id}
         onTracked={() => setSkillsRefreshKey((key) => key + 1)}
@@ -3744,7 +3759,7 @@ function PlayerSkillsPanel({ user }: { user: OsuUser }) {
         <div className="py-8 text-center text-sm text-osu-f1">
           {auth.viewer?.id === user.id
             ? t`Your skill ratings are turned off. You can turn them back on in Settings.`
-            : t`${user.username} keeps their skill ratings private.`}
+            : t`${shown(user.id, user.username)} keeps their skill ratings private.`}
         </div>
       ) : skillsError ? (
         <div className="py-8 text-center text-sm text-osu-f1">{t`Could not load skill ratings. Try again in a bit.`}</div>

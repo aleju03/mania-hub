@@ -9,6 +9,7 @@ import { cardThumbnailKeyForCollectionCard, getMemoryCardThumbnail } from "../ca
 import { useCardThumbnails } from "../useCardThumbnails";
 import { SHOWCASE_ROW_CLASS, SHOWCASE_SET_GRID_CLASS, SHOWCASE_SLOT_CLASS } from "./chrome";
 import { useState } from "react";
+import { useShownNames } from "../../ui/UsernameText";
 
 /* A row of chosen cards, drawn bigger than a collection tile because this is
    the one place cards are meant to be looked at rather than counted. Clicking
@@ -52,6 +53,7 @@ export function ShowcaseCards({
      sits in two rows. */
   grid?: boolean;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const collected = cards as CollectedCard[];
   const own = useCardThumbnails(thumbnails ? NO_CARDS : collected);
@@ -86,7 +88,7 @@ export function ShowcaseCards({
               }}
               style={liftedCardKey === cardKey ? { visibility: "hidden" } : undefined}
               className={`${grid ? "" : SHOWCASE_SLOT_CLASS} relative cursor-pointer transition-transform duration-[120ms] hover:-translate-y-1`}
-              title={card.serial ? `${card.username}, serial #${card.serial}` : card.username}
+              title={card.serial ? `${shown(card.userId, card.username)}, serial #${card.serial}` : shown(card.userId, card.username)}
             >
               <CollectionCardTile
                 card={card}

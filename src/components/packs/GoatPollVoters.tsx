@@ -9,7 +9,7 @@ import { formatTimeAgo } from "#/lib/format";
 import { avatarImageSrc } from "#/components/ui/Avatar";
 import { CountryFlag } from "#/components/ui/CountryFlag";
 import { useLocale } from "#/lib/locale-context";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 /* Who voted for one nominee, and which way.
  *
@@ -26,6 +26,7 @@ import { UsernameText } from "../ui/UsernameText";
  */
 
 function VoterRow({ voter, nominator }: { voter: GoatPollVoter; nominator: boolean }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const up = voter.value > 0;
@@ -56,7 +57,7 @@ function VoterRow({ voter, nominator }: { voter: GoatPollVoter; nominator: boole
         {/* No name anywhere the backend can look means an account that has never
             browsed signed in and is on no tracked roster — rare, and the id is
             still the voter, so it stands in rather than blanking the row. */}
-        {voter.username ?? `user ${voter.userId}`}
+        {voter.username ? shown(voter.userId, voter.username) : `user ${voter.userId}`}
       </a>
       {voter.countryCode && <CountryFlag code={voter.countryCode} size="xs" />}
       {nominator && (
@@ -81,6 +82,7 @@ export function GoatPollVotersModal({
   nominee: GoatPollNominee | null;
   onClose: () => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const open = nominee != null;
   const [voters, setVoters] = useState<GoatPollVoter[] | null>(null);
@@ -143,7 +145,7 @@ export function GoatPollVotersModal({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={t`Votes for ${nominee.username}`}
+            aria-label={t`Votes for ${shown(nominee.osuUserId, nominee.username)}`}
             // This dialog used to carry translate="no" as crash armor against
             // auto-translate's <font> rewrites; dom-translate-guard.ts absorbs
             // that now, so the status prose translates and only the name spans

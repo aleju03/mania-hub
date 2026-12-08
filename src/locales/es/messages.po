@@ -402,7 +402,7 @@ msgstr "{0} - {1} · {2} play"
 msgid "{0} - {1} · {2} plays"
 msgstr "{0} - {1} · {2} plays"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/routes/tracker.tsx
 msgid "{0} - click to filter"
 msgstr "{0} - clic para filtrar"
@@ -419,7 +419,7 @@ msgstr "{0} · {1} frames"
 msgid "{0} ({1} stars)"
 msgstr "{0} ({1} estrellas)"
 
-#. placeholder {0}: activeData.user.username
+#. placeholder {0}: shown(activeData.user.id, activeData.user.username)
 #. placeholder {1}: activeData.tierStyle.label
 #: src/components/packs/RevealStage.tsx
 msgid "{0} {1} maniacard"
@@ -555,8 +555,8 @@ msgstr "{0} días"
 msgid "{0} default"
 msgstr "{0} predeterminado"
 
-#. placeholder {0}: entry.user.username
 #. placeholder {0}: score.beatmapset?.title ?? scoreTitleFallback
+#. placeholder {0}: shown(entry.user.id, entry.user.username)
 #: src/components/packs/album/AlbumView.tsx
 #: src/components/player/ScoreRows.tsx
 msgid "{0} details"
@@ -673,7 +673,7 @@ msgstr "{0} ya está publicada"
 msgid "{0} is yours"
 msgstr "{0} ya es tuya"
 
-#. placeholder {0}: user.username
+#. placeholder {0}: shown(user.id, user.username)
 #: src/routes/player/$username.tsx
 msgid "{0} keeps their skill ratings private."
 msgstr "{0} mantiene privados sus ratings de skill."
@@ -715,9 +715,9 @@ msgstr "{0} cargada"
 msgid "{0} locked"
 msgstr "{0} bloqueados"
 
-#. placeholder {0}: activeData.user.username
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(activeData.user.id, activeData.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/album/AlbumView.tsx
 #: src/components/packs/CardSpotlight.tsx
 #: src/components/packs/CardTile.tsx
@@ -1029,7 +1029,7 @@ msgstr "{0} opciones posibles"
 msgid "{0} preview"
 msgstr "Vista previa de {0}"
 
-#. placeholder {0}: card.username
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/collections/CardMarks.tsx
 msgid "{0} pulled their own card"
 msgstr "{0} sacó su propia carta"
@@ -1150,7 +1150,7 @@ msgstr "{0} a favor · {1} en contra"
 msgid "{0} using it"
 msgstr "{0} lo usan"
 
-#. placeholder {0}: playerPeakMember.username
+#. placeholder {0}: shown(playerPeakMember.id, playerPeakMember.username)
 #. placeholder {1}: formatDate(playerPeak.updated_at, "UTC", locale)
 #: src/components/team/TeamProfilePage.tsx
 msgid "{0}, {1}"
@@ -1163,7 +1163,7 @@ msgid "{0}, {1} members"
 msgstr "{0}, {1} miembros"
 
 #. placeholder {0}: skin.name
-#. placeholder {1}: skin.ownerUsername
+#. placeholder {1}: titlePlayerName(skin.ownerUserId, skin.ownerUsername)
 #: src/routes/skins_.$id.tsx
 msgid "{0}, an osu!mania skin for {keymodes} uploaded by {1}. Download the .osk or browse more skins."
 msgstr "{0}, una skin de osu!mania para {keymodes} subida por {1}. Descarga el .osk o explora más skins."
@@ -1195,7 +1195,7 @@ msgstr "{0}: {count} play"
 msgid "{0}: {count} plays"
 msgstr "{0}: {count} plays"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #. placeholder {1}: formatPpGain(player.totalGain)
 #: src/components/top-plays/PpGainsRail.tsx
 msgid "{0}: +{1}pp - click to filter"
@@ -1206,12 +1206,12 @@ msgstr "{0}: +{1}pp - clic para filtrar"
 msgid "{0}: no tracked plays"
 msgstr "{0}: sin plays trackeadas"
 
-#. placeholder {0}: card.player.user.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
 #: src/components/packs/PackSummary.tsx
 msgid "{0}'s card, cut in half"
 msgstr "La carta de {0}, cortada a la mitad"
 
-#. placeholder {0}: card.player.user.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
 #: src/components/packs/PackSummary.tsx
 msgid "{0}'s card, recycled for {recycledFor} shards"
 msgstr "La carta de {0}, reciclada por {recycledFor} fragmentos"
@@ -1863,7 +1863,7 @@ msgstr "{mapCount, plural, one {en # mapa} other {en # mapas}}"
 #~ msgid "{mapName} played live"
 #~ msgstr ""
 
-#. placeholder {0}: collection.owner.username
+#. placeholder {0}: titlePlayerName(collection.owner.userId, collection.owner.username)
 #: src/routes/collections_.$id.tsx
 msgid "{maps} osu!mania maps picked by {0}."
 msgstr "{maps} mapas de osu!mania elegidos por {0}."
@@ -6526,9 +6526,9 @@ msgstr "Lista con viñetas"
 msgid "Buy"
 msgstr "Comprar"
 
-#. placeholder {0}: by.username || by.id
 #. placeholder {0}: entry.by
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: nameOf(by.id, by.username) || by.id
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/LoadoutSlots.tsx
 #: src/components/supporter/SupporterExtras.tsx
 #: src/components/supporter/WorkshopFrames.tsx
@@ -6689,7 +6689,7 @@ msgstr "Nivel de carta {level}"
 msgid "Card level {level}: {copies} copies held, next at {next}. Spares recycle for +{bonus}%."
 msgstr "Nivel de carta {level}: {copies} copias tenidas, el siguiente a las {next}. Las repetidas se reciclan por +{bonus}%."
 
-#. placeholder {0}: collector.username
+#. placeholder {0}: shown(collector.userId, collector.username)
 #: src/components/packs/collections/RecordBoards.tsx
 msgid "Card levels added up over every card {0} has held. A card gains a level each time the copies held of it double, recycled copies included."
 msgstr "Niveles de carta sumados en todas las cartas que ha tenido {0}. Una carta sube un nivel cada vez que se duplican las copias que se han tenido de ella, contando las recicladas."
@@ -9859,8 +9859,8 @@ msgstr "Descendente"
 msgid "Description <0>(optional)</0>"
 msgstr "Descripción <0>(opcional)</0>"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/packs/PackSummary.tsx
 msgid "Deselect {0}"
@@ -10907,7 +10907,7 @@ msgstr "Resistencia"
 msgid "English"
 msgstr "Inglés"
 
-#. placeholder {0}: viewer.username
+#. placeholder {0}: nameOf(viewer.id, viewer.username)
 #: src/routes/supporter.tsx
 msgid "Enjoy your supporter week, {0}."
 msgstr "Disfruta tu semana de supporter, {0}."
@@ -11821,7 +11821,7 @@ msgstr "Relleno"
 msgid "Fills the stage and holds still, in place of the background."
 msgstr "Llena el lienzo y se queda quieta, en lugar del fondo."
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "Filter {0}'s runs..."
 msgstr "Filtrar las jugadas de {0}..."
@@ -11932,7 +11932,7 @@ msgstr "Encuentra un servidor de Discord de osu!mania al que unirte, o publica e
 #~ msgid "Find farm maps for {0}"
 #~ msgstr "Buscar mapas de farm para {0}"
 
-#. placeholder {0}: viewer.username
+#. placeholder {0}: shown(viewer.id, viewer.username)
 #: src/routes/recommendations.tsx
 msgid "Find maps for {0}"
 msgstr "Buscar mapas para {0}"
@@ -14519,7 +14519,7 @@ msgstr "Insertar"
 #~ msgid "Inside the .osk"
 #~ msgstr "Dentro del .osk"
 
-#. placeholder {0}: card.username
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/collections/ShowcaseWall.tsx
 msgid "Inspect {0}'s maniacard"
 msgstr "Inspeccionar el maniacard de {0}"
@@ -15240,7 +15240,7 @@ msgstr "Etiquetas"
 msgid "Ladder"
 msgstr "Escala"
 
-#. placeholder {0}: card.ownerName
+#. placeholder {0}: shown(card.owner, card.ownerName)
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "Laid down by {0}"
 msgstr "Puesta por {0}"
@@ -18121,7 +18121,7 @@ msgstr "Los top plays, snipes y skill changes nuevos se mandan a tu URL apenas e
 msgid "new updates"
 msgstr "hay algo nuevo"
 
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "New, by {0}"
 msgstr "Nuevo, de {0}"
@@ -20289,22 +20289,22 @@ msgstr "abierto"
 msgid "Open {0} on osu!"
 msgstr "Abrir {0} en osu!"
 
-#. placeholder {0}: entry.user.username
+#. placeholder {0}: shown(entry.user.id, entry.user.username)
 #: src/components/maps/MapScoresBoard.tsx
 #: src/routes/snipes.tsx
 msgid "Open {0}'s play"
 msgstr "Abrir la jugada de {0}"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: event.sniper.username
-#. placeholder {0}: event.victim.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(event.sniper.id, event.sniper.username)
+#. placeholder {0}: shown(event.victim.id, event.victim.username)
 #: src/components/packs/PackSummary.tsx
 #: src/routes/snipes.tsx
 #: src/routes/top-plays.tsx
 msgid "Open {0}'s profile"
 msgstr "Abrir el perfil de {0}"
 
-#. placeholder {0}: current.player.user.username
+#. placeholder {0}: shown(current.player.user.id, current.player.user.username)
 #: src/components/packs/RevealStage.tsx
 msgid "Open {0}'s profile in a new tab"
 msgstr "Abrir el perfil de {0} en una nueva pestaña"
@@ -22870,12 +22870,12 @@ msgstr "Sacada de nuevo por"
 msgid "Pulled by"
 msgstr "Sacada por"
 
-#. placeholder {0}: card.serialFrom.username
+#. placeholder {0}: shown(card.serialFrom.userId, card.serialFrom.username)
 #: src/components/packs/GiftInbox.tsx
 msgid "pulled by {0}"
 msgstr "sacada por {0}"
 
-#. placeholder {0}: pulledBy.username
+#. placeholder {0}: nameOf(pulledBy.userId, pulledBy.username)
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Pulled by {0}"
 msgstr "Sacada por {0}"
@@ -23959,15 +23959,15 @@ msgid "Remove"
 msgstr "Eliminar"
 
 #. placeholder {0}: entry.card.name
-#. placeholder {0}: player.username
 #. placeholder {0}: server.name
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/packs/run/chain/ChainShop.tsx
 #: src/components/player/ServerLinks.tsx
 #: src/routes/discord.tsx
 msgid "Remove {0}"
 msgstr "Quitar {0}"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.userId, player.username)
 #: src/routes/recommendations.tsx
 msgid "Remove {0} from recent"
 msgstr "Quitar a {0} de recientes"
@@ -23982,7 +23982,7 @@ msgstr "Eliminar {0} de vistos recientemente"
 msgid "Remove {0} from the poll"
 msgstr "Eliminar a {0} de la votación"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.userId, player.username)
 #: src/components/packs/WishlistLine.tsx
 msgid "Remove {0} from your wishlist"
 msgstr "Quitar a {0} de tu lista de deseos"
@@ -24262,7 +24262,7 @@ msgstr "Replay (.osr)"
 #~ msgid "Replay again"
 #~ msgstr "Repetir"
 
-#. placeholder {0}: clip.ownerUsername
+#. placeholder {0}: titlePlayerName(clip.ownerUserId, clip.ownerUsername)
 #: src/routes/clip.$id.tsx
 msgid "Replay clip shared by {0}"
 msgstr "Clip de replay compartido por {0}"
@@ -24590,7 +24590,7 @@ msgstr "Revisión"
 #~ msgid "Review ingredients ({available}/{0})"
 #~ msgstr "Ver materiales ({available}/{0})"
 
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "Reviewed, by {0}"
 msgstr "Revisado, de {0}"
@@ -25582,7 +25582,7 @@ msgstr "Mira lo que tienen los supporters"
 msgid "See which plays are waiting"
 msgstr "Ver qué plays están esperando"
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPoll.tsx
 msgid "See who voted on {0}"
 msgstr "Ver quién votó en {0}"
@@ -25609,8 +25609,8 @@ msgstr "Seleccionar"
 msgid "Select (again to swap rectangle and ellipse)"
 msgstr "Seleccionar (otra vez para cambiar entre rectángulo y elipse)"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/packs/PackSummary.tsx
 msgid "Select {0}"
@@ -25736,7 +25736,7 @@ msgstr "Mandar prueba"
 msgid "Send the chart file when the site does not already have it"
 msgstr "Enviar el archivo del chart cuando el sitio todavía no lo tenga"
 
-#. placeholder {0}: recipient.username
+#. placeholder {0}: nameOf(recipient.userId, recipient.username)
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Send to {0}"
 msgstr "Enviar a {0}"
@@ -25786,7 +25786,7 @@ msgstr "Envía"
 #~ msgstr "Envía tus plays de osu!mania a Mania Tracker y muestra en tu perfil lo que estás jugando."
 
 #. placeholder {0}: sendSerial.toLocaleString("en-US")
-#. placeholder {1}: recipient?.username ?? ""
+#. placeholder {1}: recipient ? nameOf(recipient.userId, recipient.username) : ""
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Sent #{0} to {1}."
 msgstr "Enviaste la #{0} a {1}."
@@ -25795,7 +25795,7 @@ msgstr "Enviaste la #{0} a {1}."
 msgid "Sent along with it:"
 msgstr "Se envía también:"
 
-#. placeholder {0}: shown.submitted.submittedBy.username
+#. placeholder {0}: nameOf(shown.submitted.submittedBy.id, shown.submitted.submittedBy.username)
 #: src/components/supporter/SupportShowcase.tsx
 msgid "Sent in by {0}"
 msgstr "Subido por {0}"
@@ -25809,7 +25809,7 @@ msgstr "Enviada con {0}"
 #~ msgid "Sent through Companella"
 #~ msgstr "Enviada con Companella"
 
-#. placeholder {0}: recipient?.username ?? ""
+#. placeholder {0}: recipient ? nameOf(recipient.userId, recipient.username) : ""
 #: src/components/packs/GiftSpareDialog.tsx
 msgid "Sent to {0}."
 msgstr "Enviado a {0}."
@@ -26119,7 +26119,7 @@ msgstr "Fragmentos ganados"
 msgid "Share"
 msgstr "Compartir"
 
-#. placeholder {0}: card.username
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CardSpotlight.tsx
 msgid "Share {0}'s maniacard"
 msgstr "Compartir la maniacard de {0}"
@@ -27682,7 +27682,7 @@ msgstr "Especificación"
 msgid "Spectate"
 msgstr "Espectear"
 
-#. placeholder {0}: params.username
+#. placeholder {0}: loaderData?.name ?? params.username
 #: src/routes/player/$username_.live.tsx
 msgid "Spectate {0} playing osu!mania live."
 msgstr "Espectea a {0} jugando osu!mania en vivo."
@@ -27700,7 +27700,7 @@ msgctxt "Hashi feature"
 msgid "Spectating"
 msgstr "Espectear"
 
-#. placeholder {0}: params.username
+#. placeholder {0}: loaderData?.name ?? params.username
 #: src/routes/player/$username_.live.tsx
 msgid "Spectating {0}"
 msgstr "Especteando a {0}"
@@ -28219,7 +28219,7 @@ msgstr "Solo imagen fija"
 #~ msgid "Still out there ({0})"
 #~ msgstr "Aún en circulación ({0})"
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "Stop browsing {0}"
 msgstr "Dejar de explorar {0}"
@@ -29076,7 +29076,7 @@ msgstr "Texto que se lee mal"
 msgid "Thai"
 msgstr "Tailandés"
 
-#. placeholder {0}: viewer.username
+#. placeholder {0}: nameOf(viewer.id, viewer.username)
 #: src/routes/supporter.tsx
 msgid "Thank you for supporting, {0}."
 msgstr "Gracias por apoyar, {0}."
@@ -32637,7 +32637,7 @@ msgstr "Desvincular"
 msgid "Unlist"
 msgstr "Despublicar"
 
-#. placeholder {0}: frame.submittedBy.username
+#. placeholder {0}: shown(frame.submittedBy.id, frame.submittedBy.username)
 #: src/components/supporter/WorkshopFrames.tsx
 msgid "Unlisted, by {0}"
 msgstr "Despublicado, de {0}"
@@ -32924,12 +32924,12 @@ msgstr "Subida"
 msgid "uploaded by"
 msgstr "subida por"
 
-#. placeholder {0}: uploader.username || String(uploader.userId)
+#. placeholder {0}: shown(uploader.userId, uploader.username) || String(uploader.userId)
 #: src/components/replay/CommunityReplayCard.tsx
 msgid "Uploaded by {0}"
 msgstr "Subido por {0}"
 
-#. placeholder {0}: skin.ownerUsername
+#. placeholder {0}: shown(skin.ownerUserId, skin.ownerUsername)
 #: src/components/skins/SkinCard.tsx
 msgid "uploaded by <0>{0}</0>"
 msgstr "subida por <0>{0}</0>"
@@ -33267,8 +33267,8 @@ msgstr "Vista"
 msgid "View {0} [{1}]"
 msgstr "Ver {0} [{1}]"
 
-#. placeholder {0}: card.player.user.username
-#. placeholder {0}: card.username
+#. placeholder {0}: nameOf(card.player.user.id, card.player.user.username)
+#. placeholder {0}: shown(card.userId, card.username)
 #: src/components/packs/CollectionPanel.tsx
 #: src/components/packs/PackSummary.tsx
 msgid "View {0}'s card"
@@ -33437,12 +33437,12 @@ msgstr "Vacío"
 #~ msgid "Volume"
 #~ msgstr ""
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPoll.tsx
 msgid "Vote against {0}"
 msgstr "Votar en contra de {0}"
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPoll.tsx
 msgid "Vote for {0}"
 msgstr "Votar por {0}"
@@ -33459,7 +33459,7 @@ msgstr "votó en contra"
 msgid "voted for"
 msgstr "votó por"
 
-#. placeholder {0}: nominee.username
+#. placeholder {0}: shown(nominee.osuUserId, nominee.username)
 #: src/components/packs/GoatPollVoters.tsx
 msgid "Votes for {0}"
 msgstr "Votos por {0}"
@@ -33656,12 +33656,12 @@ msgstr "Marca de agua"
 msgid "We don't have enough data on players near your pp to build recommendations. Try another key mode, or check back once more nearby players are tracked."
 msgstr "No tenemos suficientes datos de jugadores cerca de tu pp para armar recomendaciones. Prueba con otro modo de teclas o vuelve cuando haya más jugadores cercanos en el tracker."
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "We have no replay-ready plays stored for {0} yet."
 msgstr "Aún no tenemos plays con replay disponibles para {0}."
 
-#. placeholder {0}: player.username
+#. placeholder {0}: shown(player.id, player.username)
 #: src/components/replay/ReplaySideBySidePicker.tsx
 msgid "We have no run by {0} on this map. Paste a link to their score to use it."
 msgstr "No tenemos ninguna run de {0} en este mapa. Pega el link de su score para usarla."
@@ -33830,6 +33830,7 @@ msgstr "¿Qué agregarías o cambiarías?"
 #~ msgid "What you need"
 #~ msgstr "Qué necesitas"
 
+#: src/components/me/MyDataPanel.tsx
 #: src/components/me/MyStatsInsights.tsx
 msgid "What you play"
 msgstr "Lo que juegas"

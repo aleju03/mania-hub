@@ -27,7 +27,7 @@ import { masteryLevel, type RunEdition } from "#/lib/pack-run";
 import { useBodyScrollLock } from "../../lib/use-body-scroll-lock";
 import { rememberTeamName } from "../../lib/analytics-teams";
 import { effectiveCardLook } from "../../lib/supporter-card-looks";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { scaledMediaQuery } from "#/lib/ui-scale-values";
 
 export interface CardSpotlightTarget {
@@ -97,6 +97,7 @@ export function CardSpotlight({
      owner can reveal the source tile again without a duplicate frame. */
   onExitComplete?: () => void;
 }) {
+  const shown = useShownNames();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<ManiaCardRenderer | null>(null);
   const [canvasReady, setCanvasReady] = useState(false);
@@ -184,7 +185,7 @@ export function CardSpotlight({
       // sheet is the fallback rather than the default so desktop gets the
       // predictable copy behavior.
       try {
-        await navigator.share?.({ url, title: t`${card.username} maniacard` });
+        await navigator.share?.({ url, title: t`${shown(card.userId, card.username)} maniacard` });
       } catch {
         // The user closed the share sheet; nothing to do.
       }
@@ -372,7 +373,7 @@ export function CardSpotlight({
                   const still = (
                     <img
                       src={hiResFallback ?? baseImage}
-                      alt={t`${card.username} maniacard`}
+                      alt={t`${shown(card.userId, card.username)} maniacard`}
                       className="h-full w-full rounded-[14px] object-cover shadow-[0_18px_48px_rgba(0,0,0,0.6)]"
                       draggable={false}
                     />
@@ -398,7 +399,7 @@ export function CardSpotlight({
                 touchAction: "none",
               }}
               role="img"
-              aria-label={canvasReady ? t`${card.username} maniacard` : undefined}
+              aria-label={canvasReady ? t`${shown(card.userId, card.username)} maniacard` : undefined}
             />
           </motion.div>
 
@@ -629,7 +630,7 @@ export function CardSpotlight({
                   type="button"
                   onClick={() => void shareCard(card)}
                   className="flex items-center gap-1.5 rounded-full bg-osu-b3/80 px-4 py-1.5 text-[12px] font-bold text-white transition hover:bg-osu-b3 cursor-pointer"
-                  aria-label={t`Share ${card.username}'s maniacard`}
+                  aria-label={t`Share ${shown(card.userId, card.username)}'s maniacard`}
                 >
                   {shareCopied ? (
                     <>

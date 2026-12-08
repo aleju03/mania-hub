@@ -25,7 +25,7 @@ import { getI18n } from "../../../lib/i18n";
 import { PACK_TYPE_NAME_LABELS, PACK_TYPES, type PackTypeId } from "../../../lib/packs";
 import { pageSeo, pullOgImagePath } from "../../../lib/seo";
 import { effectiveCardLook } from "../../../lib/supporter-card-looks";
-import { UsernameText } from "../../../components/ui/UsernameText";
+import { UsernameText, useShownNames } from "../../../components/ui/UsernameText";
 import { scaledMediaQuery } from "#/lib/ui-scale-values";
 
 export const Route = createFileRoute("/pull/$ownerId/$cardId")({
@@ -121,6 +121,7 @@ function tierAccentRgb(tier: ManiaCardTier): string {
 /* The pulled card itself: live 3D when WebGL cooperates, a 600px 2D render of
    the same front otherwise, a tier skeleton when the mint has no skills. */
 function PulledCardArt({ shared }: { shared: LiveSharedPackCard }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<ManiaCardRenderer | null>(null);
@@ -222,7 +223,7 @@ function PulledCardArt({ shared }: { shared: LiveSharedPackCard }) {
       {staticImage ? (
         <img
           src={staticImage}
-          alt={t`${shared.card.username} maniacard`}
+          alt={t`${shown(shared.card.userId, shared.card.username)} maniacard`}
           className="h-full w-full rounded-[14px] object-cover"
           style={{ opacity: canvasReady ? 0 : 1, transition: "opacity 0.2s ease-out" }}
           draggable={false}
@@ -241,7 +242,7 @@ function PulledCardArt({ shared }: { shared: LiveSharedPackCard }) {
           touchAction: "none",
         }}
         role="img"
-        aria-label={canvasReady ? t`${shared.card.username} maniacard` : undefined}
+        aria-label={canvasReady ? t`${shown(shared.card.userId, shared.card.username)} maniacard` : undefined}
       />
     </div>
   );

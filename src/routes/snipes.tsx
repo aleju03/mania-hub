@@ -14,7 +14,7 @@ import { GradeImg } from "../components/ui/GradeImg";
 import { FilterField, SegmentedControl, type SegmentedOption } from "../components/ui/SegmentedControl";
 import { ModBadge } from "../components/ui/ModBadge";
 import { Pagination } from "../components/ui/Pagination";
-import { UsernameText } from "../components/ui/UsernameText";
+import { UsernameText, useShownNames } from "../components/ui/UsernameText";
 import { CoverBackdrop } from "../components/ui/CoverBackdrop";
 import { PlayGlyph } from "../components/ui/PlayGlyph";
 import type { OsuScore, SnipeEvent } from "../lib/types";
@@ -800,6 +800,7 @@ function SnipeRow({
   expanded: boolean;
   onToggle: (key: string) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const navigate = useNavigate();
@@ -854,7 +855,7 @@ function SnipeRow({
             window.location.href = sniperHref;
           }}
           className="cursor-pointer flex-shrink-0"
-          title={t`Open ${event.sniper.username}'s profile`}
+          title={t`Open ${shown(event.sniper.id, event.sniper.username)}'s profile`}
         >
           <Avatar url={event.sniper.avatar_url} size={36} />
         </button>
@@ -895,7 +896,7 @@ function SnipeRow({
                   window.location.href = previousHref;
                 }}
                 className="cursor-pointer min-w-0 flex items-center gap-1.5"
-                title={t`Open ${event.victim.username}'s profile`}
+                title={t`Open ${shown(event.victim.id, event.victim.username)}'s profile`}
               >
                 <Avatar url={event.victim.avatar_url} size={20} />
                 <UsernameText
@@ -1298,6 +1299,7 @@ function SnipeBoardRow({
   highlight: "sniper" | "victim" | null;
   onOpen: (entry: LiveSnipeBoardEntry) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   // Names carry their own accent color, so the two rows this snipe is about are
   // marked by the row itself rather than by text color.
@@ -1314,7 +1316,7 @@ function SnipeBoardRow({
           onOpen(entry);
         }}
         className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left"
-        title={t`Open ${entry.user.username}'s play`}
+        title={t`Open ${shown(entry.user.id, entry.user.username)}'s play`}
       >
         <Avatar url={entry.user.avatar_url} size={18} />
         <UsernameText

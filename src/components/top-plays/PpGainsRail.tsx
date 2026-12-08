@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { formatPpGain } from "../../lib/format";
 import type { LiveTopPlaysPpGain } from "../../lib/live-backend";
 import { Avatar } from "../ui/Avatar";
+import { useShownNames } from "../ui/UsernameText";
 
 const DESKTOP_COLUMNS = 3;
 const DESKTOP_ROW_HEIGHT = 52;
@@ -160,6 +161,7 @@ const PpGainPlayerButton = memo(function PpGainPlayerButton({
   onToggle: (playerId: number) => void;
   insetRing?: boolean;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   return (
     <button
@@ -167,7 +169,7 @@ const PpGainPlayerButton = memo(function PpGainPlayerButton({
       onContextMenu={(event) => event.preventDefault()}
       aria-pressed={selected}
       className="cursor-pointer group relative flex w-full shrink-0 flex-col items-center gap-0.5"
-      title={t`${player.username}: +${formatPpGain(player.totalGain)}pp - click to filter`}
+      title={t`${shown(player.id, player.username)}: +${formatPpGain(player.totalGain)}pp - click to filter`}
     >
       <div className={`${insetRing ? "ring-inset " : ""}ring-2 rounded-full transition-all ${
         selected

@@ -22,7 +22,7 @@ import { StarRatingBadge } from "../components/ui/StarRating";
 import { CoverBackdrop } from "../components/ui/CoverBackdrop";
 import { Skeleton } from "../components/ui/LoadingSkeleton";
 import { getManiaJudgementStats } from "../components/ui/ManiaJudgementStats";
-import { UsernameText } from "../components/ui/UsernameText";
+import { UsernameText, useShownNames } from "../components/ui/UsernameText";
 import { SortArrow } from "../components/ui/SortArrow";
 import { Pagination } from "../components/ui/Pagination";
 import { PlayGlyph } from "../components/ui/PlayGlyph";
@@ -190,6 +190,7 @@ function preloadPopoffCover(popoff: PopOff): void {
 }
 
 function PopOffsPage() {
+  const shown = useShownNames();
   const { t } = useLingui();
   const { range, country, sort, dir, keys, rates, view: requestedView } = Route.useSearch();
   const view: AllTimeView = range === "all" ? requestedView : "plays";
@@ -831,7 +832,7 @@ function PopOffsPage() {
                           });
                         }}
                         className="cursor-pointer"
-                        title={t`Open ${p.user.username}'s profile`}
+                        title={t`Open ${shown(p.user.id, p.user.username)}'s profile`}
                       >
                         <Avatar url={p.user.avatar_url} size={36} />
                       </button>

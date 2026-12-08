@@ -41,6 +41,7 @@ import { StarRangePill } from "../components/maps/StarRangePill";
 import { SelectMenu } from "../components/ui/SelectMenu";
 import { danScaleImage, danScaleLabel, type DanScaleContext } from "../lib/dan-images";
 import { pageSeo } from "../lib/seo";
+import { useShownNames } from "../components/ui/UsernameText";
 
 export const Route = createFileRoute("/discord")({
   head: ({ match }) => {
@@ -1059,6 +1060,7 @@ function FeedPlayerPicker({ players, onChange, label, emptyLabel, disabled = fal
   emptyLabel?: ReactNode;
   disabled?: boolean;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<LiveUserSearchEntry[]>([]);
@@ -1097,7 +1099,7 @@ function FeedPlayerPicker({ players, onChange, label, emptyLabel, disabled = fal
           {player.username}
           <button
             type="button"
-            aria-label={t`Remove ${player.username}`}
+            aria-label={t`Remove ${shown(player.id, player.username)}`}
             disabled={disabled}
             onClick={() => onChange(players.filter((p) => p.id !== player.id))}
             className="text-osu-f1 hover:text-white disabled:opacity-40"
@@ -1129,7 +1131,7 @@ function FeedPlayerPicker({ players, onChange, label, emptyLabel, disabled = fal
                   className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[13px] text-white hover:bg-osu-b4"
                 >
                   {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-5 w-5 rounded-full" /> : null}
-                  <span className="min-w-0 flex-1 truncate">{user.username}</span>
+                  <span className="min-w-0 flex-1 truncate">{shown(user.id, user.username)}</span>
                   {user.countryCode ? <span className="text-[11px] text-osu-f1">{user.countryCode}</span> : null}
                 </button>
               ))}

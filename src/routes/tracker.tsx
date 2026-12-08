@@ -40,7 +40,7 @@ import { SortArrow } from "../components/ui/SortArrow";
 import { TrackerRowSkeleton } from "../components/ui/LoadingSkeleton";
 import { Pagination } from "../components/ui/Pagination";
 import { getManiaJudgementStats } from "../components/ui/ManiaJudgementStats";
-import { UsernameText } from "../components/ui/UsernameText";
+import { UsernameText, useShownNames } from "../components/ui/UsernameText";
 import { CoverBackdrop } from "../components/ui/CoverBackdrop";
 import { ScoreVideoMark, VideoMark } from "../components/ui/CompanellaMark";
 import { PlayGlyph } from "../components/ui/PlayGlyph";
@@ -435,6 +435,7 @@ const EMPTY_SCORE_GAINS: Record<number, { fetchedAt: number; value: number }> = 
 
 
 function ScoresPage() {
+  const shown = useShownNames();
   const { t } = useLingui();
   const navigate = useNavigate();
   const { country, page: searchPage, sort: searchSort, sortDirection: searchSortDirection } = Route.useSearch();
@@ -1477,7 +1478,7 @@ function ScoresPage() {
                     }}
                     aria-pressed={!player.simulated && selectedPlayerIdSet.has(player.id)}
                     className="cursor-pointer group relative flex-shrink-0"
-                    title={player.simulated ? `${player.username} - simulated dev traffic` : t`${player.username} - click to filter`}
+                    title={player.simulated ? `${player.username} - simulated dev traffic` : t`${shown(player.id, player.username)} - click to filter`}
                   >
                     <div className={`ring-2 ring-inset rounded-full transition-all ${
                       selectedPlayerIdSet.has(player.id)
@@ -1513,7 +1514,7 @@ function ScoresPage() {
                         }}
                         aria-pressed={!player.simulated && selectedPlayerIdSet.has(player.id)}
                         className="cursor-pointer group relative shrink-0"
-                        title={player.simulated ? `${player.username} - simulated dev traffic` : t`${player.username} - click to filter`}
+                        title={player.simulated ? `${player.username} - simulated dev traffic` : t`${shown(player.id, player.username)} - click to filter`}
                       >
                         <div className={`ring-2 rounded-full transition-all ${
                           selectedPlayerIdSet.has(player.id)
@@ -1750,6 +1751,7 @@ const MultiFeedCard = memo(function MultiFeedCard({
   showCountryFlag: boolean;
   isNew: boolean;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const latestRound = rounds[rounds.length - 1];
@@ -1792,7 +1794,7 @@ const MultiFeedCard = memo(function MultiFeedCard({
       >
         <div className="flex -space-x-2.5 flex-shrink-0">
           {rankedLatest.slice(0, 4).map((score) => (
-            <div key={getScoreIdentity(score)} className="rounded-full ring-2 ring-osu-b4" title={score.user?.username}>
+            <div key={getScoreIdentity(score)} className="rounded-full ring-2 ring-osu-b4" title={score.user ? shown(score.user.id, score.user.username) : undefined}>
               <Avatar url={score.user?.avatar_url} size={30} />
             </div>
           ))}
@@ -1961,6 +1963,7 @@ const ScoreFeedItem = memo(function ScoreFeedItem({
   /** Lobby results placement (1 = round winner); only set when embedded. */
   placement?: number | null;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const navigate = useNavigate();
@@ -2016,7 +2019,7 @@ const ScoreFeedItem = memo(function ScoreFeedItem({
             openPlayerProfile();
           }}
           className="cursor-pointer"
-          title={score.user?.username ? `Open ${score.user.username}'s profile` : undefined}
+          title={score.user?.username ? `Open ${shown(score.user.id, score.user.username)}'s profile` : undefined}
         >
           <Avatar url={score.user?.avatar_url} userId={score.user?.id} size={36} framed />
         </button>

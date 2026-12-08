@@ -20,6 +20,7 @@ import { fetchPackBoardBans, fetchPackBoardFriendOf, removePackBoardCards, sendP
 import { BoardFaces } from "./boardFaces";
 import { BoardMinimap, type BoardMinimapHandle } from "./BoardMinimap";
 import { BoardEngine, TINTS, cardPaint, makeCard, regionOf, tierPaint, type BoardCard, type BoardCardFace, type BoardOp, type BoardTool } from "./boardEngine";
+import { useShownNames } from "../../../ui/UsernameText";
 
 /* How many cards a supporter may lay down (backend features/pack-boards.ts, PACK_BOARD_SUPPORTER_CARD_CAP). */
 const SUPPORTER_CARD_CAP = 6000;
@@ -65,6 +66,7 @@ function parseAt(at: string | undefined): { x: number; y: number; z?: number } |
 }
 
 export function CardBoard({ at }: { at?: string }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const auth = useAuth();
   const me = auth.viewer?.id ?? null;
@@ -417,7 +419,7 @@ export function CardBoard({ at }: { at?: string }) {
         node.style.display = "block";
         node.style.transform = `translate(${x - box.left + 14}px, ${y - box.top + 14}px)`;
         node.firstElementChild!.textContent = card.name || card.key;
-        node.lastElementChild!.textContent = card.owner === me ? t`Yours` : card.ownerName ? t`Laid down by ${card.ownerName}` : "";
+        node.lastElementChild!.textContent = card.owner === me ? t`Yours` : card.ownerName ? t`Laid down by ${shown(card.owner, card.ownerName)}` : "";
       },
     });
     engine = made;
@@ -778,7 +780,7 @@ export function CardBoard({ at }: { at?: string }) {
     </div>
   ) : otherSelected && admin ? (
     <div className="flex items-center gap-2 text-xs">
-      <span className="max-w-48 truncate text-osu-f1">{otherSelected.ownerName}</span>
+      <span className="max-w-48 truncate text-osu-f1">{otherSelected.ownerName ? shown(otherSelected.owner, otherSelected.ownerName) : null}</span>
       <button type="button" onClick={() => void moderate(false)} className="rounded-md bg-red-500/15 px-2 py-1 font-semibold text-red-200 hover:bg-red-500/25">{t`Take this card off`}</button>
       <button type="button" onClick={() => void moderate(true)} className="rounded-md bg-red-500/15 px-2 py-1 font-semibold text-red-200 hover:bg-red-500/25">{t`Take all their cards off`}</button>
       <span>
@@ -1207,6 +1209,7 @@ function StackList({
   onPick: (card: BoardCard) => void;
   onClose: () => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1263,7 +1266,7 @@ function StackList({
                 <span className="h-5 w-3.5 shrink-0 rounded-[3px] border border-white/30" style={{ background: `linear-gradient(150deg, ${paint.light}, ${paint.mid} 55%, ${paint.dark})` }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold text-white">{card.name || card.key}</span>
-                  <span className="block truncate text-[11px] text-osu-f1">{card.owner === me ? t`Yours` : card.ownerName}</span>
+                  <span className="block truncate text-[11px] text-osu-f1">{card.owner === me ? t`Yours` : card.ownerName ? shown(card.owner, card.ownerName) : null}</span>
                 </span>
               </button>
               {reportable ? (

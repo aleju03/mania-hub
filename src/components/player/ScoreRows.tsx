@@ -29,7 +29,7 @@ import {
 } from "../../lib/score";
 import { CompanellaMark, EtternaMark, VideoMark } from "../ui/CompanellaMark";
 import { GradeImg } from "../ui/GradeImg";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 import { StarRatingBadge } from "../ui/StarRating";
 import { getManiaJudgementStats } from "../ui/ManiaJudgementStats";
 import { ModBadge } from "../ui/ModBadge";
@@ -339,6 +339,7 @@ export function ScoreRow({
   /* Recent marks an app import (Hashi, Companella) on the map's cover. */
   showAppMark?: boolean;
 }) {
+  const shown = useShownNames();
   const locale = useLocale();
   const { t } = useLingui();
   const scoreFallbackLabel = t`score`;
@@ -363,7 +364,7 @@ export function ScoreRow({
         <img
           src={player.avatar_url}
           alt=""
-          title={player.username}
+          title={shown(player.id, player.username)}
           className="hidden h-8 w-8 flex-shrink-0 rounded-md object-cover sm:block"
         />
       ) : null}

@@ -9,6 +9,7 @@ import { ModBadge } from "#/components/ui/ModBadge";
 import { formatAccuracy, formatPP, formatTimeAgo } from "#/lib/format";
 import type { RecentReplayEntry } from "#/lib/replay-recent";
 import { useLocale } from "#/lib/locale-context";
+import { useShownNames } from "../ui/UsernameText";
 
 export function ReplayRecentlyViewed({
   entries,
@@ -36,6 +37,7 @@ export function ReplayRecentlyViewed({
   action?: ReactNode;
   className?: string;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   if (entries.length === 0) return null;
@@ -111,7 +113,7 @@ export function ReplayRecentlyViewed({
                   <div className="truncate text-sm font-medium text-white">{entry.title}</div>
                   <div className="flex min-w-0 items-center gap-2">
                     <div className="truncate text-[10px] text-osu-f1">
-                      {chart ? `${chart} // ` : ""}{entry.playerName}
+                      {chart ? `${chart} // ` : ""}{shown(entry.playerId, entry.playerName)}
                     </div>
                     {!sidebar && entry.mods && entry.mods.length > 0 && (
                       <div className="hidden shrink-0 gap-0.5 sm:flex">
@@ -133,7 +135,7 @@ export function ReplayRecentlyViewed({
                           />
                         )}
                         <span className="max-w-24 truncate">
-                          {entry.uploadedBy.username || (entry.uploadedBy.userId != null ? t`user ${entry.uploadedBy.userId}` : t`unknown`)}
+                          {shown(entry.uploadedBy.userId, entry.uploadedBy.username) || (entry.uploadedBy.userId != null ? t`user ${entry.uploadedBy.userId}` : t`unknown`)}
                         </span>
                       </span>
                     )}

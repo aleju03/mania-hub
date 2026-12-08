@@ -14,6 +14,7 @@ import type { ServerReplay } from "#/lib/replay-types";
 import type { OsuMod, OsuScore } from "#/lib/types";
 import { scaledPx } from "#/lib/ui-scale-values";
 import { SongTitle } from "../../lib/original-titles";
+import { useShownNames } from "../ui/UsernameText";
 
 // Avatar + banner resolved from the replay's player so the info bar carries the
 // player's identity instead of a bare name. Seeded from the score's embedded
@@ -51,6 +52,7 @@ interface ReplayInfoProps {
 }
 
 export function ReplayInfo({ replay, score, beatmap, stars, mods, fallbackBeatmapsetId, shareUrl, downloadUrl, onDeleteUpload, deletingUpload = false, playerProfile, judgeAsLazer, onSelectClient, onClear, live = false }: ReplayInfoProps) {
+  const shown = useShownNames();
   const h = replay.header;
   const viewerTimeZone = useViewerTimeZone();
   // An upload has no API score, so the client comes from the .osr's own version
@@ -74,7 +76,7 @@ export function ReplayInfo({ replay, score, beatmap, stars, mods, fallbackBeatma
   const playedAt = score ? getScoreTimestamp(score) : "";
   // The reader's own day, as osu! shows it. See useViewerTimeZone.
   const playedDate = playedAt ? formatDate(playedAt, viewerTimeZone) : null;
-  const displayName = playerProfile?.username?.trim() || h.playerName;
+  const displayName = shown(playerProfile?.id, playerProfile?.username?.trim() || h.playerName);
   // Only a name that came from the profile is a real osu! account: an upload's
   // header name is whatever the client wrote and would link to a dead page.
   const playerPageUsername = playerProfile?.username?.trim() || null;

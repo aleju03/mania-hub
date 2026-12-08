@@ -2,6 +2,7 @@ import { avatarImageSrc } from "#/components/ui/Avatar";
 import { cardMotifSignature, type CardMotif } from "#/lib/card-motif";
 import { effectiveCardLook, type SupporterLook } from "#/lib/supporter-card-looks";
 import { honoraryAvatarUrl, honoraryPlayerById } from "#/lib/honorary-players";
+import { getListDisplayName } from "#/lib/list-display-names";
 import {
   computeManiaSkills,
   getHonoraryTier,
@@ -121,7 +122,12 @@ export function buildManiaCardRenderDataFromSkills({
   const honorary = tier === honoraryTier ? honoraryPlayerById(user.id) : null;
   const label = labelOverride?.trim() || honorary?.cardTierLabel;
   const tierStyle = label ? { ...baseStyle, label } : baseStyle;
-  const cardUser = honorary?.cardName ? { ...user, username: honorary.cardName } : user;
+  // Otherwise the card reads by the name the player shows from a private
+  // server account, as their name does everywhere else (UsernameText reads the
+  // same map). The map lands after the first paint, so a caller that wants the
+  // card to follow it rebuilds on useListDisplayName.
+  const shownName = team || user.id <= 0 ? null : getListDisplayName(user.id);
+  const cardUser = honorary?.cardName ? { ...user, username: honorary.cardName } : shownName ? { ...user, username: shownName } : user;
   // An honorary tier sits off the cardPower ladder, so there is nothing to
   // progress toward and the ladder strip stays hidden.
   const nextTier = tierOverride || honoraryTier ? null : getNextManiaCardTier(skills.cardPower);

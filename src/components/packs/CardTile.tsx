@@ -18,6 +18,7 @@ import {
   noteCardThumbnailStored,
   rememberCardThumbnailBlob,
 } from "./cardThumbnailCache";
+import { useShownNames } from "../ui/UsernameText";
 
 /* How a collected card is drawn as a grid tile, shared by the collection panel
    (your own shelf) and the community page (somebody else's). One
@@ -257,6 +258,7 @@ export function CollectionCardTile({
      though several tiles had been stacked into one. */
   showCopies?: boolean;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const previousThumbnailRef = useRef<string | null>(thumbnail);
@@ -310,7 +312,7 @@ export function CollectionCardTile({
         <motion.img
           key={thumbnail}
           src={thumbnail}
-          alt={t`${card.username} maniacard`}
+          alt={t`${shown(card.userId, card.username)} maniacard`}
           className="absolute inset-0 h-full w-full rounded-[10px] object-cover"
           initial={animateThumbnail ? { opacity: 0 } : false}
           animate={{ opacity: 1 }}

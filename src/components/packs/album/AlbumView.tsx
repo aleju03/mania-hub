@@ -68,7 +68,7 @@ import {
   type AlbumSection,
 } from "./albumModel";
 import { FlipBook, type FlipBookApi } from "./FlipBook";
-import { UsernameText } from "../../ui/UsernameText";
+import { UsernameText, useShownNames } from "../../ui/UsernameText";
 
 const PAGE_WIDTH = 380;
 const PAGE_HEIGHT = 560;
@@ -740,6 +740,7 @@ function PeekStat({ label, value }: { label: string; value: string }) {
 /* The scouting card behind an album slot: everything the tracker already knows
    about the player from the rankings roster, plus the way to their profile. */
 function PlayerPeek({ target, onClose }: { target: PlayerPeekTarget | null; onClose: () => void }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   useEffect(() => {
     if (!target) return;
@@ -762,7 +763,7 @@ function PlayerPeek({ target, onClose }: { target: PlayerPeekTarget | null; onCl
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-4"
       onClick={onClose}
       role="dialog"
-      aria-label={t`${entry.user.username} details`}
+      aria-label={t`${shown(entry.user.id, entry.user.username)} details`}
     >
       <div
         className="w-full max-w-[330px] overflow-hidden rounded-xl border border-osu-b3/60 bg-osu-b5"
@@ -853,6 +854,7 @@ function CollectedCardFace({
   onSpotlight: (card: CollectedCard, thumbnail: string | null, rect: DOMRect) => void;
   onThumbnailError: (card: CollectedCard) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const skeleton = thumbnail ? null : tierSkeletonThumb(cardTier(card));
   return (
@@ -860,12 +862,12 @@ function CollectedCardFace({
       type="button"
       className="absolute inset-0 cursor-pointer overflow-hidden rounded-[7px]"
       onClick={(event) => onSpotlight(card, thumbnail, event.currentTarget.getBoundingClientRect())}
-      title={card.username}
+      title={shown(card.userId, card.username)}
     >
       {(thumbnail ?? skeleton) ? (
         <img
           src={thumbnail ?? skeleton ?? undefined}
-          alt={t`${card.username} maniacard`}
+          alt={t`${shown(card.userId, card.username)} maniacard`}
           className="absolute inset-0 h-full w-full object-cover"
           draggable={false}
           onLoad={(event) => noteCardThumbnailStored(card, event.currentTarget.src)}
@@ -917,6 +919,7 @@ const AlbumSlot = memo(function AlbumSlot({
   onPeek: (entry: LiveGlobalRankingEntry, owned: boolean) => void;
   onThumbnailError: (card: CollectedCard) => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   if (!entry) {
     return <div className="rounded-[7px] bg-osu-b4/25" style={{ aspectRatio: "5 / 7" }} />;
@@ -941,7 +944,7 @@ const AlbumSlot = memo(function AlbumSlot({
           type="button"
           className="absolute bottom-1 right-1 z-[2] flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white/85 hover:bg-black/80 hover:text-white"
           onClick={() => onPeek(entry, true)}
-          aria-label={t`${entry.user.username} details`}
+          aria-label={t`${shown(entry.user.id, entry.user.username)} details`}
           title={t`Player details`}
         >
           <Info className="h-3 w-3" />
@@ -959,7 +962,7 @@ const AlbumSlot = memo(function AlbumSlot({
         className="relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[7px] border border-white/20 bg-osu-b4/70 px-1"
         style={{ aspectRatio: "5 / 7" }}
         onClick={() => onPeek(entry, true)}
-        title={entry.user.username}
+        title={shown(entry.user.id, entry.user.username)}
       >
         <img
           src={entry.user.avatar_url}
@@ -981,7 +984,7 @@ const AlbumSlot = memo(function AlbumSlot({
       className="relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[7px] border border-dashed border-white/12 bg-black/20 px-1 hover:bg-black/30"
       style={{ aspectRatio: "5 / 7" }}
       onClick={() => onPeek(entry, false)}
-      title={entry.user.username}
+      title={shown(entry.user.id, entry.user.username)}
     >
       <span className="absolute left-1 top-1 text-[9px] text-osu-f1/60 tabular-nums">#{entry.rank}</span>
       <img

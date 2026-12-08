@@ -40,6 +40,7 @@ import {
   type CommunitySummary,
 } from "../lib/communities";
 import { pageSeo } from "../lib/seo";
+import { useShownNames } from "../components/ui/UsernameText";
 
 /*
  * The Discord server directory.
@@ -265,6 +266,7 @@ function CommunityCardSkeleton() {
 }
 
 function CommunitiesPage() {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const search = Route.useSearch();
@@ -660,7 +662,7 @@ function CommunitiesPage() {
         <CommunitySubmitModal
           discordUsername={discordUsername}
           discordAvatarUrl={discordAvatarUrl}
-          ownerUsername={auth.viewer?.username ?? t`you`}
+          ownerUsername={auth.viewer ? shown(auth.viewer.id, auth.viewer.username) : t`you`}
           initialError={connectError}
           onClose={() => {
             setShowSubmit(false);

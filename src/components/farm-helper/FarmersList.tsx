@@ -10,6 +10,7 @@ import {
 import { Avatar } from "../ui/Avatar";
 import { ModBadge } from "../ui/ModBadge";
 import { Skeleton } from "../ui/LoadingSkeleton";
+import { useShownNames } from "../ui/UsernameText";
 
 const PAGE = 50;
 
@@ -30,6 +31,7 @@ export function FarmersList({
   keyMode: LiveFarmHelperKeyMode;
   className?: string;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const [farmers, setFarmers] = useState<LiveFarmHelperFarmer[]>([]);
   const [total, setTotal] = useState(0);
@@ -139,7 +141,7 @@ export function FarmersList({
                   </span>
                   <Avatar url={farmer.avatarUrl} userId={farmer.userId} size={24} />
                   <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-osu-c1">
-                    {farmer.username || `#${farmer.userId}`}
+                    {shown(farmer.userId, farmer.username) || `#${farmer.userId}`}
                   </span>
                   {mods.length ? (
                     <span className="flex shrink-0 items-center gap-0.5">

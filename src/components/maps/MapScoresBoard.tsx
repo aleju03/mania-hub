@@ -19,7 +19,7 @@ import { ModBadge } from "../ui/ModBadge";
 import { SelectMenu, type SelectMenuOption } from "../ui/SelectMenu";
 import { FriendsLoadButton } from "./FriendsLoadButton";
 import { Skeleton } from "../ui/LoadingSkeleton";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 // Keyed by beatmap and viewer, so switching diffs back and forth stays warm.
 // Kept a minute, like the endpoint's own cache.
@@ -489,6 +489,7 @@ function MapScoresList({
 }
 
 function MapScoreRow({ entry, own, onOpen }: { entry: LiveMapScoreEntry; own: boolean; onOpen: (entry: LiveMapScoreEntry) => void }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   // osu!'s grade: a play with no judgement under 300 is an SS on either client, even at 99.x% on this scale.
@@ -504,7 +505,7 @@ function MapScoreRow({ entry, own, onOpen }: { entry: LiveMapScoreEntry; own: bo
         event.preventDefault();
         onOpen(entry);
       }}
-      title={t`Open ${entry.user.username}'s play`}
+      title={t`Open ${shown(entry.user.id, entry.user.username)}'s play`}
       className={`grid cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded border-t border-white/[0.07] py-1.5 pr-1.5 text-left first:border-t-0 hover:bg-white/[0.03] sm:grid-cols-[1.75rem_minmax(0,1fr)_auto_4.5rem] ${own ? "bg-osu-pink/10" : ""}`}
     >
       <span className={`text-right text-[11px] font-bold tabular-nums ${own ? "text-osu-pink-light" : "text-osu-f1"}`}>#{entry.position}</span>

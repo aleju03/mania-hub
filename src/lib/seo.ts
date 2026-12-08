@@ -64,12 +64,23 @@ export function countryTopPlaysTitle(countryName: string): string {
   return `Top mania plays in ${countryName}`;
 }
 
-export function playerOgImagePath(username: string): string {
+/** A short stamp of the name a player shows, so an image URL changes when the name does. */
+function shownNameStamp(name: string | null | undefined): string | null {
+  if (!name) return null;
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < name.length; index += 1) hash = Math.imul(hash ^ name.charCodeAt(index), 0x01000193);
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+export function playerOgImagePath(username: string, displayName?: string | null): string {
   const params = new URLSearchParams({
     kind: "player",
     username,
     v: OG_IMAGE_VERSION,
   });
+  // The card prints the name the player shows; its stamp makes a new name a new image URL.
+  const stamp = shownNameStamp(displayName);
+  if (stamp) params.set("n", stamp);
   return `/api/og?${params.toString()}`;
 }
 

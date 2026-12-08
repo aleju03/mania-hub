@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useShownNames } from "../ui/UsernameText";
 import { animate, AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { useLingui } from "@lingui/react/macro";
 
@@ -60,9 +61,10 @@ const FALLBACK_AVATAR = "/images/favicon-256.png";
 export function useShowcaseViewer() {
   const { t } = useLingui();
   const viewer = useAuth().viewer;
+  const nameOf = useShownNames();
   return {
     id: viewer?.id ?? null,
-    name: viewer?.username ?? t`You`,
+    name: viewer ? nameOf(viewer.id, viewer.username) : t`You`,
     avatar: viewer?.avatarUrl ?? FALLBACK_AVATAR,
   };
 }
@@ -460,6 +462,7 @@ export const SHOWCASE_COMPANIONS = BUILT_IN_COMPANIONS.filter((entry) => entry.k
    then a few that supporters sent in. Nothing cycles on its own, since every
    model is its own download. */
 export function CompanionsShowcase() {
+  const nameOf = useShownNames();
   const { t, i18n } = useLingui();
   const [ref, near] = useNearView<HTMLDivElement>();
   const [submitted, setSubmitted] = useState<SupporterCompanion[]>([]);
@@ -496,7 +499,7 @@ export function CompanionsShowcase() {
               {credit.basedOn ? t`Based on a model by ${credit.author}` : t`Model by ${credit.author}`}
             </a>
           ) : "submitted" in shown ? (
-            <div className="truncate text-[11px] text-osu-f1">{t`Sent in by ${shown.submitted.submittedBy.username}`}</div>
+            <div className="truncate text-[11px] text-osu-f1">{t`Sent in by ${nameOf(shown.submitted.submittedBy.id, shown.submitted.submittedBy.username)}`}</div>
           ) : null}
         </div>
       </div>

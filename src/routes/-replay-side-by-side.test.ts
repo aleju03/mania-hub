@@ -190,7 +190,7 @@ describe("side by side tab", () => {
     expect(inputs).toHaveLength(1);
     expect(pickerSource).toContain("const queryScoreId = parseReplayScoreInput(query);");
     expect(pickerSource).toContain("t`Search a player, or paste a score link...`");
-    expect(pickerSource).toContain("t`Filter ${player.username}'s runs...`");
+    expect(pickerSource).toContain("t`Filter ${shown(player.id, player.username)}'s runs...`");
     // Picking a row fills whichever card is active, so the cards are the target
     // selector rather than each carrying their own form.
     expect(pickerSource).toContain("next[activeSlot] = score;");

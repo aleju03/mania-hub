@@ -10,6 +10,7 @@ import { queueSkinView } from "../../lib/skin-view-queue";
 import { useSkinLike } from "../../lib/use-liked-skins";
 import { formatSkinFileSize, keymodeLabel, rememberSkinsBrowseEntry, skinDownloadUrl, type SkinSummary } from "../../lib/skins";
 import { Avatar } from "../ui/Avatar";
+import { useShownNames } from "../ui/UsernameText";
 
 const MAX_KEYMODE_TAGS = 3;
 export const SKIN_FALLBACK_ACCENT = "#ff66ab";
@@ -179,6 +180,7 @@ export function SkinPreviewImage({
 // Memoized so pages that hold UI state above a grid (the skins filter drawer)
 // can toggle it without re-rendering every card.
 export const SkinCard = memo(function SkinCard({ skin, previewKeys, preferScreenshot = false, showUploader = false, onClick }: { skin: SkinSummary; previewKeys?: number; preferScreenshot?: boolean; showUploader?: boolean; onClick?: () => void }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const locale = useLocale();
   const accent = skin.accentColor ?? SKIN_FALLBACK_ACCENT;
@@ -331,7 +333,7 @@ export const SkinCard = memo(function SkinCard({ skin, previewKeys, preferScreen
             <>
               <Avatar userId={skin.ownerUserId} size={14} shape="circle" />
               <span className="truncate">
-                <Trans>uploaded by <span className="font-semibold text-osu-l2">{skin.ownerUsername}</span></Trans>
+                <Trans>uploaded by <span className="font-semibold text-osu-l2">{shown(skin.ownerUserId, skin.ownerUsername)}</span></Trans>
               </span>
             </>
           ) : null}

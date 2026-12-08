@@ -45,6 +45,7 @@ import {
   useRecentPlayRatingLookup,
   type RecentPlayRatingView,
 } from "./recent-play-ratings";
+import { useShownNames } from "../ui/UsernameText";
 
 /*
  * Adding a missing score to a player, from their profile page.
@@ -145,7 +146,7 @@ const CLOSED_SECTION: ServerSection = { linked: null, open: false, reload: 0, ex
 
 export function AddScoreModal({
   userId,
-  username,
+  username: osuName,
   serverProfiles = [],
   onClose,
   onSubmitted,
@@ -158,6 +159,8 @@ export function AddScoreModal({
   /** A score was newly stored (not an already-tracked resubmission). */
   onSubmitted?: () => void;
 }) {
+  // The name the player shows; analytics keep the osu! name.
+  const username = useShownNames()(userId, osuName);
   const { t } = useLingui();
   const locale = useLocale();
   const auth = useAuth();
@@ -201,7 +204,7 @@ export function AddScoreModal({
      carried on every one of them, since "who gets scores added" is half the
      question. */
   useEffect(() => {
-    track("add_score_open", { add_score_player: username });
+    track("add_score_open", { add_score_player: osuName });
     // Opening the dialog is the event; a rename mid-dialog is not a new one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -271,7 +274,7 @@ export function AddScoreModal({
 
   const acceptPlay = (result: Extract<LiveScoreSubmissionResult, { ok: true }>, key: string) => {
     track("add_score_submitted", {
-      add_score_player: username,
+      add_score_player: osuName,
       add_score_map: scoreMapLabel(result.play),
       add_score_repeat: result.alreadyTracked ? "1" : "0",
     });
@@ -297,7 +300,7 @@ export function AddScoreModal({
       acceptPlay(result, `${server}:${scoreId}:${Date.now()}`);
       return null;
     }
-    track("add_score_failed", { add_score_player: username, add_score_reason: result.reason });
+    track("add_score_failed", { add_score_player: osuName, add_score_reason: result.reason });
     return failureMessage(result.reason, result.owner, server);
   };
 
@@ -307,7 +310,7 @@ export function AddScoreModal({
       acceptPlay(result, `${result.play.scoreId}:${item.key}`);
       if (mountedRef.current) setSubmissions((current) => current.filter((queued) => queued.key !== item.key));
     } else {
-      track("add_score_failed", { add_score_player: username, add_score_reason: result.reason });
+      track("add_score_failed", { add_score_player: osuName, add_score_reason: result.reason });
       const server = privateServerOfLink(item.link);
       if (server && result.reason === `${SERVER_PREFIXES[server]}_not_linked` && isOwner && mountedRef.current) {
         updateSection(server, { open: true });

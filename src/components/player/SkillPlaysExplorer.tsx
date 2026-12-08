@@ -75,6 +75,7 @@ import {
   type ModFilterState,
 } from "#/lib/mod-filter";
 import { SongTitle, SongArtist } from "../../lib/original-titles";
+import { useShownNames } from "../ui/UsernameText";
 
 const PLAYS_COHORT_SIZE = 200;
 const PLAYS_REVEAL_STEP = 50;
@@ -920,7 +921,7 @@ export function SkillPlaysExplorer({ userId, username, modes, view, views, onVie
 
 function MsdPlaysList({
   userId,
-  username,
+  username: osuName,
   keyCount,
   axis,
   axisMeta,
@@ -963,6 +964,8 @@ function MsdPlaysList({
   onSettled?: (() => void) | undefined;
   onOpen: (play: LivePlayerSkillPlay, rating: { label: string; color: string; dan?: MapDetailPlayContext["dan"] }) => void;
 }) {
+  // The name the player shows.
+  const username = useShownNames()(userId, osuName);
   const { t, i18n } = useLingui();
   const cacheKey = msdCohortKey(userId, keyCount, axis, sort);
   const [cohort, setCohort] = useState<LivePlayerSkillPlay[]>(() =>

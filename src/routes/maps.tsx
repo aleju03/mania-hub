@@ -114,7 +114,7 @@ import type { RandomDrawEvent } from "../lib/maps-random-draw-state";
 import { useWindowActive } from "../lib/window-activity";
 import { useBodyScrollLock } from "../lib/use-body-scroll-lock";
 import { msdRangesForFacet, parseMsdRanges, serializeMsdRanges } from "../lib/map-search-msd";
-import { UsernameText } from "../components/ui/UsernameText";
+import { UsernameText, useShownNames } from "../components/ui/UsernameText";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -2412,6 +2412,7 @@ function PlayerAvatars({
   onPlayerClick: (player: { id: number; username: string; avatarUrl: string; pp?: number; count?: number; mods?: string[]; scoreUrl?: string | null }) => void;
   onMoreClick?: () => void;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const visible = players.slice(0, VISIBLE_AVATARS);
   const total = Math.max(totalCount ?? players.length, players.length);
@@ -2428,7 +2429,7 @@ function PlayerAvatars({
             type="button"
             onClick={() => onPlayerClick(p)}
             className="cursor-pointer relative rounded-full transition-transform hover:-translate-y-0.5"
-            title={p.pp ? `${p.username} | ${Math.round(p.pp)}pp` : p.username}
+            title={p.pp ? `${shown(p.id, p.username)} | ${Math.round(p.pp)}pp` : shown(p.id, p.username)}
           >
             <Avatar url={p.avatarUrl} size={24} />
             {mainMod && <MiniModIcon mod={mainMod} />}

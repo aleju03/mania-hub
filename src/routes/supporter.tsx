@@ -1,4 +1,5 @@
 import { previewMascot, startSupporterProfilePreview } from "#/lib/supporter-preview";
+import { useShownNames } from "../components/ui/UsernameText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { track } from "../lib/analytics";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -547,6 +548,7 @@ function SupporterPage() {
     return next;
   });
 
+  const nameOf = useShownNames();
   const held = pending ?? equipped;
   const hovered = reel ?? (held && hover ? withSlot(held, hover.slot, hover.value, custom) : held);
   const shown = hovered && outlinePreview !== undefined ? { ...hovered, nameOutline: outlinePreview } : hovered;
@@ -772,7 +774,7 @@ function SupporterPage() {
                       notes={highwayNotes}
                       chart={highwayChart}
                       cardLook={cardLook}
-                      username={viewer.username}
+                      username={nameOf(viewer.id, viewer.username)}
                       avatar={avatar}
                       card={stageCard}
                       focus={open === "motif" || open === "foil" || open === "sleeve" ? "card" : open === "wrapper" || open === "blade" ? "pack" : open === "binder" ? "binder" : "hero"}
@@ -814,7 +816,8 @@ function SupporterPage() {
                         current={held}
                         disabled={spinning || busy}
                         avatar={avatar}
-                        username={viewer.username}
+                        username={nameOf(viewer.id, viewer.username)}
+                        profileName={viewer.username}
                         custom={custom}
                         canUpload={supporter}
                         onTry={onTry}
@@ -854,12 +857,12 @@ function SupporterPage() {
                     <div>
                       {giftFrom ? (
                         <>
-                          <p className="text-[18px] font-semibold text-white">{t`Enjoy your supporter week, ${viewer.username}.`}</p>
+                          <p className="text-[18px] font-semibold text-white">{t`Enjoy your supporter week, ${nameOf(viewer.id, viewer.username)}.`}</p>
                           <p className="mt-1 text-[13px] text-osu-l2">{t`${giftFrom} gave you a week of supporter.`}</p>
                         </>
                       ) : (
                         <>
-                          <p className="text-[18px] font-semibold text-white">{t`Thank you for supporting, ${viewer.username}.`}</p>
+                          <p className="text-[18px] font-semibold text-white">{t`Thank you for supporting, ${nameOf(viewer.id, viewer.username)}.`}</p>
                           <p className="mt-1 text-[13px] text-osu-l2">
                             {t`Your support keeps the servers running and new features coming. These extras are the thank-you.`}
                           </p>

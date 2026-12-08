@@ -205,6 +205,8 @@ import { STABLE_RESULTS_CONTENT_DELAY_MS, StableResultsScreen, preloadStableResu
 import type { OskRankingArt } from "../lib/replay-skin-import";
 import { importReplayOgImagePath, pageSeo, replayOgImagePath, uploadedReplayOgImagePath } from "../lib/seo";
 import { withSearchParams } from "../lib/country-search";
+import { useShownNames } from "../components/ui/UsernameText";
+import { loadTitlePlayerName } from "../lib/shown-names-server";
 
 interface ReplaySearch {
   scoreId?: number;
@@ -589,7 +591,7 @@ export const Route = createFileRoute("/replay")({
         score: null,
         importScore,
         seoScore: importScore ? {
-          username: importScore.user?.username ?? "",
+          username: await loadTitlePlayerName(importScore.user?.id, importScore.user?.username ?? ""),
           title: importScore.beatmapset?.title ?? "",
           version: importScore.beatmap?.version ?? "",
         } : null,
@@ -607,7 +609,7 @@ export const Route = createFileRoute("/replay")({
         score,
         importScore: null,
         seoScore: {
-          username: score.user?.username ?? "",
+          username: await loadTitlePlayerName(score.user?.id, score.user?.username ?? ""),
           title: score.beatmapset?.title ?? "",
           version: score.beatmap?.version ?? "",
         },
@@ -1148,6 +1150,7 @@ function ReplayPage() {
       version: scoreInfo?.beatmap?.version ?? beatmap?.version,
       keyCount: replay.keyCount,
       playerName: scoreInfo?.user?.username ?? replay.header.playerName,
+      playerId: scoreInfo?.user?.id,
       coverUrl: scoreInfo?.beatmapset?.covers?.list,
       grade: scoreInfo ? getDisplayedRank(scoreInfo) : undefined,
       accuracy: scoreInfo ? getDisplayedAccuracy(scoreInfo) : undefined,
@@ -2430,6 +2433,7 @@ export function ReplayViewer({
   // stage and the settings card so it scrolls under the pinned player.
   children?: ReactNode;
 }) {
+  const shown = useShownNames();
   const [videoExportDraft, setVideoExportDraft] = useState<ReplayVideoExportDraft>(DEFAULT_REPLAY_VIDEO_EXPORT_DRAFT);
   // Marks belong to the replay they were set on; format choices carry over.
   useEffect(() => {
@@ -3228,15 +3232,22 @@ export function ReplayViewer({
     [leaderboardBoard, watchedBoardScore],
   );
 
+  // The names the rows show, joined: the rows are rebuilt (which resets the
+  // stage's leaderboard) only when a name really changed, not each time the
+  // name map is read again.
+  const leaderboardNamesKey = (leaderboardScores ?? [])
+    .map((score) => (score.user ? shown(score.user.id, score.user.username) : "player"))
+    .join("\n");
   const rendererLeaderboard = useMemo(() => {
     if (!leaderboardScores) return [];
+    const names = leaderboardNamesKey.split("\n");
     return leaderboardScores
       // Stable keeps original ranks after excluding the watched play. Lazer
       // retains all existing plays and inserts its tracked row into the ranks.
-      .map((score, index) => ({ score, rank: index + 1 }))
+      .map((score, index) => ({ score, rank: index + 1, name: names[index] ?? "player" }))
       .filter(({ score }) => judgeAsLazer || score.id !== scoreInfo?.id)
-      .map(({ score, rank }) => ({
-        name: score.user?.username ?? "player",
+      .map(({ score, rank, name }) => ({
+        name,
         score: (judgeAsLazer ? score.total_score : score.legacy_total_score ?? score.score) ?? score.score,
         combo: score.max_combo ?? 0,
         rank,
@@ -3245,8 +3256,9 @@ export function ReplayViewer({
           avatarUrl: avatarImageSrc(score.user?.avatar_url, score.user?.id, { proxy: true }),
         } : {}),
       }));
-  }, [leaderboardScores, scoreInfo?.id, judgeAsLazer]);
-  const leaderboardPlayerName = scoreInfo?.user?.username ?? replay.header.playerName ?? "player";
+  }, [leaderboardScores, scoreInfo?.id, judgeAsLazer, leaderboardNamesKey]);
+  // The name the player shows: the stage, the results screen and an export all read this one.
+  const leaderboardPlayerName = scoreInfo?.user ? shown(scoreInfo.user.id, scoreInfo.user.username) : replay.header.playerName ?? "player";
   const leaderboardOptions = useMemo(() => ({
     playerAvatarUrl: judgeAsLazer ? avatarImageSrc(scoreInfo?.user?.avatar_url, scoreInfo?.user?.id, { proxy: true }) : undefined,
     isPartial: leaderboardBoard != null && leaderboardBoard.total > leaderboardBoard.entries.length,

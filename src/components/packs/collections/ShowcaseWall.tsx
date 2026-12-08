@@ -12,6 +12,7 @@ import { CollectionCardPlaceholder, CollectionCardTile } from "../CardTile";
 import { CardMarks } from "./CardMarks";
 import { cardThumbnailKeyForCollectionCard, getMemoryCardThumbnail } from "../cardThumbnailCache";
 import { useCardThumbnails } from "../useCardThumbnails";
+import { useShownNames } from "../../ui/UsernameText";
 
 type ThumbnailError = ReturnType<typeof useCardThumbnails>["onThumbnailError"];
 const NO_CARDS: CollectedCard[] = [];
@@ -82,6 +83,7 @@ function SetTiles({ entry, renderCard, onThumbnailError }: {
  * the card spotlight, never on the outside of either kind of entry.
  */
 export function ShowcaseWallGrid({ entries }: { entries: LivePackShowcaseWallCard[] }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const cards = useMemo(() => entries.flatMap((entry) => (entry.set?.cards.slice(0, 4) ?? [entry.card]) as CollectedCard[]), [entries]);
   const { onThumbnailError } = useCardThumbnails(cards);
@@ -100,7 +102,7 @@ export function ShowcaseWallGrid({ entries }: { entries: LivePackShowcaseWallCar
       }}
       style={liftedId === tileId ? { visibility: "hidden" } : undefined}
       className="relative w-full self-start cursor-pointer transition-transform duration-[120ms] hover:-translate-y-1"
-      aria-label={t`Inspect ${card.username}'s maniacard`}>
+      aria-label={t`Inspect ${shown(card.userId, card.username)}'s maniacard`}>
       <CollectionCardTile card={card} thumbnail={thumbnail} canBackfill={false} onApplyMint={() => false} onThumbnailError={onError} showCopies={false} />
       <CardMarks card={card} collectorUserId={entry.collector.userId} />
     </button>;

@@ -26,7 +26,7 @@ import { formatSideBySideIssue, getSideBySideCandidateIssue, getSideBySideIssue 
 import { getDisplayedAccuracy, getDisplayedRank, getModDisplayList, getScoreTimestamp, scoreHasReplay } from "#/lib/score";
 import type { OsuScore } from "#/lib/types";
 import { useLocale } from "#/lib/locale-context";
-import { UsernameText } from "../ui/UsernameText";
+import { UsernameText, useShownNames } from "../ui/UsernameText";
 
 /* Setup screen for the Side by Side tab: pick the two runs, then watch them on
    one clock. It is built as the matchup it produces, two cards facing each
@@ -298,6 +298,7 @@ function SlotCard({ index, score, active, onSelect, onClear }: {
 }
 
 function PickedScore({ score }: { score: OsuScore }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const mods = getModDisplayList(score.mods);
   return (
@@ -314,7 +315,7 @@ function PickedScore({ score }: { score: OsuScore }) {
       />
       <span className="flex min-w-0 max-w-full items-center gap-1.5">
         <CountryFlag code={score.user?.country_code} size="xs" decorative />
-        <span className="truncate text-[15px] font-bold text-white">{score.user?.username ?? t`Unknown`}</span>
+        <span className="truncate text-[15px] font-bold text-white">{score.user ? shown(score.user.id, score.user.username) : t`Unknown`}</span>
       </span>
       <span className="flex items-center gap-2 tabular-nums">
         <GradeImg grade={getDisplayedRank(score)} size={20} />
@@ -347,6 +348,7 @@ function RunPicker({ slotIndex, anchor, pickedIds, recentReplays, onPick }: {
   recentReplays: RecentReplayEntry[];
   onPick: (score: OsuScore) => void;
 }) {
+  const shown = useShownNames();
   const meta = SLOT_META[slotIndex];
   const { t, i18n } = useLingui();
   const { viewer } = useAuth();
@@ -583,7 +585,7 @@ function RunPicker({ slotIndex, anchor, pickedIds, recentReplays, onPick }: {
   const recentScoreEntries = recentReplays.filter((entry) => entry.scoreId != null);
   const searching = playersLoading || linkLoading;
   const placeholder = player
-    ? t`Filter ${player.username}'s runs...`
+    ? t`Filter ${shown(player.id, player.username)}'s runs...`
     : t`Search a player, or paste a score link...`;
 
   return (
@@ -636,7 +638,7 @@ function RunPicker({ slotIndex, anchor, pickedIds, recentReplays, onPick }: {
               setPlayer(null);
               setQuery("");
             }}
-            aria-label={t`Stop browsing ${player.username}`}
+            aria-label={t`Stop browsing ${shown(player.id, player.username)}`}
             className="rounded-full p-1 text-osu-f1 transition-colors hover:text-white cursor-pointer"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -740,6 +742,7 @@ function PickerBody({
   onPickById: (scoreId: number) => void;
   onLoadMoreRuns: () => void;
 }) {
+  const shown = useShownNames();
   const { t, i18n } = useLingui();
   const locale = useLocale();
   const anchorBeatmapId = anchor?.beatmap?.id ?? null;
@@ -821,7 +824,7 @@ function PickerBody({
       leading: playerAvatar(linkScore),
       primary: (
         <>
-          <span className="text-white">{linkScore.user?.username ?? t`Unknown`}</span>
+          <span className="text-white">{linkScore.user ? shown(linkScore.user.id, linkScore.user.username) : t`Unknown`}</span>
           <span className="text-osu-f1"> // {linkScore.beatmapset?.title ?? t`Unknown map`}</span>
         </>
       ),
@@ -833,7 +836,7 @@ function PickerBody({
     if (runsLoading) return <RowSkeleton />;
     if (anchorBeatmapId != null) {
       if (!playerBoard || playerBoard.length === 0) {
-        return <Hint><Trans>We have no run by {player.username} on this map. Paste a link to their score to use it.</Trans></Hint>;
+        return <Hint><Trans>We have no run by {shown(player.id, player.username)} on this map. Paste a link to their score to use it.</Trans></Hint>;
       }
       return (
         <>
@@ -854,7 +857,7 @@ function PickerBody({
           </>
         );
       }
-      return <Hint><Trans>We have no replay-ready plays stored for {player.username} yet.</Trans></Hint>;
+      return <Hint><Trans>We have no replay-ready plays stored for {shown(player.id, player.username)} yet.</Trans></Hint>;
     }
     return (
       <>

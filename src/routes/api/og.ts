@@ -27,6 +27,7 @@ import {
   getScore,
 } from "../../lib/osu";
 import { fetchLivePlayerSummaryDirect, fetchPublicCompanellaImport, getServerLiveBackendUrl } from "../../lib/live-backend";
+import { drawnPlayerName, refreshShownNames } from "../../lib/shown-names-server";
 import { bridgeAuthHeaders } from "../../lib/live-backend-tokens";
 import { parsePackCardKey } from "../../lib/pack-collection";
 import { getCountryName, isGlobalScope, isSupportedCountryCode, isSupportedCountryScope } from "../../lib/country";
@@ -718,7 +719,7 @@ function scoreReplayOgData(score: OsuScore): ReplayOgCardData {
     keyCount: score.beatmap?.cs ? Math.round(score.beatmap.cs) : null,
     stars: Number.isFinite(score.beatmap?.difficulty_rating) ? score.beatmap.difficulty_rating : null,
     mapper: score.beatmapset?.creator ?? "",
-    playerName: score.user?.username ?? "Unknown player",
+    playerName: score.user ? drawnPlayerName(score.user.id, score.user.username) : "Unknown player",
     avatarUrl: score.user?.avatar_url ?? "",
     avatarUserId: score.user?.id,
     countryCode: score.user?.country_code ?? "",
@@ -1364,7 +1365,8 @@ async function renderPlayerOg(request: Request, rawUsername: string): Promise<Re
   // Satori has no ellipsis, so the name shrinks to the room it has: up to the
   // graph when there is one, the full width otherwise.
   const nameRoom = (graph ? PLAYER_OG.graphLeft - 32 : 1144) - 296;
-  const nameSize = Math.max(44, Math.min(68, Math.floor(nameRoom / Math.max(1, user.username.length * 0.6))));
+  const playerName = drawnPlayerName(user.id, user.username);
+  const nameSize = Math.max(44, Math.min(68, Math.floor(nameRoom / Math.max(1, playerName.length * 0.6))));
 
   const column = (key: string, title: string, value: string, note: string | null) =>
     h(
@@ -1449,7 +1451,7 @@ async function renderPlayerOg(request: Request, rawUsername: string): Promise<Re
             style: { display: "flex", flexDirection: "column", gap: "10px", position: "absolute", top: "268px", left: "296px", maxWidth: `${nameRoom}px` },
           },
           [
-            h("div", { key: "name", style: { display: "flex", fontSize: `${nameSize}px`, fontWeight: 900, lineHeight: 1 } }, user.username),
+            h("div", { key: "name", style: { display: "flex", fontSize: `${nameSize}px`, fontWeight: 900, lineHeight: 1 } }, playerName),
             h(
               "div",
               { key: "where", style: { display: "flex", alignItems: "center", gap: "14px", fontSize: "25px", color: label } },
@@ -1613,7 +1615,7 @@ async function renderManiacardOg(request: Request, rawUsername: string, ppStamp:
   const tier = getManiaCardTier(skills.cardPower);
   const avatarUrl = ogAvatarUrl(request, user.avatar_url, user.id);
   const [laurelUrl, supporter] = await Promise.all([cosmicLaurelDataUrl(request, tier), fetchManiacardLook(base, user.id)]);
-  const art: ManiaTierCardArt = { username: user.username || "Unknown", avatarUrl, tier, skills, laurelUrl };
+  const art: ManiaTierCardArt = { username: drawnPlayerName(user.id, user.username ?? "") || "Unknown", avatarUrl, tier, skills, laurelUrl };
   await applyCardLook(art, effectiveCardLook(null, supporter.look), request);
 
   const response = new ImageResponse(
@@ -1743,7 +1745,7 @@ async function renderPulledCardOg(
       : getManiaCardTier(Number(skills.cardPower) || 0));
   const style = MANIA_TIER_STYLES[tier];
   const art: ManiaTierCardArt = {
-    username: card.username || "Unknown",
+    username: drawnPlayerName(card.userId, card.username ?? "") || "Unknown",
     // Same archived-portrait override the in-app card draws, so the share
     // image is not the only place a deleted account still reads as a guest.
     avatarUrl: ogAvatarUrl(request, honoraryAvatarUrl(card.userId) ?? card.avatarUrl, card.userId),
@@ -1763,7 +1765,7 @@ async function renderPulledCardOg(
   /* The holding's own motif wins; a supporter's look fills in when it has
      none, and its foil applies either way (effectiveCardLook). */
   await applyCardLook(art, effectiveCardLook(parseCardMotif(card.motif), card.supporterLook), request);
-  const ownerName = payload.owner?.username || "a collector";
+  const ownerName = drawnPlayerName(payload.owner?.userId, payload.owner?.username ?? "") || "a collector";
 
   const response = new ImageResponse(
     h(
@@ -1902,7 +1904,7 @@ async function renderPlayBannerOg(
       return ogRenderGate.run(() => drawPlayBanner({
         cover,
         avatar: player ? avatar : null,
-        username: player?.user.username ?? null,
+        username: player ? drawnPlayerName(player.user.id, player.user.username) : null,
         stats: player && !emblem ? stats : null,
         emblem: player ? emblem : null,
         fonts,
@@ -2495,7 +2497,7 @@ async function renderHomeOg(request: Request, country: string): Promise<Response
     return polaroid({
       key: `p-${i}`,
       imgSrc: entry.user.avatar_url,
-      caption: entry.user.username,
+      caption: drawnPlayerName(entry.user.id, entry.user.username),
       size: slot.size,
       rotate: slot.rotate,
       top: slot.top,
@@ -2607,7 +2609,7 @@ async function renderRankingsOg(
       polaroid({
         key: `r-${s.rank}`,
         imgSrc: s.entry!.user.avatar_url,
-        caption: s.entry!.user.username,
+        caption: drawnPlayerName(s.entry!.user.id, s.entry!.user.username),
         subCaption: `${formatOgInt(s.entry!.pp)}pp`,
         size: s.size,
         rotate: s.rotate,
@@ -2857,7 +2859,7 @@ async function renderSnipesOg(request: Request, scope: string): Promise<Response
         polaroid({
           key: "victim",
           imgSrc: ogAvatarUrl(request, hero.victim.avatar_url, hero.victim.id),
-          caption: clamp(hero.victim.username, 15),
+          caption: clamp(drawnPlayerName(hero.victim.id, hero.victim.username), 15),
           subCaption: hero.victimTotalScore != null ? formatOgInt(hero.victimTotalScore) : undefined,
           size: 190,
           rotate: -8,
@@ -2868,7 +2870,7 @@ async function renderSnipesOg(request: Request, scope: string): Promise<Response
         polaroid({
           key: "sniper",
           imgSrc: ogAvatarUrl(request, hero.sniper.avatar_url, hero.sniper.id),
-          caption: clamp(hero.sniper.username, 15),
+          caption: clamp(drawnPlayerName(hero.sniper.id, hero.sniper.username), 15),
           subCaption: formatOgInt(hero.totalScore),
           captionFontSize: 26,
           size: 230,
@@ -3124,7 +3126,7 @@ async function renderCountryOg(
 }
 
 function scoreboardRow(
-  entry: { user: { avatar_url: string; username: string }; pp: number; global_rank: number },
+  entry: { user: { id?: number; avatar_url: string; username: string }; pp: number; global_rank: number },
   idx: number,
 ) {
   const rank = idx + 1;
@@ -3199,7 +3201,7 @@ function scoreboardRow(
             minWidth: "0",
           },
         },
-        entry.user.username,
+        drawnPlayerName(entry.user.id, entry.user.username),
       ),
       h(
         "div",
@@ -3670,7 +3672,7 @@ async function renderCollectionOg(request: Request, id: string): Promise<Respons
                 h(
                   "div",
                   { key: "by", style: { display: "flex", fontSize: "28px", fontWeight: 700 } },
-                  collection.owner.username,
+                  drawnPlayerName(collection.owner.userId, collection.owner.username),
                 ),
                 h(
                   "div",
@@ -5458,6 +5460,8 @@ export const Route = createFileRoute("/api/og")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
+        // The names players show, for every card drawn below.
+        await refreshShownNames();
         const kind = url.searchParams.get("kind");
         const rawCountry = url.searchParams.get("country");
         const country = rawCountry?.trim().toUpperCase();
@@ -5473,7 +5477,8 @@ export const Route = createFileRoute("/api/og")({
           try {
             return await serveOg(
               request,
-              `player:${username}:v${version}`,
+              // n: the stamp of the name the player shows (seo.ts), so a new name is a new image.
+              `player:${username}${/^[a-f0-9]{8}$/.test(url.searchParams.get("n") ?? "") ? `:n-${url.searchParams.get("n")}` : ""}:v${version}`,
               () => renderPlayerOg(request, username),
             );
           } catch (err) {

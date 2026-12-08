@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { serialWasPulled, type CollectedCard } from "#/lib/pack-collection";
 import { teamImageProxyUrl } from "#/lib/team-image";
+import { useShownNames } from "../../ui/UsernameText";
 
 /* What makes one holding of a card different from every other holding of it,
    worn on the outside of the tile so a wall of cards does not read as one
@@ -102,6 +103,7 @@ export function CardMarks({ card, collectorUserId }: {
      only costs it the self mark. */
   collectorUserId: number | null | undefined;
 }) {
+  const shown = useShownNames();
   const { t } = useLingui();
   const marks = cardMarksFor(card, collectorUserId);
   if (marks.length === 0) return null;
@@ -122,7 +124,7 @@ export function CardMarks({ card, collectorUserId }: {
             return <span key={mark.kind} className="pointer-events-auto" title={title}><Seal finish={mark.serial === 2 ? "silver" : "bronze"} label={String(mark.serial)} title={title} /></span>;
           }
           case "self": {
-            const title = t`${card.username} pulled their own card`;
+            const title = t`${shown(card.userId, card.username)} pulled their own card`;
             /* The face on the card, once more, peeking off its edge. */
             return (
               <span key={mark.kind} className="pointer-events-auto" title={title}>

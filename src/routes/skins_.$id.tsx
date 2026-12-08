@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { titlePlayerName } from "../lib/shown-names-server";
 import { ArrowLeft, Check, Download, Flag, Heart, Lock, MonitorPlay, Settings } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/skins_/$id")({
     return pageSeo({
       title: skin.name,
       description: skin.description?.replace(/\s+/g, " ").slice(0, 160)
-        || i18n._(msg`${skin.name}, an osu!mania skin for ${keymodes} uploaded by ${skin.ownerUsername}. Download the .osk or browse more skins.`),
+        || i18n._(msg`${skin.name}, an osu!mania skin for ${keymodes} uploaded by ${titlePlayerName(skin.ownerUserId, skin.ownerUsername)}. Download the .osk or browse more skins.`),
       path: `/skins/${skin.slug ?? skin.id}`,
       origin: match.context.origin,
       // A private skin only ever renders for its uploader, so the page must not
