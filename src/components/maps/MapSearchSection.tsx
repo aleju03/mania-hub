@@ -1925,8 +1925,10 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
 
         {/* One grid from 1140px: the first column fits the skillset and status
             chips, the other three split the rest between keymode, dan and MSD,
-            with the four sliders below them. Narrower, the cells wrap. */}
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-4 min-[1140px]:grid min-[1140px]:grid-cols-[auto_repeat(3,minmax(0,1fr))]">
+            with the four sliders below them. The keymode column never drops
+            under its three chips, or a wider skill column (the Patterns count
+            badge) pushes Other onto a second line. Narrower, the cells wrap. */}
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-4 min-[1140px]:grid min-[1140px]:grid-cols-[auto_minmax(12rem,1fr)_repeat(2,minmax(0,1fr))]">
           {/* Skill: the headline filter, the dan tiles plus LN and the finer patterns */}
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline gap-2">
