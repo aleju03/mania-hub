@@ -442,7 +442,7 @@ paths:
         - name: asset
           in: path
           required: true
-          schema: { type: string, enum: [replay, beatmap] }
+          schema: { type: string, enum: [replay, beatmap, replay-v2] }
         - name: offset
           in: path
           required: true
@@ -467,7 +467,7 @@ paths:
                       upload:
                         type: object
                         properties:
-                          asset: { type: string, enum: [replay, beatmap] }
+                          asset: { type: string, enum: [replay, beatmap, replay-v2] }
                           received_bytes: { type: integer, description: "Bytes held contiguously from offset 0." }
                           byte_length: { type: integer }
                           complete: { type: boolean }
@@ -938,6 +938,15 @@ components:
         needs_beatmap: { type: boolean }
         replay_upload_path: { type: [string, "null"] }
         beatmap_upload_path: { type: [string, "null"] }
+        needs_replay_v2:
+          type: boolean
+          description: True while an Etterna manifest's `etterna.replay_v2_file` has not been uploaded.
+        replay_v2_upload_path:
+          type: [string, "null"]
+          description: |
+            `PUT` the gzip bytes here (or in pieces under `…/parts/{offset}`),
+            scope `companella:scores:submit`. Checked against the manifest's
+            sha256 and length, and refused `invalid_file` when not gzip.
         expires_at: { type: string, format: date-time }
         local_score_id: { type: [string, "null"] }
         error:

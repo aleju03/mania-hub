@@ -163,7 +163,9 @@ import { Route as ApiIntegrationsCompanellaV1ChartsMd5LeaderboardRouteImport } f
 import { Route as ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRouteImport } from './routes/api/integrations/companella/v1/submissions/$id/beatmap'
 import { Route as ApiIntegrationsCompanellaV1SubmissionsIdCompleteRouteImport } from './routes/api/integrations/companella/v1/submissions/$id/complete'
 import { Route as ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteImport } from './routes/api/integrations/companella/v1/submissions/$id/replay'
+import { Route as ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteImport } from './routes/api/integrations/companella/v1/submissions/$id/replay-v2'
 import { Route as ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRouteImport } from './routes/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset'
+import { Route as ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRouteImport } from './routes/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset'
 import { Route as ApiIntegrationsCompanellaV1SubmissionsIdReplayPartsOffsetRouteImport } from './routes/api/integrations/companella/v1/submissions/$id/replay/parts/$offset'
 
 const IndexRoute = IndexRouteImport.update({
@@ -955,12 +957,27 @@ const ApiIntegrationsCompanellaV1SubmissionsIdReplayRoute =
     path: '/replay',
     getParentRoute: () => ApiIntegrationsCompanellaV1SubmissionsIdRoute,
   } as any)
+const ApiIntegrationsCompanellaV1SubmissionsIdReplayV2Route =
+  ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteImport.update({
+    id: '/replay-v2',
+    path: '/replay-v2',
+    getParentRoute: () => ApiIntegrationsCompanellaV1SubmissionsIdRoute,
+  } as any)
 const ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRoute =
   ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRouteImport.update({
     id: '/parts/$offset',
     path: '/parts/$offset',
     getParentRoute: () => ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRoute,
   } as any)
+const ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute =
+  ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRouteImport.update(
+    {
+      id: '/parts/$offset',
+      path: '/parts/$offset',
+      getParentRoute: () =>
+        ApiIntegrationsCompanellaV1SubmissionsIdReplayV2Route,
+    } as any,
+  )
 const ApiIntegrationsCompanellaV1SubmissionsIdReplayPartsOffsetRoute =
   ApiIntegrationsCompanellaV1SubmissionsIdReplayPartsOffsetRouteImport.update({
     id: '/parts/$offset',
@@ -1123,7 +1140,9 @@ export interface FileRoutesByFullPath {
   '/api/integrations/companella/v1/submissions/$id/beatmap': typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRouteWithChildren
   '/api/integrations/companella/v1/submissions/$id/complete': typeof ApiIntegrationsCompanellaV1SubmissionsIdCompleteRoute
   '/api/integrations/companella/v1/submissions/$id/replay': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteWithChildren
+  '/api/integrations/companella/v1/submissions/$id/replay-v2': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteWithChildren
   '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRoute
+  '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute
   '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayPartsOffsetRoute
 }
 export interface FileRoutesByTo {
@@ -1281,7 +1300,9 @@ export interface FileRoutesByTo {
   '/api/integrations/companella/v1/submissions/$id/beatmap': typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRouteWithChildren
   '/api/integrations/companella/v1/submissions/$id/complete': typeof ApiIntegrationsCompanellaV1SubmissionsIdCompleteRoute
   '/api/integrations/companella/v1/submissions/$id/replay': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteWithChildren
+  '/api/integrations/companella/v1/submissions/$id/replay-v2': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteWithChildren
   '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRoute
+  '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute
   '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayPartsOffsetRoute
 }
 export interface FileRoutesById {
@@ -1440,7 +1461,9 @@ export interface FileRoutesById {
   '/api/integrations/companella/v1/submissions/$id/beatmap': typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRouteWithChildren
   '/api/integrations/companella/v1/submissions/$id/complete': typeof ApiIntegrationsCompanellaV1SubmissionsIdCompleteRoute
   '/api/integrations/companella/v1/submissions/$id/replay': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteWithChildren
+  '/api/integrations/companella/v1/submissions/$id/replay-v2': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteWithChildren
   '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRoute
+  '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute
   '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset': typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayPartsOffsetRoute
 }
 export interface FileRouteTypes {
@@ -1600,7 +1623,9 @@ export interface FileRouteTypes {
     | '/api/integrations/companella/v1/submissions/$id/beatmap'
     | '/api/integrations/companella/v1/submissions/$id/complete'
     | '/api/integrations/companella/v1/submissions/$id/replay'
+    | '/api/integrations/companella/v1/submissions/$id/replay-v2'
     | '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset'
+    | '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset'
     | '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1758,7 +1783,9 @@ export interface FileRouteTypes {
     | '/api/integrations/companella/v1/submissions/$id/beatmap'
     | '/api/integrations/companella/v1/submissions/$id/complete'
     | '/api/integrations/companella/v1/submissions/$id/replay'
+    | '/api/integrations/companella/v1/submissions/$id/replay-v2'
     | '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset'
+    | '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset'
     | '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset'
   id:
     | '__root__'
@@ -1916,7 +1943,9 @@ export interface FileRouteTypes {
     | '/api/integrations/companella/v1/submissions/$id/beatmap'
     | '/api/integrations/companella/v1/submissions/$id/complete'
     | '/api/integrations/companella/v1/submissions/$id/replay'
+    | '/api/integrations/companella/v1/submissions/$id/replay-v2'
     | '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset'
+    | '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset'
     | '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset'
   fileRoutesById: FileRoutesById
 }
@@ -3142,12 +3171,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteImport
       parentRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdRoute
     }
+    '/api/integrations/companella/v1/submissions/$id/replay-v2': {
+      id: '/api/integrations/companella/v1/submissions/$id/replay-v2'
+      path: '/replay-v2'
+      fullPath: '/api/integrations/companella/v1/submissions/$id/replay-v2'
+      preLoaderRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteImport
+      parentRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdRoute
+    }
     '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset': {
       id: '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset'
       path: '/parts/$offset'
       fullPath: '/api/integrations/companella/v1/submissions/$id/beatmap/parts/$offset'
       preLoaderRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapPartsOffsetRouteImport
       parentRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRoute
+    }
+    '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset': {
+      id: '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset'
+      path: '/parts/$offset'
+      fullPath: '/api/integrations/companella/v1/submissions/$id/replay-v2/parts/$offset'
+      preLoaderRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRouteImport
+      parentRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2Route
     }
     '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset': {
       id: '/api/integrations/companella/v1/submissions/$id/replay/parts/$offset'
@@ -3271,10 +3314,26 @@ const ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteWithChildren =
     ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteChildren,
   )
 
+interface ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteChildren {
+  ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute
+}
+
+const ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteChildren: ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteChildren =
+  {
+    ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute:
+      ApiIntegrationsCompanellaV1SubmissionsIdReplayV2PartsOffsetRoute,
+  }
+
+const ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteWithChildren =
+  ApiIntegrationsCompanellaV1SubmissionsIdReplayV2Route._addFileChildren(
+    ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteChildren,
+  )
+
 interface ApiIntegrationsCompanellaV1SubmissionsIdRouteChildren {
   ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdBeatmapRouteWithChildren
   ApiIntegrationsCompanellaV1SubmissionsIdCompleteRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdCompleteRoute
   ApiIntegrationsCompanellaV1SubmissionsIdReplayRoute: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteWithChildren
+  ApiIntegrationsCompanellaV1SubmissionsIdReplayV2Route: typeof ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteWithChildren
 }
 
 const ApiIntegrationsCompanellaV1SubmissionsIdRouteChildren: ApiIntegrationsCompanellaV1SubmissionsIdRouteChildren =
@@ -3285,6 +3344,8 @@ const ApiIntegrationsCompanellaV1SubmissionsIdRouteChildren: ApiIntegrationsComp
       ApiIntegrationsCompanellaV1SubmissionsIdCompleteRoute,
     ApiIntegrationsCompanellaV1SubmissionsIdReplayRoute:
       ApiIntegrationsCompanellaV1SubmissionsIdReplayRouteWithChildren,
+    ApiIntegrationsCompanellaV1SubmissionsIdReplayV2Route:
+      ApiIntegrationsCompanellaV1SubmissionsIdReplayV2RouteWithChildren,
   }
 
 const ApiIntegrationsCompanellaV1SubmissionsIdRouteWithChildren =

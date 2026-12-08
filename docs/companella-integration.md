@@ -247,7 +247,7 @@ count toward the incomplete cap.
 ending or BOM rewriting: the digests were taken over exactly these bytes, and
 the `.osr` header's MD5 is over the chart's original bytes.
 
-`PUT …/{replay|beatmap}/parts/{offset}` takes the same bytes in pieces of up
+`PUT …/{replay|beatmap|replay-v2}/parts/{offset}` takes the same bytes in pieces of up
 to 16 KiB, for clients on networks that stall a connection after its first
 ~16 KB. Pieces wait in `companella_upload_parts` keyed by offset (resend
 replaces, overlap is fine, at most twice the declared length is held). Once
@@ -521,6 +521,18 @@ Etterna's judgements at the played judge (W1 to W5 in geki, 300, katu, 100,
   their old form. The header's mod bits must be empty or the chart's own key
   mod (`etterna_header_mods`), and a lazer-format file is
   `game_client_mismatch`. Presence and live spectating stay osu!-only.
+- **Etterna's replay file.** `etterna.replay_v2` (gzip, base64, up to
+  2,000,000 characters) is Etterna's per-note record of the play. A long
+  play's string outgrows the 16 KB manifest, so the reserve route reads an
+  Etterna body up to that string plus `COMPANELLA_MAX_JSON_BYTES` for the rest
+  (the site proxy carries 2 MiB + 64 KiB on reserve), for the clients that
+  send it inline. Newer clients name it as `etterna.replay_v2_file: { sha256,
+  byte_length }` (capability `etterna.replay_v2_upload`, at most 1.5 MB, never
+  with the inline string) and upload the gzip bytes to `…/replay-v2`, whole or
+  in parts. `needs_replay_v2` is read off the manifest, not a column: the
+  verified bytes are written back into `manifest_json` as `replay_v2`, so
+  processing reads both forms the same way and the idempotency hash does not
+  change.
 - **Judge** (`etterna-judge.ts`, following Etterna's `Player::Step`). A
   press takes the nearer of the closest unjudged note or mine before it and
   after it in its column: the later on a tie, never a mine already passed,

@@ -34,6 +34,14 @@ const MIB = 1024 * 1024;
 /** Manifests and token requests are a few hundred bytes. */
 const JSON_BODY_BYTES = 64 * 1024;
 /**
+ * An Etterna manifest from Hashi 1.2.0 or 1.2.1 carries Etterna's replay file
+ * inline, up to 2,000,000 base64 characters; the backend holds the rest of the
+ * manifest to its usual size.
+ */
+const MANIFEST_BODY_BYTES = 2 * MIB + JSON_BODY_BYTES;
+/** Etterna's replay file sent as its own upload: 1.5 MB at most. */
+const REPLAY_V2_BODY_BYTES = 2 * MIB;
+/**
  * Upload ceilings for the hop itself. The backend enforces its own configured
  * limits (25 MiB replays and 8 MiB charts by default) on the same stream; these
  * only stop something absurd from being carried at all.
@@ -75,12 +83,14 @@ const ROUTE_RULES: Record<NativeRouteId, RouteRule> = {
   token: { maxBodyBytes: JSON_BODY_BYTES, requires: "proof", oauth: true, timeoutMs: REQUEST_TIMEOUT_MS },
   revoke: { maxBodyBytes: JSON_BODY_BYTES, requires: "proof", oauth: true, timeoutMs: REQUEST_TIMEOUT_MS },
   me: { maxBodyBytes: 0, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
-  submissions: { maxBodyBytes: JSON_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
+  submissions: { maxBodyBytes: MANIFEST_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
   submissionRead: { maxBodyBytes: 0, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
   submissionReplay: { maxBodyBytes: REPLAY_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: UPLOAD_TIMEOUT_MS },
   submissionBeatmap: { maxBodyBytes: BEATMAP_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: UPLOAD_TIMEOUT_MS },
   submissionReplayPart: { maxBodyBytes: PART_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
   submissionBeatmapPart: { maxBodyBytes: PART_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
+  submissionReplayV2: { maxBodyBytes: REPLAY_V2_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: UPLOAD_TIMEOUT_MS },
+  submissionReplayV2Part: { maxBodyBytes: PART_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
   submissionComplete: { maxBodyBytes: 0, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
   presence: { maxBodyBytes: JSON_BODY_BYTES, requires: "token_and_proof", oauth: false, timeoutMs: REQUEST_TIMEOUT_MS },
   // Signed in or not: the backend checks a token only when one is sent.

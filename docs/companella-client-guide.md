@@ -241,6 +241,15 @@ by offset and can be re-sent; the answer carries `upload.received_bytes` and
 `digest_mismatch` drops the pieces, so start again from 0. Use pieces only
 after a stall: they cost a connection setup each.
 
+An Etterna play's own replay file (`Save/ReplaysV2/<score key>`, gzipped) can
+ride inline as `etterna.replay_v2` (base64), but a long play's string outgrows
+the manifest. When `/capabilities` has `etterna.replay_v2_upload: true`, name
+it as `etterna.replay_v2_file: { sha256, byte_length }` instead (the gzip
+bytes, at most `etterna.max_replay_v2_bytes`; never both forms), and the
+receipt answers `needs_replay_v2: true` with a `replay_v2_upload_path`. Send
+it like the replay: one `PUT`, or pieces under `…/parts/{offset}`. Complete
+answers `assets_missing` until it is in.
+
 ### Complete
 
 `POST …/complete`. A `202` means it is queued, not analyzed. If a file the

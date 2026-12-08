@@ -25,6 +25,8 @@ export const COMPANELLA_NATIVE_ROUTES = {
   submissionBeatmap: "submissions/:id/beatmap",
   submissionReplayPart: "submissions/:id/replay/parts/:offset",
   submissionBeatmapPart: "submissions/:id/beatmap/parts/:offset",
+  submissionReplayV2: "submissions/:id/replay-v2",
+  submissionReplayV2Part: "submissions/:id/replay-v2/parts/:offset",
   submissionComplete: "submissions/:id/complete",
   presence: "presence",
   bugReports: "bug-reports",

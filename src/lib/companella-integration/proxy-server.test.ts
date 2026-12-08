@@ -214,7 +214,7 @@ describe("native proxy", () => {
       headers: { authorization: "DPoP cmp_at_abc", dpop: "proof", "content-length": String(1024 * 1024) },
       body: "x",
     });
-    const response = await forwardNativeRequest(request, "submissions");
+    const response = await forwardNativeRequest(request, "presence");
     expect(response.status).toBe(413);
     expect(calls.length).toBe(0);
   });
@@ -265,8 +265,17 @@ describe("native proxy", () => {
       body: stream,
       duplex: "half",
     } as RequestInit & { duplex: "half" });
-    const response = await forwardNativeRequest(request, "submissions");
+    const response = await forwardNativeRequest(request, "presence");
     expect(response.status).toBe(413);
+  });
+
+  it("lets a reserve carry an Etterna manifest's inline replay file, and no more", async () => {
+    mockBackend(new Response("{}", { status: 201 }));
+    const headers = { authorization: "DPoP cmp_at_abc", dpop: "proof" };
+    const inline = new Request("https://mania-tracker.com/x", { method: "POST", headers, body: "x".repeat(200 * 1024) });
+    expect((await forwardNativeRequest(inline, "submissions")).status).toBe(201);
+    const huge = new Request("https://mania-tracker.com/x", { method: "POST", headers: { ...headers, "content-length": String(4 * 1024 * 1024) }, body: "x" });
+    expect((await forwardNativeRequest(huge, "submissions")).status).toBe(413);
   });
 
   it("forwards no body on a route that takes none", async () => {
