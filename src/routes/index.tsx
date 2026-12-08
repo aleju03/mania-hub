@@ -11,7 +11,7 @@ import { isRegionScope } from "../lib/regions";
 import { parseCountrySearchParam, withSearchParams } from "../lib/country-search";
 import { formatNumber, formatAccuracy, formatTimeAgo, formatPP } from "../lib/format";
 import { getBeatmapKeyCount, getBeatmapKeymodeLabel, getScoreDisplayValues, getScoreDisplayVersion, getScoreModDisplayList, getScoreTimestamp } from "../lib/score";
-import { fetchLiveGlobalRankings, fetchLiveRankingsSnapshot, fetchLiveTopPlaysSnapshot, fetchLiveTrackerSnapshot, isLiveBackendConfigured, openLiveEventSource, type LiveGlobalRankingEntry } from "../lib/live-backend";
+import { ensureSupporterNameStyles, hasSupporterNameStyles, subscribeSupporterNameStyles, fetchLiveGlobalRankings, fetchLiveRankingsSnapshot, fetchLiveTopPlaysSnapshot, fetchLiveTrackerSnapshot, isLiveBackendConfigured, openLiveEventSource, type LiveGlobalRankingEntry } from "../lib/live-backend";
 import { CountryWarming } from "../components/CountryWarming";
 import { LiveDataEmptyState } from "../components/LiveDataEmptyState";
 import { useCountryWarming } from "../lib/use-country-warming";
@@ -28,6 +28,7 @@ import { useCompanellaPresenceMap, usePlayerPresence } from "../lib/companella-p
 import { UsernameText } from "../components/ui/UsernameText";
 import type { RankingsResponse, LeanHomeScore, LeanHomePopoff, LeanTrackerScore, CountryTopPlay, LeanRankingEntry } from "../lib/types";
 import { useAppStore, useHasHydrated, useHiddenUserIds, useSelectedCountry } from "../store";
+import { useHydrated } from "../lib/use-hydrated";
 import { DEFAULT_DESCRIPTION, pageSeo } from "../lib/seo";
 import { getI18n } from "../lib/i18n";
 import { seedPlayerShellFromRankingEntry, seedPlayerShellsFromRankingEntries } from "../lib/player-shell-cache";
@@ -155,11 +156,61 @@ const HOME_LIVE_RECENT_SNAPSHOT_LIMIT = 20;
 const HOME_POPOFFS_CACHE_LIMIT = 200;
 const HOME_GLOBAL_POPOFFS_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+// Rows the server painted carry only the osu! name. Name colours arrive with
+// the first client render, and name styles, shown names and avatar frames with
+// the name style map, so those rows stay invisible behind placeholders until
+// the map lands (or 400ms pass) and then swap in as one step. Two frames later,
+// so the colours have been applied before anything shows. Rows that mount
+// after a client navigation are ready from the start.
+function useServerRowsReady(): boolean {
+  const hydrated = useHydrated();
+  const [ready, setReady] = useState(hydrated);
+  useEffect(() => {
+    if (ready) return;
+    let frame = 0;
+    const reveal = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setReady(true));
+      });
+    };
+    const unsubscribe = subscribeSupporterNameStyles(reveal);
+    const cap = window.setTimeout(reveal, 400);
+    if (hasSupporterNameStyles()) reveal();
+    else ensureSupporterNameStyles();
+    return () => {
+      unsubscribe();
+      window.clearTimeout(cap);
+      cancelAnimationFrame(frame);
+    };
+  }, [ready]);
+  return ready;
+}
+
+// Hidden rows also drop their transitions, so a colour that lands while they
+// are hidden is not still easing in when they show.
+const SERVER_ROW_HIDDEN = " invisible [&_*]:!transition-none";
+
+function ServerRowPlaceholders({ count }: { count: number }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 px-4 py-2.5">
+          <Skeleton className="h-4 w-6" />
+          <div className="skeleton-pulse shrink-0 rounded-full" style={{ width: "calc(30px * var(--ui-scale, 1))", height: "calc(30px * var(--ui-scale, 1))" }} />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="ml-auto h-4 w-14" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Defined at module scope (not inside HomePage) so the component keeps a stable
 // identity across HomePage re-renders. Inline definitions get a fresh function
-// each render, which React treats as a new type and remounts, replaying the
-// fade-in animation every time another fetch resolves.
-function GlobalRankingRow({ entry, index, delayStep }: { entry: LiveGlobalRankingEntry; index: number; delayStep: number }) {
+// each render, which React treats as a new type and remounts every time
+// another fetch resolves.
+function GlobalRankingRow({ entry, ready }: { entry: LiveGlobalRankingEntry; ready: boolean }) {
   const presence = usePlayerPresence(entry.user.id);
   const theme = useSupporterRowThemes()(entry.user.id);
   const navigate = useNavigate();
@@ -187,11 +238,8 @@ function GlobalRankingRow({ entry, index, delayStep }: { entry: LiveGlobalRankin
     seedPlayerShellFromRankingEntry(rankingEntry, entry.country_rank);
   };
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: index * delayStep }}
-      className="flex items-center gap-3 px-4 py-2.5 hover:bg-osu-b3/50 transition-colors cursor-pointer"
+    <div
+      className={`flex items-center gap-3 px-4 py-2.5 hover:bg-osu-b3/50 transition-colors cursor-pointer${ready ? "" : SERVER_ROW_HIDDEN}`}
       style={supporterRowBackground(theme)}
       onClick={() => {
         seedPlayerShell();
@@ -208,7 +256,7 @@ function GlobalRankingRow({ entry, index, delayStep }: { entry: LiveGlobalRankin
         <CountryFlag code={entry.user.country_code} size="sm" />
       </span>
       <span className="w-14 shrink-0 text-right text-xs font-bold tabular-nums">{formatNumber(Math.round(entry.pp))}pp</span>
-    </motion.div>
+    </div>
   );
 }
 
@@ -381,6 +429,7 @@ function HomePage() {
   // country switch never shows the previous scope's board.
   const loaderSnapshot = loaderData?.scope === selectedCountry ? loaderData : null;
   const hydrated = useHasHydrated();
+  const rowsReady = useServerRowsReady();
   const storeRankings = useAppStore((state) => state.rankingsByCountry[selectedCountry] ?? null);
   const rankingsFetchedAt = useAppStore((state) => state.rankingsFetchedAtByCountry[selectedCountry] ?? null);
   // Persist reads localStorage synchronously, so the store already holds the
@@ -747,14 +796,16 @@ function HomePage() {
                 </>
               ) : visibleGlobalTopPlayers.length > 0 ? (
                 <>
-                  <div className="lg:hidden">
-                    {globalTopPlayersMobile.map((entry, i) => (
-                      <GlobalRankingRow key={entry.user.id} entry={entry} index={i} delayStep={0.04} />
+                  <div className="relative lg:hidden">
+                    {rowsReady ? null : <ServerRowPlaceholders count={globalTopPlayersMobile.length} />}
+                    {globalTopPlayersMobile.map((entry) => (
+                      <GlobalRankingRow key={entry.user.id} entry={entry} ready={rowsReady} />
                     ))}
                   </div>
-                  <div className="hidden lg:block">
-                    {globalTopPlayersDesktop.map((entry, i) => (
-                      <GlobalRankingRow key={entry.user.id} entry={entry} index={i} delayStep={0.035} />
+                  <div className="relative hidden lg:block">
+                    {rowsReady ? null : <ServerRowPlaceholders count={globalTopPlayersDesktop.length} />}
+                    {globalTopPlayersDesktop.map((entry) => (
+                      <GlobalRankingRow key={entry.user.id} entry={entry} ready={rowsReady} />
                     ))}
                   </div>
                 </>
@@ -768,10 +819,11 @@ function HomePage() {
               <div className="px-4 py-6 text-center text-xs text-osu-f1">{rankingsError}</div>
             ) : topPlayersMobile.length > 0 ? (
               <>
-                <div className="lg:hidden">
+                <div className="relative lg:hidden">
+                  {rowsReady ? null : <ServerRowPlaceholders count={topPlayersMobile.length} />}
                   {topPlayersMobile.map((entry: RankingsResponse["ranking"][number], i: number) => (
-                    <motion.div key={entry.user.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}
-                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-osu-b3/50 transition-colors cursor-pointer"
+                    <div key={entry.user.id}
+                      className={`flex items-center gap-3 px-4 py-2.5 hover:bg-osu-b3/50 transition-colors cursor-pointer${rowsReady ? "" : SERVER_ROW_HIDDEN}`}
                       onClick={() => {
                         if (!restrictedUserIds.has(entry.user.id)) seedPlayerShellFromRankingEntry(entry, i + 1);
                         navigate({ to: "/player/$username", params: { username: entry.user.username } });
@@ -787,13 +839,14 @@ function HomePage() {
                         {presenceByUser.has(entry.user.id) ? <PresenceDot presence={presenceByUser.get(entry.user.id)!} /> : null}
                       </span>
                       <span className="text-xs font-bold text-right">{formatNumber(Math.round(entry.pp))}pp</span>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
-                <div className="hidden lg:block">
+                <div className="relative hidden lg:block">
+                  {rowsReady ? null : <ServerRowPlaceholders count={topPlayersDesktop.length} />}
                   {topPlayersDesktop.map((entry: RankingsResponse["ranking"][number], i: number) => (
-                    <motion.div key={entry.user.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.035 }}
-                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-osu-b3/50 transition-colors cursor-pointer"
+                    <div key={entry.user.id}
+                      className={`flex items-center gap-3 px-4 py-2.5 hover:bg-osu-b3/50 transition-colors cursor-pointer${rowsReady ? "" : SERVER_ROW_HIDDEN}`}
                       onClick={() => {
                         if (!restrictedUserIds.has(entry.user.id)) seedPlayerShellFromRankingEntry(entry, i + 1);
                         navigate({ to: "/player/$username", params: { username: entry.user.username } });
@@ -809,7 +862,7 @@ function HomePage() {
                         {presenceByUser.has(entry.user.id) ? <PresenceDot presence={presenceByUser.get(entry.user.id)!} /> : null}
                       </span>
                       <span className="text-xs font-bold text-right">{formatNumber(Math.round(entry.pp))}pp</span>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               </>

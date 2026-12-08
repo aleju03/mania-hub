@@ -5394,6 +5394,11 @@ export function subscribeSupporterNameStyles(listener: () => void): () => void {
   return () => nameStyleListeners.delete(listener);
 }
 
+/* Whether the map has landed at least once on this page. */
+export function hasSupporterNameStyles(): boolean {
+  return nameStyleMap != null;
+}
+
 export function getSupporterNameStyle(userId: number): SupporterNameStyleId | null {
   const preview = supporterLookPreviewFor(userId);
   if (preview && "nameStyle" in preview) return preview.nameStyle ?? null;
