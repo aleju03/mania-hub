@@ -40,7 +40,7 @@ export interface MyDataTopPlaysParams extends MyDataFeedFilters {
 export interface MyDataTrackedPlay extends LeanTrackerScore {
   /** The play's stored identity, which removeMyTrackedScores names it by. */
   scoreIdentity?: string;
-  /** The player can remove it (every listed play can). App-sent plays are named `companella:<import id>`. */
+  /** Can be removed one at a time: an osu! play on a graveyard or loved map, or a play only an app sent (`companella:<import id>`). */
   removable?: boolean;
   archived?: boolean;
   archivedExact?: boolean;
