@@ -104,6 +104,23 @@ export function ScoreThumbnail({ score }: { score: OsuScore }) {
   );
 }
 
+/** A tracked play's cover, or the tinted generic one when the set has no background. */
+function TrackedPlayThumbnail({ play }: { play: TrackedRowPlay }) {
+  const coverUrl = play.beatmapsetId ? `/api/background?beatmapsetId=${play.beatmapsetId}` : null;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const failed = !coverUrl || failedUrl === coverUrl;
+  return (
+    <img
+      src={failed ? FALLBACK_COVER_URL : coverUrl}
+      alt=""
+      className="w-12 h-8 rounded object-cover flex-shrink-0"
+      style={failed ? fallbackCoverStyle({ beatmapset: { artist: play.artist ?? undefined, title: play.title ?? undefined }, beatmap: { version: play.version ?? undefined } }) : undefined}
+      loading="lazy"
+      onError={failed ? undefined : () => setFailedUrl(coverUrl)}
+    />
+  );
+}
+
 /** Which desktop metadata cells the current list needs. Reserving a cell that
  *  no visible row fills just pushes the map title away from its numbers, and
  *  skipping one a single row fills makes that row's numbers drift out of line
@@ -182,7 +199,6 @@ export function TrackedScoreRow<P extends TrackedRowPlay>({
   const locale = useLocale();
   const { t } = useLingui();
   const mods = getModDisplayList(play.mods.map((acronym) => ({ acronym })));
-  const coverUrl = play.beatmapsetId ? `/api/background?beatmapsetId=${play.beatmapsetId}` : null;
   const canReplay = play.hasReplay === true && play.soloScoreId != null;
   const video = useScoreVideo(play.soloScoreId, play.legacyScoreId);
 
@@ -204,11 +220,7 @@ export function TrackedScoreRow<P extends TrackedRowPlay>({
       </div>
       <div className="pointer-events-none relative z-10 flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         <GradeImg grade={getTrackedPlayRank(play)} size={28} />
-        {coverUrl ? (
-          <img src={coverUrl} alt="" className="w-12 h-8 rounded object-cover flex-shrink-0" loading="lazy" />
-        ) : (
-          <div className="w-12 h-8 rounded flex-shrink-0 border border-osu-b3/50 bg-osu-b4" />
-        )}
+        <TrackedPlayThumbnail play={play} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-white truncate">{play.title || t`Unknown`}</span>
