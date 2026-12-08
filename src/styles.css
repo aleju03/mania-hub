@@ -133,6 +133,13 @@ html {
   --color-osu-orange: #ff8e5d; --color-osu-orange-dark: #d9683c;
 }
 body { background: var(--color-osu-b6); color: var(--color-osu-c1); font-family: var(--font-sans); }
+/* A full page load reaches the browser in several network bursts, and the
+   browser paints after each one: nav, then a panel header, then the rest. Hold
+   the routed page until the marker after it has arrived, so it shows as one
+   piece. The timer shows it anyway if the stream stalls. */
+body:not(:has(> #page-arrived)) > main,
+body:not(:has(> #page-arrived)) > footer { visibility: hidden; animation: page-arrived 0s linear 2s forwards; }
+@keyframes page-arrived { to { visibility: visible; } }
 
 /* Admin destinations stay scannable as this menu grows. Each link supplies a
    stable semantic accent; the tinted surfaces preserve that identity on hover

@@ -762,6 +762,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="min-h-screen flex flex-col font-sans antialiased">
         {children}
+        {/* Tells styles.css the page markup has all arrived; see `#page-arrived` there. */}
+        <span id="page-arrived" hidden />
         <Scripts />
         {import.meta.env.PROD ? (
           <script
