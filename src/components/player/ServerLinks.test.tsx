@@ -82,6 +82,10 @@ describe("ServerLinksButton", () => {
 
   it("only says so where an account cannot be proven, and for a name that matches the osu! one", async () => {
     const view = await open([{ server: "gatari", accountName: "Player" }], null);
+    // A kept name that matches the osu! one may be an old one, so the button still asks.
+    expect(view.queryByText("Same name as on osu!")).toBeNull();
+    vi.mocked(setOwnDisplayNameSource).mockResolvedValueOnce({ ok: false, error: "same_name" });
+    await act(async () => { fireEvent.click(view.getByRole("button", { name: "Show my Gatari name" })); });
     expect(view.getByText("Same name as on osu!")).toBeTruthy();
     vi.mocked(setOwnDisplayNameSource).mockResolvedValueOnce({ ok: false, error: "account_taken", canProve: false });
     await act(async () => { fireEvent.click(view.getByRole("button", { name: "Show my osu!Titanic name" })); });

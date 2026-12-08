@@ -220,12 +220,12 @@ function ServerName({
             </button>
           </div>
         </div>
-      ) : sameName || accountName === osuName ? (
+      ) : sameName ? (
         <span className="text-osu-f1">{t`Same name as on osu!`}</span>
       ) : (
         <button type="button" disabled={busy} onClick={() => void run(() => setSource(server.key))} className={`flex items-center gap-1.5 ${action}`}>
           {busy ? <Loader2 size={11} className="animate-spin" aria-hidden="true" /> : null}
-          {accountName ? t`Show my name as ${accountName}` : t`Show my ${name} name`}
+          {accountName && accountName !== osuName ? t`Show my name as ${accountName}` : t`Show my ${name} name`}
         </button>
       )}
       {error ? <p className="pt-1 text-osu-red-light">{error}</p> : null}
