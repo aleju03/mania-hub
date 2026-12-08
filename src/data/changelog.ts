@@ -65,7 +65,7 @@ export const CELEBRATIONS: Record<string, ChangelogCelebration> = {
 
 export const UPDATES: ChangelogUpdate[] = [
   { date: "2026-12-08", text: "Added plays sent through Hashi and Companella to My Stats, where they can be removed.", to: "/my-stats" },
-  { date: "2026-12-08", text: "Added a way to submit a video of a dan course clear that isn't on the Clears board." },
+  { date: "2026-12-08", text: "Added a link on the Clears tab of rankings to submit a video of a dan course clear that isn't on the board.", to: "/rankings", search: { tab: "clears" } },
   { date: "2026-12-08", text: "Added Etterna to the profiles you can link with the + next to osu! profile." },
   { date: "2026-12-08", text: "Added an option to show your name from a linked private server instead of your osu! name (press the + next to osu! profile on your profile)." },
   { date: "2026-12-08", text: "Fixed restricted players who keep submitting plays showing #101 as their country rank, and long Etterna plays sent through Hashi failing to send." },
