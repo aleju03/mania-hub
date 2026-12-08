@@ -25,6 +25,7 @@ Each beatmap/lane has a stored board in `country_beatmap_scores` (country + beat
 
 - **Comparable scores only** (`scoreCountsForSnipes` in `backend/src/shared/score.ts`): no note-changing mods (HO, IN, NR, DS), no DA, CS or WU/WD/AS, no key mod that changes the key count (on a convert every key mod does), and DT/NC or HT/DC only at the default 1.5x/0.75x, since every lazer custom rate would share one board. osu! ranks most of these, so its leaderboard check alone does not catch them.
 - A late score (manual submission, backfill) removes any snipe on its player that it predates and matches or beats.
+- One-time repair (`backend/src/features/snipe-board-repair.ts`, a boot pass with a `live_meta` done key): every country's boards and GLOBAL's take each ranked roster member's play from the map boards (`map_board_bests`: nomod, DT and HT at default rates) where the lane has no row for the player or a lower one. It lands like a late score, records no snipe, and moves a later snipe by a lower score one board spot down. It exists because the seeded path's replay read only a map's newest 200 stored plays, which dropped plays on busy new maps.
 
 Two board modes (`getSnipeBoardMode` in `countries.ts`); only the first spends osu! calls:
 

@@ -69,6 +69,7 @@ import { useAuth } from "../../lib/auth-context";
 import { Segmented, SkillPlaysExplorer, prefetchSkillPlaysExplorerView, type SkillPlaysExplorerView } from "../../components/player/SkillPlaysExplorer";
 import { SharedSkillPlay } from "../../components/player/SharedSkillPlay";
 import { SharedRecentPlay } from "../../components/player/SharedRecentPlay";
+import { SharedScorePlay } from "../../components/player/SharedScorePlay";
 import { DisplayNameButton, DisplayNameForm, pendingRenameDate } from "../../components/player/DisplayNameEditor";
 import { ServerLinkPill, ServerLinksButton } from "../../components/player/ServerLinks";
 import { BBCodePreview } from "../../components/player/bbcode/BBCodePreview";
@@ -3214,6 +3215,7 @@ export function PlayerProfilePage({
       {/* Tab body: About card or scores list */}
       <div className={`${band} border-t border-osu-b3/20`}>
         <div className="max-w-[1200px] mx-auto px-4 sm:px-5 py-5 space-y-1.5">
+          <SharedScorePlay userId={user.id} username={user.username} />
           {tab === "recent" && <SharedRecentPlay userId={user.id} username={user.username} />}
           <AnimatePresence mode="wait" initial={false}>
             {tab === "about" ? (

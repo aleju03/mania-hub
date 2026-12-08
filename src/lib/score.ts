@@ -557,6 +557,13 @@ export function getScoreUrl(score: ScoreLike): string | null {
   return `https://osu.ppy.sh/scores/${ruleset}/${score.id}`;
 }
 
+/** The profile link that reopens one osu! play's score card: `?scoreId=<id>`. */
+export function sharedScorePath(username: string, score: { id: number; legacy_score_id?: number | null }): string | null {
+  const scoreId = score.id > 0 ? score.id : score.legacy_score_id ?? 0;
+  if (!username || !Number.isSafeInteger(scoreId) || scoreId <= 0) return null;
+  return `/player/${encodeURIComponent(username)}?scoreId=${scoreId}`;
+}
+
 type WeightedPpScore = Pick<OsuScore, "pp"> & Partial<Pick<OsuScore, "id">>;
 
 function sortWeightedPpScores(scores: WeightedPpScore[]): WeightedPpScore[] {

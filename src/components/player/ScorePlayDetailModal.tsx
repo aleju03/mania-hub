@@ -11,6 +11,7 @@ import {
   getScoreTimestamp,
   getScoreUrl,
   scoreHasReplay,
+  sharedScorePath,
 } from "../../lib/score";
 import { companellaReplayImportId, sharedImportPath } from "../../lib/companella-scores";
 import { usePlayVideo } from "../../lib/score-videos";
@@ -136,8 +137,10 @@ export function ScorePlayDetailModal({
     scoreId: score.id > 0 ? score.id : score.legacy_score_id ?? score.id,
     userId: score.user_id ?? score.user?.id,
     importId: score.companella?.importId,
-    // An import has no osu! page; its link opens this card on the Recent tab.
-    sharePath: score.companella ? sharedImportPath(score.user?.username ?? username, score.companella.importId) : null,
+    // An import's link opens this card on the Recent tab, an osu! play's on the profile.
+    sharePath: score.companella
+      ? sharedImportPath(score.user?.username ?? username, score.companella.importId)
+      : sharedScorePath(score.user?.username ?? username, score),
     score: {
       statistics: score.statistics ?? null,
       maxCombo: score.max_combo ?? null,
