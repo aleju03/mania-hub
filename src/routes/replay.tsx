@@ -101,6 +101,7 @@ import { startProgressPoll } from "../lib/progress-poll";
 import {
   fetchLiveChartAnalysis,
   fetchLiveGlobalRankings,
+  fetchLiveMapScores,
   fetchLivePlayerCachedProfileSnapshotDirect,
   fetchLiveRateChartAnalysis,
   fetchLivePlayerRecentScoresDirect,
@@ -109,6 +110,8 @@ import {
   isLiveBackendConfigured,
   openReplayPresenceEventSource,
   type LiveGlobalRankingEntry,
+  type LiveMapScoreEntry,
+  type LiveMapScoresSnapshot,
   type LivePlayerProfileSnapshot,
   type LivePlayerSummary,
 } from "../lib/live-backend";
@@ -298,6 +301,54 @@ function lazerResultsFromApiScore(score: OsuScore, position: number): LazerResul
     rate: getScoreRate(score.mods),
     hasReplay: scoreHasReplay(score),
   };
+}
+
+/** What tells the watched play's row apart on its map's board. */
+interface WatchedBoardPlay {
+  id: number | undefined;
+  legacyId: number | null | undefined;
+  userId: number | undefined;
+  status: string | undefined;
+}
+
+/**
+ * The map's Mania Tracker board (the map modal's Scores tab) as the scores the
+ * stage's scoreboard and the results list read, highest score first: the
+ * scoreboard is a score race, while the board itself ranks by accuracy. Read
+ * from stored plays, so it costs no osu! API call. The row that is the watched
+ * play keeps the watched score's own id.
+ */
+function replayBoardScores(entries: readonly LiveMapScoreEntry[], watched: WatchedBoardPlay): OsuScore[] {
+  const watchedIds = [watched.id, watched.legacyId].filter((id): id is number => id != null && id > 0);
+  return entries
+    .filter((entry) => (entry.totalScore ?? 0) > 0)
+    .sort((a, b) => (b.totalScore ?? 0) - (a.totalScore ?? 0))
+    .map((entry) => {
+      const isWatched = entry.user.id === watched.userId
+        && watchedIds.some((id) => id === entry.soloScoreId || id === entry.scoreId);
+      const totalScore = entry.totalScore ?? 0;
+      return {
+        id: isWatched && watched.id != null ? watched.id : entry.soloScoreId ?? entry.scoreId,
+        type: "solo_score",
+        user_id: entry.user.id,
+        user: entry.user,
+        accuracy: entry.accuracy,
+        mods: entry.mods.map((acronym) => ({ acronym })),
+        score: totalScore,
+        total_score: totalScore,
+        ...(entry.isLazer ? {} : { legacy_total_score: totalScore }),
+        pp: entry.pp,
+        rank: entry.grade,
+        passed: true,
+        max_combo: entry.maxCombo ?? 0,
+        statistics: entry.statistics ?? {},
+        // A replay opens by its osu! score id, which an app import and an older stable row lack.
+        has_replay: entry.hasReplay && entry.soloScoreId != null,
+        ended_at: entry.playedAt ?? "",
+        created_at: entry.playedAt ?? "",
+        beatmap: { status: watched.status },
+      } as unknown as OsuScore;
+    });
 }
 
 /** The osu! API's beatmap and score endpoints embed the player's cover. */
@@ -3140,29 +3191,42 @@ export function ReplayViewer({
   // The renderer inserts the watched player's live simulated score among
   // them, so overtakes happen at the moments they were earned.
   // Tab toggles the scoreboard, like ingame. The choice persists, and while
-  // the board is off the map's top-50 is never fetched, so a hidden
-  // scoreboard costs no osu! API call at all.
+  // the board is off the map's board is not fetched. The rows are the map's
+  // Mania Tracker board, never osu!'s leaderboard.
   const [leaderboardVisible, setLeaderboardVisible] = useState(readReplayLeaderboardVisible);
   const leaderboardVisibleRef = useRef(leaderboardVisible);
-  const [leaderboardScores, setLeaderboardScores] = useState<OsuScore[] | null>(null);
+  const [leaderboardBoard, setLeaderboardBoard] = useState<LiveMapScoresSnapshot | null>(null);
   useEffect(() => {
     const beatmapId = scoreInfo?.beatmap?.id;
-    if (!beatmapId || !leaderboardVisible) {
-      setLeaderboardScores(null);
+    if (!beatmapId || beatmapId <= 0 || !leaderboardVisible) {
+      setLeaderboardBoard(null);
       return;
     }
     let cancelled = false;
-    getBeatmapScores({ data: { beatmapId, page: 1 } })
-      .then((res) => {
-        if (!cancelled) setLeaderboardScores((res as { scores?: OsuScore[] } | null)?.scores ?? []);
+    fetchLiveMapScores(beatmapId)
+      .then((board) => {
+        if (!cancelled) setLeaderboardBoard(board);
       })
       .catch(() => {
-        if (!cancelled) setLeaderboardScores(null);
+        if (!cancelled) setLeaderboardBoard(null);
       });
     return () => {
       cancelled = true;
     };
   }, [scoreInfo?.beatmap?.id, leaderboardVisible]);
+  // Rebuilt only when the watched play's identity changes, as new rows reset the stage's scoreboard.
+  const watchedId = scoreInfo?.id;
+  const watchedLegacyId = scoreInfo?.legacy_score_id;
+  const watchedUserId = scoreInfo?.user_id ?? scoreInfo?.user?.id;
+  const watchedMapStatus = scoreInfo?.beatmap?.status;
+  const watchedBoardScore = useMemo<WatchedBoardPlay>(
+    () => ({ id: watchedId, legacyId: watchedLegacyId, userId: watchedUserId, status: watchedMapStatus }),
+    [watchedId, watchedLegacyId, watchedUserId, watchedMapStatus],
+  );
+  const leaderboardScores = useMemo(
+    () => (leaderboardBoard ? replayBoardScores(leaderboardBoard.entries, watchedBoardScore) : null),
+    [leaderboardBoard, watchedBoardScore],
+  );
 
   const rendererLeaderboard = useMemo(() => {
     if (!leaderboardScores) return [];
@@ -3185,8 +3249,8 @@ export function ReplayViewer({
   const leaderboardPlayerName = scoreInfo?.user?.username ?? replay.header.playerName ?? "player";
   const leaderboardOptions = useMemo(() => ({
     playerAvatarUrl: judgeAsLazer ? avatarImageSrc(scoreInfo?.user?.avatar_url, scoreInfo?.user?.id, { proxy: true }) : undefined,
-    isPartial: (leaderboardScores?.length ?? 0) >= 50,
-  }), [judgeAsLazer, scoreInfo?.user?.avatar_url, scoreInfo?.user?.id, leaderboardScores?.length]);
+    isPartial: leaderboardBoard != null && leaderboardBoard.total > leaderboardBoard.entries.length,
+  }), [judgeAsLazer, scoreInfo?.user?.avatar_url, scoreInfo?.user?.id, leaderboardBoard]);
   const rendererLeaderboardRef = useRef(rendererLeaderboard);
   const leaderboardPlayerNameRef = useRef(leaderboardPlayerName);
   const leaderboardOptionsRef = useRef(leaderboardOptions);
@@ -4590,7 +4654,7 @@ export function ReplayViewer({
   // already played past the last note) and pushes the results; a fail never
   // gets one.
   const [lazerResults, setLazerResults] = useState<LazerResultsScore | null>(null);
-  const [lazerResultsLeaderboard, setLazerResultsLeaderboard] = useState<OsuScore[] | null>(null);
+  const [lazerResultsBoard, setLazerResultsBoard] = useState<LiveMapScoresSnapshot | null>(null);
   const lazerResultsTimerRef = useRef<number | null>(null);
   const lazerResultsWasPlayingRef = useRef(false);
   useEffect(() => {
@@ -4790,17 +4854,21 @@ export function ReplayViewer({
   // results screen lays them out beside the play like SoloResultsScreen.
   const lazerResultsBeatmapId = lazerResults ? scoreInfo?.beatmap?.id ?? null : null;
   useEffect(() => {
-    if (!lazerResultsBeatmapId || leaderboardScores) return;
+    if (!lazerResultsBeatmapId || lazerResultsBeatmapId <= 0 || leaderboardScores) return;
     let cancelled = false;
-    getBeatmapScores({ data: { beatmapId: lazerResultsBeatmapId, page: 1 } })
-      .then((res) => {
-        if (!cancelled) setLazerResultsLeaderboard((res as { scores?: OsuScore[] } | null)?.scores ?? []);
+    fetchLiveMapScores(lazerResultsBeatmapId)
+      .then((board) => {
+        if (!cancelled) setLazerResultsBoard(board);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [lazerResultsBeatmapId, leaderboardScores]);
+  const lazerResultsLeaderboard = useMemo(
+    () => (lazerResultsBoard && lazerResultsBoard.beatmapId === lazerResultsBeatmapId ? replayBoardScores(lazerResultsBoard.entries, watchedBoardScore) : null),
+    [lazerResultsBoard, lazerResultsBeatmapId, watchedBoardScore],
+  );
   const lazerResultsOthers = useMemo(() => {
     const list = leaderboardScores ?? lazerResultsLeaderboard;
     if (!lazerResults || !list) return [];

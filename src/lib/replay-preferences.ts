@@ -236,8 +236,7 @@ export function writeReplayStoryboardEnabled(enabled: boolean): void {
 }
 
 // Tab toggles the ingame scoreboard. Persisting it lets the viewer skip the
-// map's top-50 fetch entirely while the board is off, so "leaderboard hidden"
-// costs no osu! API call at all.
+// map's board fetch entirely while the board is off.
 // Watch replays with the player's own published skin when they set one. Off
 // means "always my skin", for viewers who never want someone else's look.
 export function readReplayOwnerSkinEnabled(): boolean {
