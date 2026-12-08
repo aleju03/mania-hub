@@ -162,3 +162,36 @@ export const deleteManualScore = createServerFn({ method: "POST" })
     });
     if (!response.ok) throw await failure(response);
   });
+
+export interface ManualScoreScreenshotRead {
+  /** The stored chart the screenshot names, when one matched clearly. */
+  beatmapId: number | null;
+  /** YYYY-MM-DD from stable's "Played by ... on", when the date's order is clear. */
+  playedOn: string | null;
+  /** Mods read off a lazer screen. */
+  mods: string[];
+}
+
+/** Reads the map and date off a pasted results screen (backend discord/screenshot.ts). */
+export const readManualScoreScreenshot = createServerFn({ method: "POST" })
+  .validator((data: { image?: unknown }) => {
+    const image = String(data?.image ?? "");
+    if (!/^data:image\/(png|jpeg|webp);base64,/.test(image)) throw new Error("Paste a PNG, JPEG or WebP image.");
+    if (image.length > 11_000_000) throw new Error("That image is too large.");
+    return { image };
+  })
+  .handler(async ({ data }): Promise<ManualScoreScreenshotRead> => {
+    const { requireAdminAccess } = await import("./auth");
+    await requireAdminAccess("Read a results screenshot");
+    const response = await adminFetch("/api/admin/companella/manual-scores/read-screenshot", {
+      method: "POST",
+      body: JSON.stringify({ image: data.image }),
+    });
+    if (!response.ok) throw await failure(response);
+    const body = await response.json() as Partial<ManualScoreScreenshotRead>;
+    return {
+      beatmapId: typeof body.beatmapId === "number" ? body.beatmapId : null,
+      playedOn: typeof body.playedOn === "string" ? body.playedOn : null,
+      mods: Array.isArray(body.mods) ? body.mods.filter((mod): mod is string => typeof mod === "string") : [],
+    };
+  });

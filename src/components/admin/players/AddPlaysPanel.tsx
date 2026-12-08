@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Loader2, Pencil, Plus, Search, Trash2, Video, X } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { mapCoverUrl } from "../../maps/SearchCard";
 import { entryDiffs, searchPickerMaps } from "../../maps/UserCollectionEditor";
@@ -12,13 +12,14 @@ import {
   addManualScore,
   deleteManualScore,
   lookupManualScores,
+  readManualScoreScreenshot,
   setManualScoreVideo,
   type ManualScoreAccount,
   type ManualScoreEntry,
   type ManualScoreInput,
 } from "../../../lib/admin-manual-scores";
 import { formatAccuracy, formatNumber } from "../../../lib/format";
-import type { LiveMapSearchEntry } from "../../../lib/live-backend";
+import { loadLiveMapSearchEntry, type LiveMapSearchEntry } from "../../../lib/live-backend";
 import { searchPlayers, searchPlayersOnOsu } from "../../../lib/player-search";
 import { VideoLinkForm } from "./VideoLinkForm";
 
@@ -95,6 +96,7 @@ export function AddPlaysPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [ask, setAsk] = useState<ManualScoreEntry | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
 
   const load = useCallback(async (query: string) => {
     setError(null);
@@ -135,6 +137,47 @@ export function AddPlaysPanel() {
       return { ...current, mods: [...current.mods.filter((entry) => !group.includes(entry)), mod] };
     });
   };
+
+  // A results screenshot pasted on the form fills the map and date it shows
+  // (and a lazer screen's mods); the numbers stay typed, since skins draw
+  // their own digits.
+  const readScreenshot = async (event: ClipboardEvent) => {
+    const file = [...(event.clipboardData?.items ?? [])].find((item) => item.type.startsWith("image/"))?.getAsFile();
+    if (!file) return;
+    event.preventDefault();
+    setReading("Reading the screenshot...");
+    try {
+      const image = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const read = await readManualScoreScreenshot({ data: { image } });
+      const map = read.beatmapId != null ? await loadLiveMapSearchEntry(read.beatmapId).catch(() => null) : null;
+      const mods = read.mods.filter((mod) => MOD_GROUPS.flat().includes(mod));
+      setForm((current) => ({
+        ...current,
+        ...(map ? { map } : {}),
+        ...(read.playedOn ? { date: read.playedOn } : {}),
+        ...(mods.length > 0 ? { mods } : {}),
+      }));
+      const filled = [map ? "map" : null, read.playedOn ? "date" : null, mods.length > 0 ? "mods" : null].filter(Boolean);
+      setReading(filled.length > 0 ? `Filled the ${filled.join(" and ")} from the screenshot.` : "Couldn't read a map or date from that screenshot.");
+    } catch (cause) {
+      setReading(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  // Anywhere on the page while a player is open, not only inside the form.
+  const readScreenshotRef = useRef(readScreenshot);
+  readScreenshotRef.current = readScreenshot;
+  useEffect(() => {
+    if (!account) return;
+    const onPaste = (event: ClipboardEvent) => void readScreenshotRef.current(event);
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [account]);
 
   const beatmapId = form.map?.beatmapId ?? null;
   const accuracy = Number(form.accuracy);
@@ -239,6 +282,7 @@ export function AddPlaysPanel() {
           >
             <Field label="Beatmap">
               <MapPicker value={form.map} onChange={(map) => set("map", map)} />
+              {reading ? <p className="mt-1.5 text-[12px] text-osu-f1">{reading}</p> : null}
             </Field>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[170px_130px_auto]">
               <Field label="Date">
