@@ -95,6 +95,9 @@ export interface OsuUser {
   /* The name a restricted player gave their profile. A label only: the URL
      and everything keyed on the account keep `username`. */
   display_name?: string;
+  /* Set when that name is the one on the player's own account on a private
+     server: the server's key. Any player can have one, restricted or not. */
+  display_name_source?: string;
   /* When that player may rename again; absent once they can. */
   display_name_next_change_at?: string;
   /* The player's profiles on private servers, in the backend's server order. */

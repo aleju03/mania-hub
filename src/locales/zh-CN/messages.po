@@ -1957,6 +1957,7 @@ msgid "{name} claimed your gift week. Every $4 you give brings a new code."
 msgstr "{name} 领取了你赠送的一周。你每支持 $4 就会获得一个新兑换码。"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "{name} didn't answer. Try again later."
 msgstr "{name} 没有响应，请稍后再试。"
 
@@ -5103,8 +5104,25 @@ msgid "Angle"
 msgstr "角度"
 
 #: src/components/player/DisplayNameEditor.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Another player already goes by that name."
 msgstr "已有其他玩家使用这个名字。"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name."
+msgstr "已有其他玩家在显示这个 {name} 账号的名字。"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name. If it is yours, put this code in your {name} bio, then press Verify."
+msgstr "已有其他玩家在显示这个 {name} 账号的名字。如果它是你的，把这段代码放到你的 {name} 简介里，然后点击验证。"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name. If it is yours, put this code in your {name} profile's Interests, then press Verify."
+msgstr "已有其他玩家在显示这个 {name} 账号的名字。如果它是你的，把这段代码放到你的 {name} 个人资料的兴趣一栏，然后点击验证。"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name. If it is yours, put this code on your {name} userpage, then press Verify."
+msgstr "已有其他玩家在显示这个 {name} 账号的名字。如果它是你的，把这段代码放到你的 {name} 个人页面上，然后点击验证。"
 
 #: src/lib/replay-export/errors.ts
 msgid "Another replay video is still exporting. Finish or cancel it first."
@@ -8326,6 +8344,7 @@ msgid "Copy BBCode"
 msgstr "复制 BBCode"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Copy code"
 msgstr "复制代码"
 
@@ -8620,6 +8639,7 @@ msgstr "无法发送该更新。请重试。"
 
 #: src/components/communities/CommunityReportModal.tsx
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 #: src/components/settings/TranslationReportForm.tsx
 #: src/routes/report.tsx
 msgid "Could not send that. Try again."
@@ -22910,7 +22930,12 @@ msgstr "放到我的卡牌上"
 msgid "Put it on my profile"
 msgstr "放到我的主页"
 
+#: src/components/player/ServerLinks.tsx
+msgid "Put this code in your {name} bio, then press Verify."
+msgstr "把这段代码放到你的 {name} 简介里，然后点击验证。"
+
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Put this code on your {name} userpage, then press Verify."
 msgstr "把这段代码放到你的 {name} 个人页面上，然后点击验证。"
 
@@ -24894,6 +24919,10 @@ msgstr "樱花"
 msgid "Same frame, new art. Whoever wears it gets this."
 msgstr "同一个头像框，换上新图。佩戴的人都会看到新版本。"
 
+#: src/components/player/ServerLinks.tsx
+msgid "Same name as on osu!"
+msgstr "和 osu! 上的名字相同"
+
 #: src/components/player/ActivityPanel.tsx
 msgid "Sat"
 msgstr "六"
@@ -26371,9 +26400,21 @@ msgstr "显示更多"
 msgid "Show more"
 msgstr "显示更多"
 
+#: src/components/player/ServerLinks.tsx
+msgid "Show my {name} name"
+msgstr "显示我的 {name} 名字"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Show my name as {accountName}"
+msgstr "把我的名字显示为 {accountName}"
+
 #: src/components/settings/SettingsPanel.tsx
 msgid "Show my name under spectators when watching a replay"
 msgstr "观看回放时在观众列表中显示我的名字"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Show my osu! name"
+msgstr "显示我的 osu! 名字"
 
 #: src/routes/report.tsx
 #~ msgid "Show newest {REPORTER_THREAD_PREVIEW_COUNT}"
@@ -26509,6 +26550,10 @@ msgstr "你的个人资料正在显示「{0}」段位。选择「{name}」即可
 #: src/components/player/BestScoresControls.tsx
 #~ msgid "Showing {grade} plays"
 #~ msgstr "正在显示 {grade} 评级的成绩"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Showing as {shownName}"
+msgstr "显示为 {shownName}"
 
 #: src/routes/tracker.tsx
 msgid "Showing FC chokes (1 miss) - left click to clear, right click for FCs"
@@ -29026,6 +29071,7 @@ msgid "Thanks, the report was sent."
 msgstr "谢谢，举报已发送。"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "That {name} account is linked to another osu! account."
 msgstr "这个 {name} 账号已绑定到另一个 osu! 账号。"
 
@@ -29222,6 +29268,10 @@ msgstr "这个条目已经不存在了。"
 #: src/components/player/AddScoreModal.tsx
 #~ msgid "That Mamestagram account isn't linked to an osu! account here."
 #~ msgstr "这个 Mamestagram 账号尚未在这里绑定 osu! 账号。"
+
+#: src/components/player/ServerLinks.tsx
+msgid "That name can't be shown here."
+msgstr "这个名字无法在这里显示。"
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "That Patreon is already connected to another account."
@@ -29925,7 +29975,16 @@ msgstr "代码未通过检查，错误列在代码下方。"
 msgid "The code exchange was refused."
 msgstr "授权码交换被拒绝。"
 
+#: src/components/player/ServerLinks.tsx
+msgid "The code isn't in your bio yet."
+msgstr "你的简介里还没有这段代码。"
+
+#: src/components/player/ServerLinks.tsx
+msgid "The code isn't in your Interests yet."
+msgstr "你的兴趣一栏里还没有这段代码。"
+
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "The code isn't on that userpage yet."
 msgstr "该个人页面上还没有这段代码。"
 
@@ -31782,6 +31841,7 @@ msgid "Too many submissions right now. Try again later."
 msgstr "当前提交过多，请稍后再试。"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Too many tries. Try again in a minute."
 msgstr "尝试次数过多，请一分钟后再试。"
 
@@ -33035,6 +33095,7 @@ msgid "Verified clear"
 msgstr "已认证通过"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Verify"
 msgstr "验证"
 
@@ -34666,6 +34727,7 @@ msgstr "你的"
 #~ msgstr "你的{0}特别版"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Your {name} profile link doesn't lead to a player."
 msgstr "你的 {name} 个人资料链接没有指向任何玩家。"
 

@@ -40,6 +40,7 @@ import {
   peekLiveSupporterCustomTheme,
   peekLiveSupporterProfileStats,
   forgetLiveSupporterLook,
+  setListDisplayNameLocally,
   LiveBackendRequestError,
   type LivePlayerSkills,
   type TrackedRowPlay,
@@ -77,7 +78,7 @@ import { OsuLogo } from "../../components/ui/OsuLogo";
 import { CountryFlag } from "../../components/ui/CountryFlag";
 import { ModBadge } from "../../components/ui/ModBadge";
 import { ScoreRowSkeleton, Skeleton } from "../../components/ui/LoadingSkeleton";
-import { UsernameText } from "../../components/ui/UsernameText";
+import { UsernameText, useListDisplayName } from "../../components/ui/UsernameText";
 import { ManiaCard3DPanel as ManiaCardPanel, preloadManiaCard3DPanel } from "../../components/player/maniacard3d/LazyManiaCard3DPanel";
 import { computeManiaSkills, type ManiaCardTier, type ManiaSkills } from "../../lib/maniacard";
 import { SkillBreakdownBody, SkillModePanel, SkillModeOption } from "../../components/player/SkillBreakdown";
@@ -440,6 +441,7 @@ function slimLoaderUser(user: OsuUser): OsuUser {
     comments_count: user.comments_count,
     ...(user.account_status ? { account_status: user.account_status } : {}),
     ...(user.display_name ? { display_name: user.display_name } : {}),
+    ...(user.display_name_source ? { display_name_source: user.display_name_source } : {}),
     ...(user.display_name_next_change_at ? { display_name_next_change_at: user.display_name_next_change_at } : {}),
     ...(user.server_links?.length ? { server_links: user.server_links } : {}),
     ...(user.team ? { team: user.team } : {}),
@@ -690,6 +692,7 @@ function profileUsersAreEquivalent(a: OsuUser | null, b: OsuUser): boolean {
     a.is_supporter === b.is_supporter &&
     a.account_status === b.account_status &&
     a.display_name === b.display_name &&
+    a.display_name_source === b.display_name_source &&
     a.display_name_next_change_at === b.display_name_next_change_at &&
     JSON.stringify(a.server_links ?? []) === JSON.stringify(b.server_links ?? []) &&
     JSON.stringify(a.team ?? null) === JSON.stringify(b.team ?? null) &&
@@ -1086,6 +1089,7 @@ export function PlayerProfilePage({
   const loaderBestFilters = loaderData?.cachedBestFilters ?? EMPTY_PLAYER_BEST_FILTERS;
   const loaderManiaCardSkills = loaderData?.cachedManiaCardSkills ?? null;
   const [user, setUser] = useState<OsuUser | null>(() => loaderSnapshot?.user ?? null);
+  const listDisplayName = useListDisplayName(user?.id);
   const [renameOpen, setRenameOpen] = useState(false);
   const [best, setBest] = useState<OsuScore[]>(() => loaderBestScores);
   const [bestFilters, setBestFilters] = useState<PlayerBestFilterMetadata>(() => loaderBestFilters);
@@ -2292,6 +2296,10 @@ export function PlayerProfilePage({
   const railTotals = profileRailTotals(stats, restrictedStanding, profileStatsProjectedOnly);
   const heroValueSkeleton = <span className="skeleton-pulse block h-[26px] w-24 rounded sm:h-[34px] sm:w-32" />;
 
+  // The profile first paints from a light shell of the player (a list row's
+  // name and avatar) on in-app navigation; the shared name map already knows
+  // a name they show from a private server, so the header starts on it.
+  const heroName = user.display_name ?? listDisplayName ?? user.username;
   // osu! 404s a restricted or missing account, so its profile link would too.
   // A frozen account's owner can name their profile (DisplayNameEditor).
   const canRename = !!user.account_status && auth.viewer?.id === user.id;
@@ -2303,6 +2311,18 @@ export function PlayerProfilePage({
       <ServerLinksButton
         key="server-links"
         links={user.server_links ?? []}
+        osuName={user.username}
+        onDisplayName={(displayName, source) => {
+          // Cached snapshots still carry the old name; the next visit refetches.
+          playerSnapshotDataCache.clear();
+          userDataCache.clear();
+          setListDisplayNameLocally(user.id, displayName);
+          setUser((current) => {
+            if (!current) return current;
+            const { display_name: _name, display_name_source: _source, ...rest } = current;
+            return displayName && source ? { ...rest, display_name: displayName, display_name_source: source } : rest;
+          });
+        }}
         onSaved={(links) => {
           playerSnapshotDataCache.clear();
           userDataCache.clear();
@@ -2690,9 +2710,9 @@ export function PlayerProfilePage({
                 {/* A supporter's name style replaces the accent colour; a name
                     font alone keeps it. */}
                 {heroNameStyle ? (
-                  <SupporterStyledName live nameStyle={heroNameStyle} nameFont={heroNameFont} outline={heroNameOutline} name={user.display_name ?? user.username} className="min-w-0 truncate px-2 -mx-2 py-[0.3em] -my-[0.3em] text-[26px] font-black leading-none text-white sm:text-[40px]" />
+                  <SupporterStyledName live nameStyle={heroNameStyle} nameFont={heroNameFont} outline={heroNameOutline} name={heroName} className="min-w-0 truncate px-2 -mx-2 py-[0.3em] -my-[0.3em] text-[26px] font-black leading-none text-white sm:text-[40px]" />
                 ) : (
-                  <UsernameText username={user.display_name ?? user.username} avatarUrl={user.avatar_url} nameTag={supporterFrame?.userId === profileUserId ? { font: heroNameFont, outline: heroNameOutline } : undefined} className="min-w-0 truncate px-2 -mx-2 py-[0.3em] -my-[0.3em] text-[26px] font-black leading-none text-white sm:text-[40px]" />
+                  <UsernameText username={heroName} avatarUrl={user.avatar_url} nameTag={supporterFrame?.userId === profileUserId ? { font: heroNameFont, outline: heroNameOutline } : undefined} className="min-w-0 truncate px-2 -mx-2 py-[0.3em] -my-[0.3em] text-[26px] font-black leading-none text-white sm:text-[40px]" />
                 )}
                 <SupporterRankBadge runStartedAt={heroRunStartedAt} pinned={heroRankPinned} renewing={heroRenewing} patron={heroPatron} shownRank={heroShownRank} own={!!auth.viewer && auth.viewer.id === profileUserId} fire={heroRankFire} onFireChange={canSetRankFire ? setRankFire : undefined} className="h-6 w-6 sm:h-8 sm:w-8" />
                 {showProfileCountryFlag ? (

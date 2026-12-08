@@ -2,7 +2,8 @@
    keys and the domains each link must be on are the backend's
    (live-backend features/server-links.ts), which is what enforces them; this
    side only names them and gives the picker something to show. Logos come
-   from osu-server-list.com. */
+   from osu-server-list.com. Etterna is not an osu! server; mania players keep
+   an account there the same way, and its logo is EtternaOnline's own icon. */
 
 export interface PrivateServer {
   key: string;
@@ -28,6 +29,7 @@ export const PRIVATE_SERVERS: readonly PrivateServer[] = [
   { key: "nekosu", name: "Nekosu", domains: ["neko.org.es"] },
   { key: "seventwentyseven", name: "SevenTwentySeven", domains: ["seventwentyseven.xyz"] },
   { key: "morasooma", name: "Morasooma", domains: ["morasooma.net"] },
+  { key: "etterna", name: "Etterna", domains: ["etternaonline.com"] },
 ];
 
 export function privateServer(key: string): PrivateServer | undefined {

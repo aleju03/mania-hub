@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
 import { getAvatarAccentStoreKey } from "../../lib/avatar-accent";
 import { requestAvatarAccent } from "../../lib/avatar-accent-harvest";
-import { ensureSupporterNameStyles, getSupporterNameFont, getSupporterNameOutline, getSupporterNameStyle, subscribeSupporterNameStyles } from "../../lib/live-backend";
+import { ensureSupporterNameStyles, getListDisplayName, getSupporterNameFont, getSupporterNameOutline, getSupporterNameStyle, subscribeSupporterNameStyles } from "../../lib/live-backend";
 import { SupporterStyledName } from "../supporter/SupporterNameStyle";
 import { nameOutlineInline } from "../../lib/supporter-name-styles";
 import type { SupporterNameFontId } from "../../lib/supporter-name-fonts";
@@ -17,6 +17,24 @@ import { useAppStore } from "../../store";
 // An active supporter's name wears their name tag style and name font instead, looked up by the user id in the
 // avatar URL from one shared map (ensureSupporterNameStyles); it joins after hydration like the
 // store accent, so server and client markup agree.
+// A player who shows the name of their own private server account (the backend's
+// display-names.ts) reads by that name here, from the same map.
+/* The name a player shows from their private server account, read from the
+   shared map by user id; null until hydrated, for one who shows none, and
+   before the map lands. */
+export function useListDisplayName(userId: number | null | undefined): string | null {
+  const hydrated = useHydrated();
+  const name = useSyncExternalStore(
+    subscribeSupporterNameStyles,
+    () => (hydrated && userId ? getListDisplayName(userId) : null),
+    () => null,
+  );
+  useEffect(() => {
+    if (userId) ensureSupporterNameStyles();
+  }, [userId]);
+  return name;
+}
+
 export function UsernameText({
   username,
   avatarUrl,
@@ -52,7 +70,9 @@ export function UsernameText({
     if (!accent && avatarUrl) requestAvatarAccent(avatarUrl);
   }, [accent, avatarUrl]);
 
-  const userId = nameTag ? null : Number(userIdProp) > 0 ? Number(userIdProp) : avatarUrlUserId(avatarUrl);
+  const playerId = Number(userIdProp) > 0 ? Number(userIdProp) : avatarUrlUserId(avatarUrl);
+  const userId = nameTag ? null : playerId;
+  const shownName = useListDisplayName(playerId) ?? username;
   const nameStyle = useSyncExternalStore(
     subscribeSupporterNameStyles,
     () => (hydrated && userId ? getSupporterNameStyle(userId) : null),
@@ -74,7 +94,7 @@ export function UsernameText({
   const nameFont = nameTag ? nameTag.font : mapFont;
   const nameOutline = nameTag ? nameTag.outline : mapOutline;
 
-  if (nameStyle) return <SupporterStyledName nameStyle={nameStyle} nameFont={nameFont} outline={nameOutline} name={username} className={className} />;
+  if (nameStyle) return <SupporterStyledName nameStyle={nameStyle} nameFont={nameFont} outline={nameOutline} name={shownName} className={className} />;
 
   // A name font alone changes the letters, not the colour: the accent stays.
   return (
@@ -82,7 +102,7 @@ export function UsernameText({
       className={`${className ?? ""}${nameFont ? ` name-font--${nameFont}` : ""}${nameOutline ? " name-outline" : ""}`}
       style={{ transition: "color 220ms ease-out", ...(accent ? { color: accent } : null), ...(nameOutline ? nameOutlineInline(nameOutline) : null) } as CSSProperties}
     >
-      {username}
+      {shownName}
     </span>
   );
 }

@@ -5467,6 +5467,26 @@ export function setSupporterSleeveLocally(userId: number, sleeve: SupporterCardS
   for (const listener of nameStyleListeners) listener();
 }
 
+/* Display names players took from their own private server accounts (the
+   backend's display-names.ts), for names in lists. They ride the name style
+   map's fetch and its listeners. */
+const LIST_DISPLAY_NAME_MAX_LENGTH = 40;
+let listDisplayNames: ReadonlyMap<number, string> = new Map();
+
+export function getListDisplayName(userId: number): string | null {
+  return listDisplayNames.get(userId) ?? null;
+}
+
+/* After the owner picks or drops theirs, so their name updates at once. */
+export function setListDisplayNameLocally(userId: number, name: string | null): void {
+  const names = new Map(listDisplayNames);
+  if (name) names.set(userId, name);
+  else names.delete(userId);
+  listDisplayNames = names;
+  markNameStyleMapStale();
+  for (const listener of nameStyleListeners) listener();
+}
+
 export function ensureSupporterNameStyles(): void {
   if (nameStyleMapInflight || !getLiveBackendUrl()) return;
   if (nameStyleMap && Date.now() - nameStyleMap.at < NAME_STYLE_MAP_TTL_MS) return;
@@ -5474,7 +5494,7 @@ export function ensureSupporterNameStyles(): void {
   const reload = nameStyleMapReload || lookSavedRecently();
   nameStyleMapReload = false;
   // a new URL too, so no cache between here and the backend answers it
-  fetchLiveJson<{ styles?: Record<string, unknown>; fonts?: Record<string, unknown>; outlines?: Record<string, unknown>; frames?: Record<string, unknown>; sleeves?: Record<string, unknown>; themes?: Record<string, unknown>; customRows?: Record<string, unknown>; frameArt?: unknown }>(reload ? `/api/supporters/name-styles?fresh=${Date.now()}` : "/api/supporters/name-styles", reload ? { cache: "reload" } : undefined)
+  fetchLiveJson<{ styles?: Record<string, unknown>; fonts?: Record<string, unknown>; outlines?: Record<string, unknown>; frames?: Record<string, unknown>; sleeves?: Record<string, unknown>; themes?: Record<string, unknown>; customRows?: Record<string, unknown>; names?: Record<string, unknown>; frameArt?: unknown }>(reload ? `/api/supporters/name-styles?fresh=${Date.now()}` : "/api/supporters/name-styles", reload ? { cache: "reload" } : undefined)
     .then((body) => {
       registerWorkshopFrames(parseWorkshopFrameArt(body?.frameArt));
       const styles = new Map<number, SupporterNameStyleId>();
@@ -5490,6 +5510,11 @@ export function ensureSupporterNameStyles(): void {
       const themes = new Map<number, SupporterRowTheme>();
       for (const [id, theme] of Object.entries(body?.themes ?? {})) if (isSupporterProfileTheme(theme)) themes.set(Number(id), theme);
       for (const [id, url] of Object.entries(body?.customRows ?? {})) if (typeof url === "string" && CUSTOM_ROW_URL.test(url)) themes.set(Number(id), { image: url });
+      const names = new Map<number, string>();
+      for (const [id, name] of Object.entries(body?.names ?? {})) {
+        if (typeof name === "string" && name && name.length <= LIST_DISPLAY_NAME_MAX_LENGTH) names.set(Number(id), name);
+      }
+      listDisplayNames = names;
       nameStyleMap = { at: Date.now(), styles, fonts, outlines, frames, sleeves, themes };
       for (const listener of nameStyleListeners) listener();
     })

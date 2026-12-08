@@ -1945,6 +1945,7 @@ msgid "{name} claimed your gift week. Every $4 you give brings a new code."
 msgstr "{name} reclamó tu semana de regalo. Cada $4 que das trae un código nuevo."
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "{name} didn't answer. Try again later."
 msgstr "{name} no respondió. Intenta más tarde."
 
@@ -5091,8 +5092,25 @@ msgid "Angle"
 msgstr "Ángulo"
 
 #: src/components/player/DisplayNameEditor.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Another player already goes by that name."
 msgstr "Otro jugador ya usa ese nombre."
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name."
+msgstr "Otro jugador ya muestra el nombre de esa cuenta de {name}."
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name. If it is yours, put this code in your {name} bio, then press Verify."
+msgstr "Otro jugador ya muestra el nombre de esa cuenta de {name}. Si es tuya, pon este código en tu bio de {name} y luego presiona Verificar."
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name. If it is yours, put this code in your {name} profile's Interests, then press Verify."
+msgstr "Otro jugador ya muestra el nombre de esa cuenta de {name}. Si es tuya, pon este código en los Intereses de tu perfil de {name} y luego presiona Verificar."
+
+#: src/components/player/ServerLinks.tsx
+msgid "Another player already shows that {name} account's name. If it is yours, put this code on your {name} userpage, then press Verify."
+msgstr "Otro jugador ya muestra el nombre de esa cuenta de {name}. Si es tuya, pon este código en tu userpage de {name} y luego presiona Verificar."
 
 #: src/lib/replay-export/errors.ts
 msgid "Another replay video is still exporting. Finish or cancel it first."
@@ -8314,6 +8332,7 @@ msgid "Copy BBCode"
 msgstr "Copiar BBCode"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Copy code"
 msgstr "Copiar código"
 
@@ -8608,6 +8627,7 @@ msgstr "No se pudo enviar esa actualización. Inténtalo de nuevo."
 
 #: src/components/communities/CommunityReportModal.tsx
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 #: src/components/settings/TranslationReportForm.tsx
 #: src/routes/report.tsx
 msgid "Could not send that. Try again."
@@ -22898,7 +22918,12 @@ msgstr "Ponerla en mi carta"
 msgid "Put it on my profile"
 msgstr "Ponerlo en mi perfil"
 
+#: src/components/player/ServerLinks.tsx
+msgid "Put this code in your {name} bio, then press Verify."
+msgstr "Pon este código en tu bio de {name} y luego presiona Verificar."
+
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Put this code on your {name} userpage, then press Verify."
 msgstr "Pon este código en tu userpage de {name} y luego presiona Verificar."
 
@@ -24882,6 +24907,10 @@ msgstr "Sakura"
 msgid "Same frame, new art. Whoever wears it gets this."
 msgstr "El mismo marco con arte nuevo. Quien lo use recibe este."
 
+#: src/components/player/ServerLinks.tsx
+msgid "Same name as on osu!"
+msgstr "El mismo nombre que en osu!"
+
 #: src/components/player/ActivityPanel.tsx
 msgid "Sat"
 msgstr "sáb"
@@ -26359,9 +26388,21 @@ msgstr "mostrar más"
 msgid "Show more"
 msgstr "Mostrar más"
 
+#: src/components/player/ServerLinks.tsx
+msgid "Show my {name} name"
+msgstr "Mostrar mi nombre de {name}"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Show my name as {accountName}"
+msgstr "Mostrar mi nombre como {accountName}"
+
 #: src/components/settings/SettingsPanel.tsx
 msgid "Show my name under spectators when watching a replay"
 msgstr "Mostrar mi nombre entre los espectadores al ver una repetición"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Show my osu! name"
+msgstr "Mostrar mi nombre de osu!"
 
 #: src/routes/report.tsx
 #~ msgid "Show newest {REPORTER_THREAD_PREVIEW_COUNT}"
@@ -26497,6 +26538,10 @@ msgstr "Mostrando {0} en tu perfil. Elige {name} para volver a tu rango actual."
 #: src/components/player/BestScoresControls.tsx
 #~ msgid "Showing {grade} plays"
 #~ msgstr "Mostrando plays con {grade}"
+
+#: src/components/player/ServerLinks.tsx
+msgid "Showing as {shownName}"
+msgstr "Se muestra como {shownName}"
 
 #: src/routes/tracker.tsx
 msgid "Showing FC chokes (1 miss) - left click to clear, right click for FCs"
@@ -29014,6 +29059,7 @@ msgid "Thanks, the report was sent."
 msgstr "Gracias, el reporte fue enviado."
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "That {name} account is linked to another osu! account."
 msgstr "Esa cuenta de {name} está vinculada a otra cuenta de osu!."
 
@@ -29210,6 +29256,10 @@ msgstr "Ese listado ya no existe."
 #: src/components/player/AddScoreModal.tsx
 #~ msgid "That Mamestagram account isn't linked to an osu! account here."
 #~ msgstr "Esa cuenta de Mamestagram no está vinculada a ninguna cuenta de osu! aquí."
+
+#: src/components/player/ServerLinks.tsx
+msgid "That name can't be shown here."
+msgstr "Ese nombre no se puede mostrar aquí."
 
 #: src/components/supporter/SupportCheckout.tsx
 msgid "That Patreon is already connected to another account."
@@ -29913,7 +29963,16 @@ msgstr "El código no pasó la revisión. Los errores aparecen debajo."
 msgid "The code exchange was refused."
 msgstr "El intercambio de código fue rechazado."
 
+#: src/components/player/ServerLinks.tsx
+msgid "The code isn't in your bio yet."
+msgstr "El código todavía no está en tu bio."
+
+#: src/components/player/ServerLinks.tsx
+msgid "The code isn't in your Interests yet."
+msgstr "El código todavía no está en tus Intereses."
+
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "The code isn't on that userpage yet."
 msgstr "El código todavía no está en esa userpage."
 
@@ -31770,6 +31829,7 @@ msgid "Too many submissions right now. Try again later."
 msgstr "Demasiados envíos por ahora. Inténtalo más tarde."
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Too many tries. Try again in a minute."
 msgstr "Demasiados intentos. Intenta en un minuto."
 
@@ -33023,6 +33083,7 @@ msgid "Verified clear"
 msgstr "Clear verificado"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Verify"
 msgstr "Verificar"
 
@@ -34654,6 +34715,7 @@ msgstr "tu"
 #~ msgstr "Tu edición {0}"
 
 #: src/components/player/AddScoreModal.tsx
+#: src/components/player/ServerLinks.tsx
 msgid "Your {name} profile link doesn't lead to a player."
 msgstr "Tu enlace de perfil de {name} no lleva a ningún jugador."
 
