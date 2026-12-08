@@ -49,9 +49,13 @@ import { SetArtist, SongArtist } from "../../lib/original-titles";
 /* The profile's play rows and play popup, shared with pages that list plays
    the same way (the Companella page's imports). */
 
-const FALLBACK_COVER_URL = "/images/headers/generic.jpg";
+export const FALLBACK_COVER_URL = "/images/headers/generic.jpg";
 
-function fallbackCoverStyle(score: OsuScore): CSSProperties {
+/** A tint and crop of the generic cover seeded by the chart's names, so art-less rows differ. */
+export function fallbackCoverStyle(score: {
+  beatmapset?: { artist?: string; title?: string } | null;
+  beatmap?: { version?: string } | null;
+}): CSSProperties {
   const key = `${score.beatmapset?.artist ?? ""}\u0000${score.beatmapset?.title ?? ""}\u0000${score.beatmap?.version ?? ""}`;
   let hash = 0;
   for (let index = 0; index < key.length; index += 1) hash = (hash * 31 + key.charCodeAt(index)) | 0;

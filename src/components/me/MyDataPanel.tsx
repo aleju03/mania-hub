@@ -245,7 +245,8 @@ export function MyDataPanel() {
   // page instead.
   const mapOpenProps = (score: MyDataScoreRow, source: "top" | "tracked") => {
     const beatmapId = score.beatmap?.id;
-    if (!beatmapId) return {};
+    // An app-sent play on a chart osu! does not have carries no official map.
+    if (!beatmapId || beatmapId < 0) return {};
     const openOsuPage = () => window.open(score.beatmap?.url ?? `https://osu.ppy.sh/beatmaps/${beatmapId}`, "_blank", "noopener");
     const open = (entry: LiveMapSearchEntry) => setMapDetail({ entry, play: scorePlayContext(score, beatmapId, username, source) });
     return {

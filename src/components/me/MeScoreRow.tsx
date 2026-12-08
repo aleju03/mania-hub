@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { Check, Trash2 } from "lucide-react";
 
+import { FALLBACK_COVER_URL, fallbackCoverStyle } from "../player/ScoreRows";
+import { CompanellaMark } from "../ui/CompanellaMark";
 import { GradeImg } from "../ui/GradeImg";
 import { ModBadge } from "../ui/ModBadge";
 import { formatAccuracy, formatPP, formatTimeAgo, formatTimeAgoTooltip } from "../../lib/format";
@@ -29,7 +32,8 @@ function coverThumb(score: MyDataScoreRow): string | null {
   if (covers?.list) return covers.list;
   if (covers?.cover) return covers.cover;
   const setId = score.beatmapset?.id ?? score.beatmap?.beatmapset_id;
-  return setId ? `https://assets.ppy.sh/beatmaps/${setId}/covers/list.jpg` : null;
+  // A chart osu! does not have (an app-sent play) has no set, or a negative one.
+  return setId && setId > 0 ? `https://assets.ppy.sh/beatmaps/${setId}/covers/list.jpg` : null;
 }
 
 // One of the player's own tracked plays, styled like a tracker feed row but compact (no avatar,
@@ -59,6 +63,7 @@ export function MeScoreRow({
   const keys = keymodeLabel(score);
   const mods = getModDisplayList(score.mods);
   const cover = coverThumb(score);
+  const [coverFailed, setCoverFailed] = useState(false);
   const showExactStats = !score.archived || score.archivedExact;
 
   const { t } = useLingui();
@@ -80,8 +85,18 @@ export function MeScoreRow({
         className={`flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3${onOpen ? " cursor-pointer" : ""}`}
       >
       <div className="relative h-10 w-16 shrink-0 overflow-hidden rounded-md bg-osu-b3/35 sm:h-12 sm:w-20">
-        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
+        {cover && !coverFailed ? (
+          <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setCoverFailed(true)} />
+        ) : (
+          // No art, or art that failed: the profile's tinted generic cover.
+          <img src={FALLBACK_COVER_URL} alt="" className="h-full w-full object-cover" style={fallbackCoverStyle(score)} loading="lazy" />
+        )}
         <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.06]" />
+        {score.companella ? (
+          <span className="absolute bottom-0.5 right-0.5 flex">
+            <CompanellaMark app={score.companella.app} className="h-4 w-4" />
+          </span>
+        ) : null}
         {score.archived && !score.archivedExact ? (
           <span className="absolute left-1 top-1 rounded bg-osu-b5/80 px-1 py-0.5 text-[9px] font-bold uppercase text-osu-l2">{t`old`}</span>
         ) : (

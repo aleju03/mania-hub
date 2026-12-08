@@ -40,7 +40,7 @@ export interface MyDataTopPlaysParams extends MyDataFeedFilters {
 export interface MyDataTrackedPlay extends LeanTrackerScore {
   /** The play's stored identity, which removeMyTrackedScores names it by. */
   scoreIdentity?: string;
-  /** On a graveyard or loved map, the only plays that can be removed one at a time. */
+  /** The player can remove it (every listed play can). App-sent plays are named `companella:<import id>`. */
   removable?: boolean;
   archived?: boolean;
   archivedExact?: boolean;
