@@ -1,10 +1,11 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { AboutPagesPanel } from "../../components/admin/players/AboutPagesPanel";
 import { AddPlaysPanel } from "../../components/admin/players/AddPlaysPanel";
 import { AddVideoPanel } from "../../components/admin/players/AddVideoPanel";
 import { BannedUsersPanel } from "../../components/admin/players/BannedUsersPanel";
+import { ClearVideosPanel } from "../../components/admin/players/ClearVideosPanel";
 import { CustomThemesPanel } from "../../components/admin/players/CustomThemesPanel";
 import { RemovePlaysPanel } from "../../components/admin/players/RemovePlaysPanel";
 import { SupportersPanel } from "../../components/admin/players/SupportersPanel";
@@ -14,15 +15,16 @@ import { PageTabs } from "../../components/layout/PageTabs";
 import { canUseAdminFeatures } from "../../lib/auth-shared";
 import type { BannedUsersFilter } from "../../lib/banned-users";
 import { useBannedUsersAlert } from "../../lib/banned-users-alert";
+import { listAdminClearSubmissions } from "../../lib/clear-submissions";
 
 /* One admin page for the per-player tools: banned accounts, removing and
- * adding plays, proof videos on plays, restricted players' About pages, supporters,
+ * adding plays, proof videos on plays, clears players sent in as a video, restricted players' About pages, supporters,
  * supporters' own profile themes, and takedowns players asked for. Each tab is
  * its own panel under components/admin/players/; the old one-tool URLs
  * (/admin/banned-users, /admin/scores, /admin/about-pages, /admin/supporters)
  * redirect here. */
 
-type PlayersTab = "banned" | "remove" | "add" | "video" | "about" | "supporters" | "themes" | "takedowns";
+type PlayersTab = "banned" | "remove" | "add" | "video" | "clears" | "about" | "supporters" | "themes" | "takedowns";
 
 interface PlayersSearch {
   tab?: Exclude<PlayersTab, "banned">;
@@ -30,7 +32,7 @@ interface PlayersSearch {
   page?: number;
 }
 
-const TAB_IDS: PlayersTab[] = ["banned", "remove", "add", "video", "about", "supporters", "themes", "takedowns"];
+const TAB_IDS: PlayersTab[] = ["banned", "remove", "add", "video", "clears", "about", "supporters", "themes", "takedowns"];
 
 export const Route = createFileRoute("/admin/players")({
   validateSearch: (search: Record<string, unknown>): PlayersSearch => {
@@ -57,6 +59,10 @@ function PlayersAdminPage() {
   const navigate = Route.useNavigate();
   const tab: PlayersTab = search.tab ?? "banned";
   const bannedCount = useBannedUsersAlert(true);
+  const [openClears, setOpenClears] = useState(0);
+  useEffect(() => {
+    listAdminClearSubmissions({ data: { status: "open" } }).then((result) => setOpenClears(result.open), () => undefined);
+  }, []);
   const tabs: { id: PlayersTab; label: ReactNode }[] = [
     {
       id: "banned",
@@ -65,6 +71,10 @@ function PlayersAdminPage() {
     { id: "remove", label: "Remove plays" },
     { id: "add", label: "Add plays" },
     { id: "video", label: "Add video" },
+    {
+      id: "clears",
+      label: <>Clear videos{openClears ? <span className="ml-1.5 tabular-nums text-osu-pink">{openClears}</span> : null}</>,
+    },
     { id: "about", label: "About pages" },
     { id: "supporters", label: "Supporters" },
     { id: "themes", label: "Themes" },
@@ -92,6 +102,8 @@ function PlayersAdminPage() {
           <AddPlaysPanel />
         ) : tab === "video" ? (
           <AddVideoPanel />
+        ) : tab === "clears" ? (
+          <ClearVideosPanel onOpenCount={setOpenClears} />
         ) : tab === "about" ? (
           <AboutPagesPanel />
         ) : tab === "takedowns" ? (

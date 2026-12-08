@@ -4089,6 +4089,10 @@ msgstr "Un código de país de dos letras. No lo mandes para el board global."
 msgid "A two-letter country code. Leave it out for the global ranking."
 msgstr "Un código de país de dos letras. No lo mandes para el ranking global."
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "A video of a dan course clear that isn't on the board. YouTube, Bilibili, Twitch, Streamable and Medal links work."
+msgstr "Un video de un clear de curso de dan que no sale en la tabla. Sirven links de YouTube, Bilibili, Twitch, Streamable y Medal."
+
 #: src/components/supporter/WorkshopFrames.tsx
 #~ msgid "A WebM with alpha (VP9), the same square, under 2 MB. Make the first frame match the picture so it doesn't jump when it starts."
 #~ msgstr "Un WebM con alfa (VP9), del mismo cuadrado, de menos de 2 MB. Haz que el primer fotograma coincida con la imagen para que no salte al empezar."
@@ -6582,6 +6586,7 @@ msgstr "No se puede conectar con el bot ahora. Recarga en un momento."
 #: src/components/player/bbcode/ImageEditorModal.tsx
 #: src/components/player/DisplayNameEditor.tsx
 #: src/components/player/FeaturedPlays.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/replay/ReplayExportPanel.tsx
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/replay/ReplaySkinSettingsModal.tsx
@@ -7663,6 +7668,7 @@ msgstr "Recortar a la capa de abajo"
 #: src/components/player/maniacard3d/RatingExplainerModal.tsx
 #: src/components/player/ScoreRows.tsx
 #: src/components/player/SkillHistoryModal.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/replay/ReplayExportPanel.tsx
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 #: src/components/settings/OwnerReplaySkinCustomizeModal.tsx
@@ -8624,6 +8630,10 @@ msgstr "No se pudo enviar. Intenta de nuevo en un rato."
 #: src/routes/report.tsx
 msgid "Could not send that update. Try again."
 msgstr "No se pudo enviar esa actualización. Inténtalo de nuevo."
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Could not send that. Try again in a bit."
+msgstr "No se pudo mandar. Prueba de nuevo en un rato."
 
 #: src/components/communities/CommunityReportModal.tsx
 #: src/components/player/AddScoreModal.tsx
@@ -13291,6 +13301,10 @@ msgstr "¿Los replays de {hidden} se han visto más o menos que los de {shown}?"
 msgid "Have <0/> plays worth <1/> or more"
 msgstr "Ten <0/> plays que valgan <1/> o más"
 
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "Have a clear that isn't on here?"
+#~ msgstr "¿Tienes un clear que no sale aquí?"
+
 #: src/components/supporter/GiftCodePanel.tsx
 msgid "Have a gift code?"
 msgstr "¿Tienes un código de regalo?"
@@ -14122,6 +14136,14 @@ msgstr "Si estás restringido, puedes seguir enviando plays de esta forma, y tu 
 #: src/routes/privacy.tsx
 #~ msgid "If you donate through Ko-fi or lava.top, the site receives the amount, currency, and date of the payment, plus the name and message you gave. These are kept privately to link supporter status to your osu! account and are not shown publicly."
 #~ msgstr "Si donas a través de Ko-fi o lava.top, el sitio recibe el monto, la moneda y la fecha del pago, además del nombre y el mensaje que diste. Se guardan de forma privada para vincular el estado de supporter a tu cuenta de osu! y no se muestran públicamente."
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "If you have a clear that isn't here, you can <0>sign in and submit a video of it</0>"
+#~ msgstr "Si tienes un clear que no sale aquí, puedes <0>iniciar sesión y mandar un video</0>"
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+msgid "If you have a clear that isn't here, you can <0>submit a video of it</0>"
+msgstr "Si tienes un clear que no sale aquí, puedes <0>mandar un video</0>"
 
 #: src/components/replay/ReplayBrowseView.tsx
 msgid "If you have the map, drop its .osz here and the replay plays from your copy."
@@ -25738,6 +25760,7 @@ msgid "Sending..."
 msgstr "Enviando..."
 
 #: src/components/packs/GiftSpareDialog.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/skins/SkinReportModal.tsx
 msgid "Sending…"
 msgstr "Enviando…"
@@ -25807,6 +25830,10 @@ msgstr "Enviado, gracias."
 #: src/routes/discord.tsx
 msgid "Sent. Check your DMs on Discord."
 msgstr "Enviado. Revisa tus DMs en Discord."
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Sent. It shows up on the board once it's added."
+msgstr "Enviado. Sale en la tabla cuando se agregue."
 
 #: src/routes/privacy.tsx
 #~ msgid "September 24, 2026"
@@ -26766,6 +26793,14 @@ msgstr "Inicia sesión para establecer una skin de replay para tus plays."
 #: src/routes/skins_.$id.tsx
 msgid "Sign in to set a replay skin."
 msgstr "Inicia sesión para establecer una skin de replay."
+
+#: src/components/rankings/SubmitClearModal.tsx
+#~ msgid "Sign in to submit a clear."
+#~ msgstr "Inicia sesión para mandar un clear."
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "Sign in to submit a video of it"
+#~ msgstr "Inicia sesión para mandar un video"
 
 #: src/components/packs/GoatPoll.tsx
 msgid "Sign in to vote →"
@@ -28358,6 +28393,7 @@ msgid "Submission sent"
 msgstr "Envío realizado"
 
 #: src/components/communities/CommunitySubmitModal.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/supporter/frames/FrameDialogs.tsx
 #: src/components/supporter/frames/FrameEditor.tsx
 #: src/components/supporter/SupporterExtras.tsx
@@ -28365,9 +28401,17 @@ msgstr "Envío realizado"
 msgid "Submit"
 msgstr "Enviar"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Submit a clear"
+msgstr "Mandar un clear"
+
 #: src/components/supporter/frames/FrameDialogs.tsx
 msgid "Submit a new one"
 msgstr "Enviar uno nuevo"
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "Submit a video of it"
+#~ msgstr "Manda un video"
 
 #: src/components/supporter/frames/FrameDialogs.tsx
 msgid "Submit frame"
@@ -29241,6 +29285,10 @@ msgstr "Ese enlace no funciona aquí. Usa un enlace http o https."
 msgid "That link is a page, not an image file."
 msgstr "Ese enlace es una página, no un archivo de imagen."
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "That link isn't from YouTube, Bilibili, Twitch, Streamable or Medal."
+msgstr "Ese link no es de YouTube, Bilibili, Twitch, Streamable ni Medal."
+
 #: src/components/communities/field-options.tsx
 msgid "That listing is not yours."
 msgstr "Ese listado no es tuyo."
@@ -29987,6 +30035,10 @@ msgstr "La beta de Companella todavía no está activada en este sitio."
 #: src/routes/developers.tsx
 msgid "The country has to be a two-letter code."
 msgstr "El país tiene que ser un código de dos letras."
+
+#: src/components/rankings/SubmitClearModal.tsx
+#~ msgid "The course and keymode, if the video doesn't show them"
+#~ msgstr "El curso y el keymode, si el video no los muestra"
 
 #: src/routes/dan-estimates.tsx
 #~ msgid "The courses are the real ones, by beatmap: Dan ~ REFORM ~ on 4K regular, the 4K LN dan courses through 17th, Jinjin's 7K regular and LN phases, Arkman's 6K regular courses and sunnyxxy's 6K LN bands. Re-uploads of those packs by other people are not counted, and nothing about this changes how a chart is rated - it only changes what your own passes are worth."
@@ -31547,6 +31599,18 @@ msgstr "Este tema, o el código o una imagen que contiene, fue retirado."
 #: src/routes/recommendations.tsx
 msgid "This tool reads cross-country farm data from the server, which isn't configured in this environment."
 msgstr "Esta herramienta lee datos de farm entre países desde el servidor, algo que no está configurado en este entorno."
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "This video was already added."
+msgstr "Este video ya se agregó."
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "This video was already sent."
+msgstr "Este video ya se envió."
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "This video was already sent. It shows up on the board once it's added."
+msgstr "Este video ya se envió. Sale en la tabla cuando se agregue."
 
 #: src/components/rankings/UnratedPlaysBoard.tsx
 msgid "This week"
@@ -33169,6 +33233,10 @@ msgstr "Bitrate de video (Mbps)"
 msgid "Video layout"
 msgstr "Layout del video"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Video link"
+msgstr "Link del video"
+
 #: src/components/replay/ReplayExportPanel.tsx
 msgid "Video ready"
 msgstr "Video listo"
@@ -34350,6 +34418,10 @@ msgstr "Ya tienes {0}."
 msgid "You already have {BINDER_MAX_PER_COLLECTOR} sets."
 msgstr "Ya tienes {BINDER_MAX_PER_COLLECTOR} sets."
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "You already have a few clears waiting. Try again once they're added."
+msgstr "Ya tienes varios clears esperando. Prueba de nuevo cuando estén agregados."
+
 #: src/components/maps/UserCollectionEditor.tsx
 msgid "You already have the maximum number of collections."
 msgstr "Ya tienes el número máximo de colecciones."
@@ -34700,6 +34772,10 @@ msgstr "Eres más fuerte en <0>{0}</0>"
 #: src/lib/chain-run.ts
 msgid "You've played today's daily run. A new one starts at midnight UTC."
 msgstr "Ya jugaste la partida diaria de hoy. La próxima empieza a medianoche UTC."
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "You've sent a lot of clears today. Try again tomorrow."
+msgstr "Mandaste muchos clears hoy. Prueba de nuevo mañana."
 
 #: src/lib/supporter-companions.ts
 msgid "Youmu fumo"

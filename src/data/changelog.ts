@@ -64,6 +64,11 @@ export const CELEBRATIONS: Record<string, ChangelogCelebration> = {
 };
 
 export const UPDATES: ChangelogUpdate[] = [
+  { date: "2026-12-08", text: "Added plays sent through Hashi and Companella to My Stats, where they can be removed.", to: "/my-stats" },
+  { date: "2026-12-08", text: "Added a way to submit a video of a dan course clear that isn't on the Clears board." },
+  { date: "2026-12-08", text: "Added Etterna to the profiles you can link with the + next to osu! profile." },
+  { date: "2026-12-08", text: "Added an option to show your name from a linked private server instead of your osu! name (press the + next to osu! profile on your profile)." },
+  { date: "2026-12-08", text: "Fixed restricted players who keep submitting plays showing #101 as their country rank, and long Etterna plays sent through Hashi failing to send." },
   { date: "2026-12-06", text: "Added a First Places tab to profiles." },
   { date: "2026-11-23", text: "Added sorting by dan, LN dan and MSD to the Discord bot's /top, which now shows its plays as an image.", to: "/discord", more: [{ text: "Names on /rankings are in each player's avatar color like on the website." }] },
   { date: "2026-11-23", text: "Added a New skins feed to the Discord bot.", bold: "New skins", to: "/discord", image: { src: "/images/changelog/2026-11-23-discord-new-skins-feed.webp", alt: "A New skins post from the bot: the skin's name, its uploader, the preview with three screenshots, its keymodes and description", width: 448, height: 581 } },

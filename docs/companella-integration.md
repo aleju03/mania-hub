@@ -1330,7 +1330,10 @@ account is gone: it ranks on the leaderboards like anyone's, with no marker.
   inactive account.
 - **Ranks.** The global rank is one below the lowest-pp active player osu!
   ranks at or above the total (plus any simulated player above); the country
-  rank counts the country's ranked roster and simulated players above.
+  rank counts the country's ranked roster and simulated players above, and
+  below the roster's top 100 it is read the same way as the global rank, from
+  the country rank osu! gave the lowest-pp active player of that country at
+  or above the total.
 - **Where it shows.** Each play's own pp shows on its tracker and Recent row
   for every account (see "Privacy"); only the restricted total adds it up.
   Totals are computed on read (cached a minute) and merged

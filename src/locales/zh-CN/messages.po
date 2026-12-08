@@ -4101,6 +4101,10 @@ msgstr "两个字母的国家代码。不填则为全球排行。"
 msgid "A two-letter country code. Leave it out for the global ranking."
 msgstr "两个字母的国家代码。不填则为全球排行榜。"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "A video of a dan course clear that isn't on the board. YouTube, Bilibili, Twitch, Streamable and Medal links work."
+msgstr "排行榜上没有的段位课程通过视频。支持 YouTube、Bilibili、Twitch、Streamable 和 Medal 链接。"
+
 #: src/components/supporter/WorkshopFrames.tsx
 #~ msgid "A WebM with alpha (VP9), the same square, under 2 MB. Make the first frame match the picture so it doesn't jump when it starts."
 #~ msgstr "带 alpha 通道的 WebM（VP9），同样的正方形，小于 2 MB。让第一帧与图片一致，开始播放时就不会跳动。"
@@ -6594,6 +6598,7 @@ msgstr "暂时无法连接机器人，请稍后刷新。"
 #: src/components/player/bbcode/ImageEditorModal.tsx
 #: src/components/player/DisplayNameEditor.tsx
 #: src/components/player/FeaturedPlays.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/replay/ReplayExportPanel.tsx
 #: src/components/replay/ReplaySideBySideView.tsx
 #: src/components/replay/ReplaySkinSettingsModal.tsx
@@ -7675,6 +7680,7 @@ msgstr "剪切到下方图层"
 #: src/components/player/maniacard3d/RatingExplainerModal.tsx
 #: src/components/player/ScoreRows.tsx
 #: src/components/player/SkillHistoryModal.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/replay/ReplayExportPanel.tsx
 #: src/components/replay/ReplaySkinSettingsModal.tsx
 #: src/components/settings/OwnerReplaySkinCustomizeModal.tsx
@@ -8636,6 +8642,10 @@ msgstr "发送失败，请稍后再试。"
 #: src/routes/report.tsx
 msgid "Could not send that update. Try again."
 msgstr "无法发送该更新。请重试。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Could not send that. Try again in a bit."
+msgstr "发送失败。稍后再试。"
 
 #: src/components/communities/CommunityReportModal.tsx
 #: src/components/player/AddScoreModal.tsx
@@ -13303,6 +13313,10 @@ msgstr "{hidden} 的回放观看次数比 {shown} 多还是少？"
 msgid "Have <0/> plays worth <1/> or more"
 msgstr "持有 <0/> 个 <1/> 以上的成绩"
 
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "Have a clear that isn't on here?"
+#~ msgstr "有不在这里的通过记录吗？"
+
 #: src/components/supporter/GiftCodePanel.tsx
 msgid "Have a gift code?"
 msgstr "有兑换码？"
@@ -14134,6 +14148,14 @@ msgstr "如果你被限制了，你仍可以通过这种方式继续上传成绩
 #: src/routes/privacy.tsx
 #~ msgid "If you donate through Ko-fi or lava.top, the site receives the amount, currency, and date of the payment, plus the name and message you gave. These are kept privately to link supporter status to your osu! account and are not shown publicly."
 #~ msgstr "如果你通过 Ko-fi 或 lava.top 捐助，本站会收到付款的金额、币种和日期，以及你填写的名字和留言。这些信息会被私下保存，用于将支持者身份关联到你的 osu! 账号，不会公开显示。"
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "If you have a clear that isn't here, you can <0>sign in and submit a video of it</0>"
+#~ msgstr "如果你有不在这里的通过记录，可以<0>登录并提交视频</0>"
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+msgid "If you have a clear that isn't here, you can <0>submit a video of it</0>"
+msgstr "如果你有不在这里的通过记录，可以<0>提交视频</0>"
 
 #: src/components/replay/ReplayBrowseView.tsx
 msgid "If you have the map, drop its .osz here and the replay plays from your copy."
@@ -25750,6 +25772,7 @@ msgid "Sending..."
 msgstr "正在发送..."
 
 #: src/components/packs/GiftSpareDialog.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/skins/SkinReportModal.tsx
 msgid "Sending…"
 msgstr "正在发送…"
@@ -25819,6 +25842,10 @@ msgstr "已提交，谢谢。"
 #: src/routes/discord.tsx
 msgid "Sent. Check your DMs on Discord."
 msgstr "已发送。请查看 Discord 私信。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Sent. It shows up on the board once it's added."
+msgstr "已发送。添加后会显示在排行榜上。"
 
 #: src/routes/privacy.tsx
 #~ msgid "September 24, 2026"
@@ -26778,6 +26805,14 @@ msgstr "登录后可为你的成绩设置回放皮肤。"
 #: src/routes/skins_.$id.tsx
 msgid "Sign in to set a replay skin."
 msgstr "登录后才能设置回放皮肤。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+#~ msgid "Sign in to submit a clear."
+#~ msgstr "登录后才能提交通过记录。"
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "Sign in to submit a video of it"
+#~ msgstr "登录后提交视频"
 
 #: src/components/packs/GoatPoll.tsx
 msgid "Sign in to vote →"
@@ -28370,6 +28405,7 @@ msgid "Submission sent"
 msgstr "已提交"
 
 #: src/components/communities/CommunitySubmitModal.tsx
+#: src/components/rankings/SubmitClearModal.tsx
 #: src/components/supporter/frames/FrameDialogs.tsx
 #: src/components/supporter/frames/FrameEditor.tsx
 #: src/components/supporter/SupporterExtras.tsx
@@ -28377,9 +28413,17 @@ msgstr "已提交"
 msgid "Submit"
 msgstr "提交"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Submit a clear"
+msgstr "提交通过记录"
+
 #: src/components/supporter/frames/FrameDialogs.tsx
 msgid "Submit a new one"
 msgstr "提交新的"
+
+#: src/components/rankings/ClearLeaderboardBoard.tsx
+#~ msgid "Submit a video of it"
+#~ msgstr "提交视频"
 
 #: src/components/supporter/frames/FrameDialogs.tsx
 msgid "Submit frame"
@@ -29253,6 +29297,10 @@ msgstr "该链接无法在这里使用。请使用 http 或 https 链接。"
 msgid "That link is a page, not an image file."
 msgstr "这个链接是网页，不是图片文件。"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "That link isn't from YouTube, Bilibili, Twitch, Streamable or Medal."
+msgstr "这个链接不是 YouTube、Bilibili、Twitch、Streamable 或 Medal 的。"
+
 #: src/components/communities/field-options.tsx
 msgid "That listing is not yours."
 msgstr "这个条目不是你的。"
@@ -29999,6 +30047,10 @@ msgstr "本站尚未开启 Companella 测试版。"
 #: src/routes/developers.tsx
 msgid "The country has to be a two-letter code."
 msgstr "国家必须是两个字母的代码。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+#~ msgid "The course and keymode, if the video doesn't show them"
+#~ msgstr "如果视频里看不出来，写上课程和键数"
 
 #: src/routes/dan-estimates.tsx
 #~ msgid "The courses are the real ones, by beatmap: Dan ~ REFORM ~ on 4K regular, the 4K LN dan courses through 17th, Jinjin's 7K regular and LN phases, Arkman's 6K regular courses and sunnyxxy's 6K LN bands. Re-uploads of those packs by other people are not counted, and nothing about this changes how a chart is rated - it only changes what your own passes are worth."
@@ -31559,6 +31611,18 @@ msgstr "这个主题，或其中的代码或图片，已被下架。"
 #: src/routes/recommendations.tsx
 msgid "This tool reads cross-country farm data from the server, which isn't configured in this environment."
 msgstr "这个工具需要从服务器读取跨国家/地区的刷图数据，而当前环境没有配置服务器。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "This video was already added."
+msgstr "这个视频已经添加过了。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "This video was already sent."
+msgstr "这个视频已经发送过了。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "This video was already sent. It shows up on the board once it's added."
+msgstr "这个视频已经发送过了。添加后会显示在排行榜上。"
 
 #: src/components/rankings/UnratedPlaysBoard.tsx
 msgid "This week"
@@ -33181,6 +33245,10 @@ msgstr "视频码率（Mbps）"
 msgid "Video layout"
 msgstr "视频布局"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "Video link"
+msgstr "视频链接"
+
 #: src/components/replay/ReplayExportPanel.tsx
 msgid "Video ready"
 msgstr "视频已就绪"
@@ -34362,6 +34430,10 @@ msgstr "你已经有 {0} 张了。"
 msgid "You already have {BINDER_MAX_PER_COLLECTOR} sets."
 msgstr "你已经有 {BINDER_MAX_PER_COLLECTOR} 个卡组了。"
 
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "You already have a few clears waiting. Try again once they're added."
+msgstr "你已经有几个通过记录在等待了。等它们被添加后再试。"
+
 #: src/components/maps/UserCollectionEditor.tsx
 msgid "You already have the maximum number of collections."
 msgstr "你的收藏夹数量已达上限。"
@@ -34712,6 +34784,10 @@ msgstr "你最强的是 <0>{0}</0>"
 #: src/lib/chain-run.ts
 msgid "You've played today's daily run. A new one starts at midnight UTC."
 msgstr "你已经玩过今天的每日对局了。新的一局在 UTC 零点开始。"
+
+#: src/components/rankings/SubmitClearModal.tsx
+msgid "You've sent a lot of clears today. Try again tomorrow."
+msgstr "你今天提交了很多通过记录。明天再试。"
 
 #: src/lib/supporter-companions.ts
 msgid "Youmu fumo"

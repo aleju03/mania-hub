@@ -87,10 +87,13 @@ const EMPTY_FORM = {
   video: "",
 };
 
-export function AddPlaysPanel() {
+/* Also embedded under a row of the Clear videos tab (ClearVideosPanel), with
+ * the sent video filled in and `onAdded` told once the play is in. */
+export function AddPlaysPanel({ prefillVideo, onAdded }: { prefillVideo?: string; onAdded?: (username: string) => void } = {}) {
   const [account, setAccount] = useState<ManualScoreAccount | null>(null);
   const [entries, setEntries] = useState<ManualScoreEntry[]>([]);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const emptyForm = prefillVideo ? { ...EMPTY_FORM, video: prefillVideo } : EMPTY_FORM;
+  const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -207,8 +210,9 @@ export function AddPlaysPanel() {
     setMessage(null);
     try {
       await addManualScore({ data: input });
-      setForm(EMPTY_FORM);
+      setForm(emptyForm);
       setMessage(`Added to ${account.username}.`);
+      onAdded?.(account.username);
       await load(String(account.userId));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));

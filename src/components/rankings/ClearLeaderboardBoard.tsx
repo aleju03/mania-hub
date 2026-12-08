@@ -16,6 +16,7 @@ import { buildCourseClearScore } from "../../lib/tracked-play-score";
 import { ScoreDetailModal } from "../player/ScoreRows";
 import type { OsuScore } from "../../lib/types";
 import { useHiddenUserIds } from "../../store";
+import { SubmitClearModal } from "./SubmitClearModal";
 import {
   DEFAULT_CLEAR_SKILLSET,
   DAN_LEADERBOARD_KEY_COUNTS,
@@ -74,6 +75,7 @@ export function ClearLeaderboardBoard({
   const [loading, setLoading] = useState(!snapshot);
   const [error, setError] = useState<string | null>(null);
   const [openScore, setOpenScore] = useState<OsuScore | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,14 +203,26 @@ export function ClearLeaderboardBoard({
             onChange={(next) => onNavigate({ side: next, skillset: undefined, page: 1 })}
           />
         </div>
-        <Link
-          to="/dan-estimates"
-          aria-label={t`How dans are estimated`}
-          title={t`How dans are estimated`}
-          className="ml-auto text-osu-f1/60 transition-colors hover:text-white"
-        >
-          <CircleHelp size={14} />
-        </Link>
+        {/* Clears the board cannot see (offline or unsubmitted runs) come in
+            as a video and an admin enters them (SubmitClearModal). */}
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-[12px] text-osu-f1">
+            <Trans>
+              If you have a clear that isn't here, you can{" "}
+              <button type="button" onClick={() => setSubmitting(true)} className="cursor-pointer font-semibold text-osu-l2 transition-colors hover:text-white">
+                submit a video of it
+              </button>
+            </Trans>
+          </span>
+          <Link
+            to="/dan-estimates"
+            aria-label={t`How dans are estimated`}
+            title={t`How dans are estimated`}
+            className="text-osu-f1/60 transition-colors hover:text-white"
+          >
+            <CircleHelp size={14} />
+          </Link>
+        </div>
       </div>
 
       {/* The slot keeps its height across a keymode change, like the dan
@@ -247,6 +261,7 @@ export function ClearLeaderboardBoard({
       )}
 
       {openScore ? <ScoreDetailModal score={openScore} onClose={() => setOpenScore(null)} /> : null}
+      {submitting ? <SubmitClearModal onClose={() => setSubmitting(false)} /> : null}
     </div>
   );
 }
