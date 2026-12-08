@@ -7,8 +7,10 @@ A signed-in player's personal dashboard at `/my-data`. The skill rating card on 
 `backend/src/features/my-data.ts` adds no table of its own. Endpoints: `/api/my-data/{summary,dashboard,feed,top-plays,skills,insights}`.
 
 - `getMyDataSummary`: stats an osu! profile does not show (personal records, a play-rhythm clock bucketed in the country's timezone, a mods fingerprint, key/card/goal counts), on a 30s per-user cache.
-- `getUserTrackedFeed`: the player's tracker feed over `player_activity_score_refs` joined to `score_events`.
+- `getUserTrackedFeed`: the player's tracker feed over `player_activity_score_refs` joined to `score_events`. Unfiltered and in play order (how the page opens), the count and the order come from the refs in memory and only the page's plays are joined; a filter or another sort joins the whole history in SQL.
 - `getUserTopPlaysFeed`: the player's durable `top_play_events`.
+
+The page (`MyDataPanel.tsx`) paints its header from `summary` alone, then asks for the first tracked page, the first top plays page and `skills` side by side, and for `insights` once both pages are in. An untracked player gets only the summary. `/api/my-data/dashboard` (all four in one answer) is no longer called by the frontend.
 
 ## Insights
 

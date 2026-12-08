@@ -9,7 +9,7 @@ import type { MyDataSkillBreakdown, MyDataSkillMode, MyDataSummary } from "../..
 const mocks = vi.hoisted(() => ({
   viewer: { id: 123, username: "player", countryCode: "CR", avatarUrl: null } as { id: number; username: string; countryCode: string; avatarUrl: null } | null,
   noDans: false,
-  dashboard: vi.fn(),
+  summary: vi.fn(),
   insights: vi.fn(),
   skills: vi.fn(),
   feed: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }));
 vi.mock("../../lib/my-data", () => ({
-  fetchMyDataDashboard: mocks.dashboard,
+  fetchMyDataSummary: mocks.summary,
   fetchMyDataInsights: mocks.insights,
   fetchMyDataSkills: mocks.skills,
   fetchMyDataFeed: mocks.feed,
@@ -93,15 +93,20 @@ const summary: MyDataSummary = {
 const emptyPage = { items: [], total: 0, limit: 50, offset: 0 };
 const dashboard = { summary, skills: readySkills, trackedPage: emptyPage, topPlayPage: emptyPage };
 const panel = () => <I18nProvider i18n={getI18n("en")}><MyDataPanel /></I18nProvider>;
+/** One load's answers: the summary, then the first page of each feed and the skill rating. */
+const answer = (value: { summary: MyDataSummary; skills: MyDataSkillBreakdown | null; trackedPage: unknown; topPlayPage: unknown }) => {
+  mocks.summary.mockResolvedValue(value.summary);
+  mocks.skills.mockResolvedValue(value.skills);
+  mocks.feed.mockResolvedValue(value.trackedPage);
+  mocks.top.mockResolvedValue(value.topPlayPage);
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.viewer = { id: 123, username: "player", countryCode: "CR", avatarUrl: null };
   mocks.noDans = false;
-  mocks.dashboard.mockResolvedValue(dashboard);
+  answer(dashboard);
   mocks.insights.mockResolvedValue(null);
-  mocks.feed.mockResolvedValue(emptyPage);
-  mocks.top.mockResolvedValue(emptyPage);
 });
 afterEach(cleanup);
 
@@ -116,24 +121,46 @@ it("opens the shared explorer only on selection and preserves it between MSD and
   fireEvent.click(screen.getByRole("button", { name: "Dan plays" }));
   expect(mocks.explorer).toHaveBeenLastCalledWith({ userId: 123, username: "player", modes: [mode], view: "dan" });
   expect((screen.getByRole("textbox", { name: "Explorer selection" }) as HTMLInputElement).value).toBe("keep");
-  expect(mocks.feed).not.toHaveBeenCalled();
-  expect(mocks.top).not.toHaveBeenCalled();
+  expect(mocks.feed).toHaveBeenCalledTimes(1);
+  expect(mocks.top).toHaveBeenCalledTimes(1);
 });
 
 it("preserves tracked filters across skills views without refetching the feed", async () => {
   render(panel());
   await screen.findByRole("button", { name: "Rated plays" });
   fireEvent.change(screen.getByRole("textbox", { name: "Search maps" }), { target: { value: "query" } });
-  await waitFor(() => expect(mocks.feed).toHaveBeenCalledTimes(1));
+  // One call each from the first load, then one per filter or tab change.
+  await waitFor(() => expect(mocks.feed).toHaveBeenCalledTimes(2));
   fireEvent.click(screen.getByRole("button", { name: "Rated plays" }));
   fireEvent.click(screen.getByRole("button", { name: "Tracked" }));
   expect((screen.getByRole("textbox", { name: "Search maps" }) as HTMLInputElement).value).toBe("query");
-  expect(mocks.feed).toHaveBeenCalledTimes(1);
+  expect(mocks.feed).toHaveBeenCalledTimes(2);
   expect(screen.queryByTestId("skills-explorer")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Top plays" }));
-  await waitFor(() => expect(mocks.top).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(mocks.top).toHaveBeenCalledTimes(2));
   fireEvent.click(screen.getByRole("button", { name: "Dan plays" }));
   fireEvent.click(screen.getByRole("button", { name: "Top plays" }));
+  expect(mocks.top).toHaveBeenCalledTimes(2);
+});
+
+it("paints from the summary alone and asks for insights only once the plays are in", async () => {
+  let landFeed: (page: typeof emptyPage) => void = () => {};
+  mocks.feed.mockReturnValue(new Promise((resolve) => { landFeed = resolve; }));
+  render(panel());
+  await screen.findByRole("button", { name: "Tracked" });
+  await waitFor(() => expect(mocks.top).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText(/No tracked plays/)).toBeNull();
+  expect(mocks.insights).not.toHaveBeenCalled();
+  landFeed(emptyPage);
+  expect(await screen.findByText(/No tracked plays/)).toBeTruthy();
+  await waitFor(() => expect(mocks.insights).toHaveBeenCalledTimes(1));
+});
+
+it("moves to the top plays it already has when there are no tracked plays, without asking again", async () => {
+  answer({ ...dashboard, topPlayPage: { items: [], total: 3, limit: 50, offset: 0 } });
+  render(panel());
+  expect(await screen.findByText(/No top plays recorded yet/)).toBeTruthy();
+  await waitFor(() => expect(mocks.insights).toHaveBeenCalledTimes(1));
   expect(mocks.top).toHaveBeenCalledTimes(1);
 });
 
@@ -143,7 +170,7 @@ it.each([
   { ...readySkills, status: "failed" as const },
   { ...readySkills, modes: [] },
 ])("does not offer skill play lists without ready qualifying modes: %j", async (skills) => {
-  mocks.dashboard.mockResolvedValue({ ...dashboard, skills });
+  answer({ ...dashboard, skills });
   render(panel());
   await screen.findByRole("button", { name: "Tracked" });
   expect(screen.queryByRole("button", { name: "Rated plays" })).toBeNull();
@@ -167,7 +194,7 @@ it("resets the selected skills view when the signed-in viewer changes", async ()
   const { rerender } = render(panel());
   fireEvent.click(await screen.findByRole("button", { name: "Rated plays" }));
   mocks.viewer = { id: 456, username: "another-player", countryCode: "CR", avatarUrl: null };
-  mocks.dashboard.mockResolvedValue({ ...dashboard, summary: { ...summary, userId: 456, username: "another-player" } });
+  answer({ ...dashboard, summary: { ...summary, userId: 456, username: "another-player" } });
   rerender(panel());
   await screen.findByRole("button", { name: "Rated plays" });
   expect(screen.queryByTestId("skills-explorer")).toBeNull();
@@ -179,10 +206,10 @@ it("keeps the signed-out and untracked entry states unchanged", async () => {
   mocks.viewer = null;
   const { unmount } = render(panel());
   expect(screen.getByText("Log in to see your data")).toBeTruthy();
-  expect(mocks.dashboard).not.toHaveBeenCalled();
+  expect(mocks.summary).not.toHaveBeenCalled();
   unmount();
   mocks.viewer = { id: 123, username: "player", countryCode: "CR", avatarUrl: null };
-  mocks.dashboard.mockResolvedValue({ ...dashboard, summary: { ...summary, tracked: false } });
+  answer({ ...dashboard, summary: { ...summary, tracked: false } });
   render(panel());
   await screen.findByText("Opt in");
   expect(screen.queryByRole("button", { name: "Rated plays" })).toBeNull();
@@ -203,7 +230,7 @@ const hold = async (name: string) => {
 };
 
 it("removes picked plays only after a completed hold", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, rankedMember: false, totalScores: 2 },
     trackedPage: { items: [trackedPlay("official:1"), trackedPlay("official:2")], total: 2, limit: 50, offset: 0 },
@@ -220,11 +247,11 @@ it("removes picked plays only after a completed hold", async () => {
   expect(mocks.remove).not.toHaveBeenCalled();
   await hold("Hold to delete");
   await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith({ data: { scoreIdentities: ["official:2"] } }));
-  await waitFor(() => expect(mocks.dashboard).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(mocks.summary).toHaveBeenCalledTimes(2));
 });
 
 it("stops tracking and removes the recorded plays when the player picks that before holding", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, rankedMember: false, totalScores: 2 },
     trackedPage: { items: [trackedPlay("official:1"), trackedPlay("official:2")], total: 2, limit: 50, offset: 0 },
@@ -240,7 +267,7 @@ it("stops tracking and removes the recorded plays when the player picks that bef
 });
 
 it("keeps the recorded plays by default when a player stops tracking", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, rankedMember: false, totalScores: 2 },
     trackedPage: { items: [trackedPlay("official:1")], total: 1, limit: 50, offset: 0 },
@@ -249,13 +276,13 @@ it("keeps the recorded plays by default when a player stops tracking", async () 
   render(panel());
   fireEvent.click(await screen.findByRole("button", { name: "Stop tracking or delete" }));
   await hold("Hold to stop tracking");
-  await waitFor(() => expect(mocks.dashboard).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(mocks.summary).toHaveBeenCalledTimes(2));
   expect(mocks.stopTracking).toHaveBeenCalledTimes(1);
   expect(mocks.remove).not.toHaveBeenCalled();
 });
 
 it("lets a top-100 player pick plays to remove and stop tracking", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, rankedMember: true, totalScores: 1 },
     trackedPage: { items: [trackedPlay("official:1"), trackedPlay("official:2", false)], total: 2, limit: 50, offset: 0 },
@@ -270,7 +297,7 @@ it("lets a top-100 player pick plays to remove and stop tracking", async () => {
 });
 
 it("deletes the profile only after the player picks it and holds", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, rankedMember: false, totalScores: 1 },
     trackedPage: { items: [trackedPlay("official:1")], total: 1, limit: 50, offset: 0 },
@@ -286,7 +313,7 @@ it("deletes the profile only after the player picks it and holds", async () => {
 });
 
 it("shows a pending deletion with a way to keep the profile", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, tracked: false, selfDeletion: { scope: "profile", requestedAt: "", finalizeAfter: "2099-11-18T00:00:00Z", finalized: false, profileDeleted: false, cancellable: true } },
   });
@@ -300,7 +327,7 @@ it("shows a pending deletion with a way to keep the profile", async () => {
 });
 
 it("deletes everything only after the player picks it and holds", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, rankedMember: false, totalScores: 1 },
     trackedPage: { items: [trackedPlay("official:1")], total: 1, limit: 50, offset: 0 },
@@ -314,7 +341,7 @@ it("deletes everything only after the player picks it and holds", async () => {
 });
 
 it("offers the rest after a finished profile deletion", async () => {
-  mocks.dashboard.mockResolvedValue({
+  answer({
     ...dashboard,
     summary: { ...summary, tracked: false, selfDeletion: { scope: "profile", requestedAt: "", finalizeAfter: "2026-01-01T00:00:00Z", finalized: true, profileDeleted: true, cancellable: false } },
   });

@@ -8,10 +8,10 @@ import { CountryFlag } from "../ui/CountryFlag";
 import { OsuLogo } from "../ui/OsuLogo";
 import { useAuth } from "../../lib/auth-context";
 import {
-  fetchMyDataDashboard,
   fetchMyDataFeed,
   fetchMyDataInsights,
   fetchMyDataSkills,
+  fetchMyDataSummary,
   fetchMyDataTopPlays,
   MY_DATA_PAGE_SIZE,
   removeMyTrackedScores,
@@ -130,14 +130,14 @@ function PageShell({ profileTheme = null, customTheme = null, children }: { prof
   );
 }
 
-function HighlightStat({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent: string }) {
+function HighlightStat({ label, value, sub, accent, tallSub }: { label: string; value: string; sub?: string; accent: string; tallSub?: boolean }) {
   return (
     <div className="min-w-0 px-3 py-2.5 sm:px-4">
       <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-osu-l3">{label}</div>
-      <div className="mt-0.5 truncate text-[15px] font-bold leading-tight tabular-nums sm:text-[18px]" style={{ color: accent }} title={value}>{value}</div>
+      <div className="mt-0.5 truncate text-[15px] font-bold leading-tight tabular-nums sm:text-[18px]" style={{ color: accent }} title={value}>{value || "\u00a0"}</div>
       {/* Two lines, not one truncated one: a map name is the whole point of
           the tile it sits under and never fits on a quarter-width line. */}
-      {sub ? <div className="mt-1 line-clamp-2 text-[11px] leading-tight text-osu-f1" title={sub}>{sub}</div> : null}
+      {sub || tallSub ? <div className={`mt-1 line-clamp-2 text-[11px] leading-tight text-osu-f1${tallSub ? " min-h-[2lh]" : ""}`} title={sub}>{sub}</div> : null}
     </div>
   );
 }
@@ -221,6 +221,8 @@ export function MyDataPanel() {
   const [feed, setFeed] = useState<MyDataTrackedPlay[]>([]);
   const [topPlays, setTopPlays] = useState<MyDataTopPlay[]>([]);
   const [feedTab, setFeedTab] = useState<FeedTabId>("tracked");
+  const feedTabRef = useRef(feedTab);
+  feedTabRef.current = feedTab;
   const [feedQuery, setFeedQuery] = useState("");
   const [debouncedFeedQuery, setDebouncedFeedQuery] = useState("");
   const [keyFilter, setKeyFilter] = useState("all");
@@ -260,6 +262,11 @@ export function MyDataPanel() {
     };
   };
   const [loading, setLoading] = useState(true);
+  // What is still on its way after the header has painted.
+  const [pending, setPending] = useState({ tracked: true, top: true, skills: true, insights: true });
+  const loadRunRef = useRef(0);
+  const trackedRequestRef = useRef(0);
+  const topRequestRef = useRef(0);
   const newKeysRef = useRef<Set<string>>(new Set());
   const filterFetchReadyRef = useRef(false);
   const trackedFiltersRef = useRef<MyDataTrackedFeedParams>({ key: "all", mods: "all", archive: "all", sort: "recent_desc" });
@@ -331,50 +338,94 @@ export function MyDataPanel() {
   }, [trackedFilters]);
 
   const load = useCallback(async (options?: { quiet?: boolean }) => {
-    if (!options?.quiet) setLoading(true);
-    // Insights are a second read on purpose: they scan the player's whole ref
-    // history, and the feed shouldn't wait on them to paint.
-    void fetchMyDataInsights().then(setInsights).catch(() => setInsights(null));
-    try {
-      const dashboard = await fetchMyDataDashboard();
-      const next = dashboard.summary;
-      setSummary(next);
-      applyTrackedPage(dashboard.trackedPage);
-      applyTopPage(dashboard.topPlayPage);
-      setSkills(dashboard.skills);
-      filterFetchReadyRef.current = false;
-      if (next?.tracked) {
-        // Default to the tab that actually has something to show.
-        if (dashboard.trackedPage.total === 0 && dashboard.topPlayPage.total > 0) setFeedTab("top");
-      } else {
-        setFeedTab("tracked");
-      }
-    } catch {
-      setSummary(null);
-      setSkills(null);
-      applyTrackedPage({ items: [], total: 0, limit: MY_DATA_PAGE_SIZE, offset: 0 });
-      applyTopPage({ items: [], total: 0, limit: MY_DATA_PAGE_SIZE, offset: 0 });
-      filterFetchReadyRef.current = false;
-    } finally {
-      setLoading(false);
+    const run = ++loadRunRef.current;
+    const current = () => loadRunRef.current === run;
+    const emptyTracked = { items: [], total: 0, limit: MY_DATA_PAGE_SIZE, offset: 0 } satisfies MyDataPage<MyDataTrackedPlay>;
+    const emptyTop = { items: [], total: 0, limit: MY_DATA_PAGE_SIZE, offset: 0 } satisfies MyDataPage<MyDataTopPlay>;
+    if (!options?.quiet) {
+      setLoading(true);
+      setPending({ tracked: true, top: true, skills: true, insights: true });
     }
+    // The header paints from the summary alone. The feed, the top plays and
+    // the skill rating follow, each as it lands.
+    const next = await fetchMyDataSummary().catch(() => null);
+    if (!current()) return;
+    setSummary(next);
+    // The effect that refetches on a filter change also runs when `loading`
+    // flips, and that one run is not a filter change.
+    if (!options?.quiet) filterFetchReadyRef.current = false;
+    setLoading(false);
+    if (!next?.tracked) {
+      trackedRequestRef.current += 1;
+      topRequestRef.current += 1;
+      applyTrackedPage(emptyTracked);
+      applyTopPage(emptyTop);
+      setSkills(null);
+      setInsights(null);
+      setFeedTab("tracked");
+      setPending({ tracked: false, top: false, skills: false, insights: false });
+      return;
+    }
+    const trackedRequest = ++trackedRequestRef.current;
+    const topRequest = ++topRequestRef.current;
+    const trackedPage = fetchMyDataFeed({ data: { pageIndex: 0 } }).catch(() => emptyTracked).then((page) => {
+      // A filter or page change made since then has its own answer coming.
+      if (!current() || trackedRequestRef.current !== trackedRequest) return null;
+      applyTrackedPage(page);
+      setPending((state) => ({ ...state, tracked: false }));
+      return page;
+    });
+    const topPage = fetchMyDataTopPlays({ data: { pageIndex: 0 } }).catch(() => emptyTop).then((page) => {
+      if (!current() || topRequestRef.current !== topRequest) return null;
+      applyTopPage(page);
+      setPending((state) => ({ ...state, top: false }));
+      return page;
+    });
+    void fetchMyDataSkills().catch(() => null).then((value) => {
+      if (!current()) return;
+      setSkills(value);
+      setPending((state) => ({ ...state, skills: false }));
+    });
+    const [tracked, top] = await Promise.all([trackedPage, topPage]);
+    if (!current()) return;
+    // Default to the tab that actually has something to show.
+    if (tracked && top && tracked.total === 0 && top.total > 0 && feedTabRef.current !== "top") {
+      // The page for that tab is already here; the tab change is not a reason to fetch it again.
+      filterFetchReadyRef.current = false;
+      setFeedTab("top");
+    }
+    // Insights go last: they scan the player's whole ref history, and the
+    // plays shouldn't wait behind that.
+    void fetchMyDataInsights().catch(() => null).then((value) => {
+      if (!current()) return;
+      setInsights(value);
+      setPending((state) => ({ ...state, insights: false }));
+    });
   }, [applyTopPage, applyTrackedPage]);
 
   const loadTrackedPage = useCallback(async (pageIndex: number) => {
+    const request = ++trackedRequestRef.current;
     setPageLoading("tracked");
     try {
-      applyTrackedPage(await fetchMyDataFeed({ data: { pageIndex, ...trackedFilters } }));
+      const page = await fetchMyDataFeed({ data: { pageIndex, ...trackedFilters } });
+      if (trackedRequestRef.current !== request) return;
+      applyTrackedPage(page);
+      setPending((state) => (state.tracked ? { ...state, tracked: false } : state));
     } finally {
-      setPageLoading(null);
+      if (trackedRequestRef.current === request) setPageLoading(null);
     }
   }, [applyTrackedPage, trackedFilters]);
 
   const loadTopPage = useCallback(async (pageIndex: number) => {
+    const request = ++topRequestRef.current;
     setPageLoading("top");
     try {
-      applyTopPage(await fetchMyDataTopPlays({ data: { pageIndex, ...topFilters } }));
+      const page = await fetchMyDataTopPlays({ data: { pageIndex, ...topFilters } });
+      if (topRequestRef.current !== request) return;
+      applyTopPage(page);
+      setPending((state) => (state.top ? { ...state, top: false } : state));
     } finally {
-      setPageLoading(null);
+      if (topRequestRef.current === request) setPageLoading(null);
     }
   }, [applyTopPage, topFilters]);
 
@@ -587,7 +638,7 @@ export function MyDataPanel() {
   }, [viewer, summary?.tracked, skillsRefreshing]);
   const highlightStats = useMemo(() => {
     if (!summary) return [];
-    const stats: Array<{ key: string; label: string; value: string; sub?: string; accent: string }> = [];
+    const stats: Array<{ key: string; label: string; value: string; sub?: string; accent: string; tallSub?: boolean }> = [];
     if (summary.highlights.biggestDay) {
       stats.push({
         key: "biggest-day",
@@ -624,10 +675,14 @@ export function MyDataPanel() {
         value: t`${compact(insights.grind.mostPlayed.plays)} plays`,
         sub: insights.grind.mostPlayed.beatmap?.shortLabel ?? insights.grind.mostPlayed.beatmap?.label ?? undefined,
         accent: "#5ab2f2",
+        tallSub: true,
       });
+    } else if (pending.insights && summary.totalScores > 0) {
+      // Its cell is held until insights land, so the row keeps its columns and height.
+      stats.push({ key: "most-played", label: t`Most played`, value: "", accent: "#5ab2f2", tallSub: true });
     }
     return stats;
-  }, [summary, insights]);
+  }, [summary, insights, pending.insights]);
   // One card with separators instead of four floating boxes. The divider rules
   // have to know the column count, since a wrapped 2-column layout needs a rule
   // on top of the second row and no left border where a row starts.
@@ -667,6 +722,8 @@ export function MyDataPanel() {
   }
 
   const username = summary?.username ?? viewer.username;
+  // A player with plays almost always has a rating, so its card and the one under it hold their usual height while they load.
+  const ratedBefore = (summary?.totalScores ?? 0) > 0 || (summary?.topPlayCount ?? 0) > 0;
   const country = summary?.countryCode ?? viewer.countryCode ?? null;
   const tracked = summary?.tracked ?? false;
   const frame = look?.frame ?? null;
@@ -744,7 +801,7 @@ export function MyDataPanel() {
         {tracked && highlightStats.length > 0 ? (
           <div className={`relative grid border-t border-osu-b3/25 [&>*]:border-osu-b3/20 ${highlightGridClass}`}>
             {highlightStats.map((stat) => (
-              <HighlightStat key={stat.key} label={stat.label} value={stat.value} sub={stat.sub} accent={stat.accent} />
+              <HighlightStat key={stat.key} label={stat.label} value={stat.value} sub={stat.sub} accent={stat.accent} tallSub={stat.tallSub} />
             ))}
           </div>
         ) : null}
@@ -831,6 +888,8 @@ export function MyDataPanel() {
                   modes={skillModes}
                   view={activeSkillPlaysView}
                 />
+              ) : (feedTab === "tracked" ? pending.tracked : pending.top) ? (
+                <FeedPlaceholder expected={feedTab === "tracked" ? summary?.totalScores ?? 0 : summary?.topPlayCount ?? 0} />
               ) : feedTab === "tracked" ? (
                 feed.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-osu-b3/30 bg-osu-b4/40 p-8 text-center text-[13px] text-osu-f1">
@@ -895,13 +954,19 @@ export function MyDataPanel() {
                 accent={skillRatingAccent(activeSkillMode)}
                 right={skillModes.length > 1 ? <KeymodeToggle modes={skillModes} active={activeSkillMode?.keyCount ?? null} onChange={setSkillModeKey} /> : undefined}
               >
-                <SkillBreakdownBody
-                  skills={skills}
-                  mode={activeSkillMode}
-                  userId={viewer.id}
-                  own
-                  onSelectDan={activeSkillMode ? (side) => setSelectedDan({ side, keyCount: activeSkillMode.keyCount }) : undefined}
-                />
+                {pending.skills ? (
+                  <div className={`flex items-center justify-center text-osu-f1 ${ratedBefore ? "min-h-[23rem]" : "py-6"}`}>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  </div>
+                ) : (
+                  <SkillBreakdownBody
+                    skills={skills}
+                    mode={activeSkillMode}
+                    userId={viewer.id}
+                    own
+                    onSelectDan={activeSkillMode ? (side) => setSelectedDan({ side, keyCount: activeSkillMode.keyCount }) : undefined}
+                  />
+                )}
               </InsightCard>
               {selectedDan && !noDans ? (
                 <DanEvidenceModal
@@ -913,7 +978,15 @@ export function MyDataPanel() {
                 />
               ) : null}
 
-              {insights ? <PlayDietCard insights={insights} mode={activeSkillMode} /> : null}
+              {insights ? (
+                <PlayDietCard insights={insights} mode={activeSkillMode} />
+              ) : pending.insights && ratedBefore && (pending.skills || activeSkillMode) ? (
+                <InsightCard title={t`What you play`} accent="#5ab2f2">
+                  <div className="flex min-h-[11.5rem] items-center justify-center text-osu-f1">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  </div>
+                </InsightCard>
+              ) : null}
 
               {summary && summary.rhythm.sampleSize > 0 ? (
                 <InsightCard title={t`When you play`} accent="#57aeba" right={summary.rhythm.timezone}>
@@ -1334,6 +1407,27 @@ function PaginationIconButton({ label, disabled, onClick, children }: { label: s
       >
         {children}
       </button>
+  );
+}
+
+/** Holds the first page's space while it loads: rows and pagination the size of the real ones. */
+function FeedPlaceholder({ expected }: { expected: number }) {
+  if (expected <= 0) {
+    return (
+      <div className="flex justify-center py-8 text-osu-f1">
+        <Loader2 className="h-4 w-4 animate-spin" />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-1.5" aria-busy="true">
+      {Array.from({ length: Math.min(expected, MY_DATA_PAGE_SIZE) }, (_, index) => (
+        <div key={index} className="flex items-center rounded-xl border border-transparent bg-osu-b4/55 px-2 py-2 sm:px-3">
+          <div className="h-10 w-16 shrink-0 rounded-md bg-osu-b3/35 sm:h-12 sm:w-20" />
+        </div>
+      ))}
+      {expected > MY_DATA_PAGE_SIZE ? <div className="h-9" /> : null}
+    </div>
   );
 }
 
