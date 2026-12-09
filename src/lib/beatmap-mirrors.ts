@@ -44,15 +44,11 @@ export const BEATMAP_MIRRORS = [
     name: "sayobot",
     url: (beatmapsetId: string) => `https://txy1.sayobot.cn/beatmaps/download/full/${encodeURIComponent(beatmapsetId)}`,
   },
-  // Timing out (catboy) or 404ing every set (nerinyan) as of 2026-10-07.
+  // Timing out as of 2026-10-07. nerinyan, once listed after it, was dropped
+  // 2026-12-09: its download address 404s every set.
   {
     name: "catboy",
     url: (beatmapsetId: string) => `https://catboy.best/d/${encodeURIComponent(beatmapsetId)}`,
-    fallback: true,
-  },
-  {
-    name: "nerinyan",
-    url: (beatmapsetId: string) => `https://api.nerinyan.moe/d/${encodeURIComponent(beatmapsetId)}`,
     fallback: true,
   },
 ] as const satisfies readonly BeatmapMirrorEntry[];
