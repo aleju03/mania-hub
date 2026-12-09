@@ -43,7 +43,9 @@ import { scaledPx } from "#/lib/ui-scale-values";
 
 const SEARCH_PAGE_SIZE = 24;
 const SEARCH_INITIAL_SKELETON_COUNT = 12;
-const SEARCH_DEBOUNCE_MS = 300;
+// Long enough that typing at phone speed sends the finished word, not each
+// half of it (every send queued on the backend's one search thread).
+const SEARCH_DEBOUNCE_MS = 500;
 // Safety valve on the held first fetch: if the saved-sort restore somehow
 // never lands, fetch with the default rather than strand the page on skeletons.
 const SAVED_SORT_RESTORE_TIMEOUT_MS = 1500;
@@ -1725,6 +1727,9 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
     }
     if (awaitingSavedSort) return;
     let cancelled = false;
+    // A superseded search is cancelled, not just ignored: the backend drops
+    // a search nobody is waiting on instead of running it ahead of this one.
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
     fetchLiveMapSearch({
@@ -1762,7 +1767,7 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
       dir: ui.dir,
       page: ui.page,
       pageSize: SEARCH_PAGE_SIZE,
-    })
+    }, controller.signal)
       .then((data) => {
         if (cancelled) return;
         setResult(data);
@@ -1776,6 +1781,7 @@ export function MapSearchSection({ state, onChange, liveBackendEnabled }: Props)
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey, liveBackendEnabled, awaitingSavedSort]);

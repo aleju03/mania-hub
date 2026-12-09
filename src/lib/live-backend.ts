@@ -3464,7 +3464,7 @@ export interface LiveMapCollectionDetail extends LiveMapCollectionSummary {
   newBeatmapIds: number[];
 }
 
-export async function fetchLiveMapSearch(params: LiveMapSearchParams): Promise<LiveMapSearchResult> {
+export async function fetchLiveMapSearch(params: LiveMapSearchParams, signal?: AbortSignal): Promise<LiveMapSearchResult> {
   const query = new URLSearchParams({
     sort: params.sort,
     dir: params.dir,
@@ -3501,7 +3501,7 @@ export async function fetchLiveMapSearch(params: LiveMapSearchParams): Promise<L
   if (params.lnMin != null) query.set("lnMin", String(params.lnMin));
   if (params.lnMax != null) query.set("lnMax", String(params.lnMax));
   if (params.country) query.set("country", params.country);
-  return fetchLiveJson(`/api/snapshots/maps-search?${query.toString()}`);
+  return fetchLiveJson(`/api/snapshots/maps-search?${query.toString()}`, signal ? { signal } : undefined);
 }
 
 /* The search's miss path for a pasted id or link: the backend reads the map
