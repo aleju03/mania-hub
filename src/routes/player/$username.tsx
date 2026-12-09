@@ -2200,6 +2200,33 @@ export function PlayerProfilePage({
   );
   const livePresence = usePlayerPresence(user?.id);
   const isStreaming = usePlayerStreaming(user?.id);
+  // Spectate and the presence line sit beside the avatar while the name and
+  // its links leave room there; once those already reach most of the way down
+  // the avatar (a restricted player's badges and osu! name line), the line
+  // would start past the avatar's foot, so it takes the full width under it.
+  // Judged on the name and links alone, so where it lands never feeds back.
+  const heroAvatarRef = useRef<HTMLButtonElement>(null);
+  const heroNameRef = useRef<HTMLHeadingElement>(null);
+  const heroMetaRef = useRef<HTMLDivElement>(null);
+  const [presenceBelow, setPresenceBelow] = useState(false);
+  const heroHasPresence = Boolean(livePresence || isStreaming);
+  useLayoutEffect(() => {
+    const avatar = heroAvatarRef.current;
+    const name = heroNameRef.current;
+    const meta = heroMetaRef.current;
+    if (!heroHasPresence || !avatar || !name || !meta) return;
+    // From the name's top, not the avatar's: the avatar moves with this
+    // choice (centred or pinned), and measuring from it would flip-flop.
+    const measure = () => {
+      const top = name.getBoundingClientRect().top;
+      const bottom = Math.max(name.getBoundingClientRect().bottom, meta.getBoundingClientRect().bottom);
+      setPresenceBelow(bottom - top >= avatar.getBoundingClientRect().height * 0.75);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const el of [avatar, name, meta]) observer.observe(el);
+    return () => observer.disconnect();
+  }, [heroHasPresence, user?.id]);
 
   if (loadingUser && !user) {
     return <PlayerPageSkeleton tab={tab} onTabChange={handleTabChange} />;
@@ -2364,9 +2391,8 @@ export function PlayerProfilePage({
     setAboutEditing(false);
     return null;
   };
-  // Spectate and what the player is doing in osu!. Beside the avatar it fits
-  // on wide screens; on phones the column there is narrow and already runs
-  // past the avatar, so the row takes the full width under it instead.
+  // Spectate and what the player is doing in osu!; where it goes is
+  // presenceBelow's call (see its measure above).
   const heroPresenceRow = (className: string): ReactNode => (livePresence || isStreaming ? (
     <div className={`flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] ${className}`}>
       {isStreaming ? (
@@ -2717,14 +2743,15 @@ export function PlayerProfilePage({
               a wide frame splits the column: the name stays beside the avatar
               unless it can't fit whole, and the links take the next line. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-5">
-            {/* Pinned to the top: when the column beside it runs taller than
-                the avatar (osu! name line, presence, spectate), centring sank
-                it below the name. A shorter column still centres on it. */}
+            {/* Centred on the column beside it, except when the presence line
+                went under it: the name and links alone can then run past the
+                avatar, and centring would sink it below the name. */}
             <div
-              className="relative flex-shrink-0 self-start [--hero-avatar:84px] sm:[--hero-avatar:124px]"
+              className={`relative flex-shrink-0 [--hero-avatar:84px] sm:[--hero-avatar:124px] ${presenceBelow ? "self-start" : ""}`}
               style={heroFrame ? frameOverhangMargins(heroFrame, "var(--hero-avatar)", "28px", HERO_LEFT_GUTTER) : undefined}
             >
               <button
+                ref={heroAvatarRef}
                 type="button"
                 onClick={() => setAvatarOpen(true)}
                 className="block h-[84px] w-[84px] cursor-pointer overflow-hidden rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.45)] ring-2 ring-white/15 transition duration-150 hover:ring-osu-pink/70 sm:h-[124px] sm:w-[124px]"
@@ -2740,7 +2767,7 @@ export function PlayerProfilePage({
               {heroFrame && <SupporterAvatarFrame frame={heroFrame} userId={profileUserId} name={shown(user.id, user.username)} />}
             </div>
             <div className={`min-w-0 flex-1 basis-[11rem] ${heroFrameWide ? "max-sm:contents" : ""}`}>
-              <h1 className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 ${heroFrameWide ? "max-sm:min-w-auto max-sm:max-w-full max-sm:flex-1 max-sm:basis-0" : ""}`}>
+              <h1 ref={heroNameRef} className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 ${heroFrameWide ? "max-sm:min-w-auto max-sm:max-w-full max-sm:flex-1 max-sm:basis-0" : ""}`}>
                 {/* `truncate` clips at the padding box, and with leading-none the
                     box is tighter than the ink: a capital J overhangs it on the
                     left and below. The padding/-margin pair buys room on every
@@ -2772,14 +2799,14 @@ export function PlayerProfilePage({
                 ) : null}
               </h1>
               <div className={heroFrameWide ? "max-sm:basis-full max-sm:[&>:first-child]:mt-0" : undefined}>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/50">
+              <div ref={heroMetaRef} className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/50">
                 {heroMeta.map((item, index) => (
                   <span key={index} className="inline-flex items-center gap-2">
                     {item}
                   </span>
                 ))}
               </div>
-              {heroPresenceRow("mt-2.5 max-sm:hidden")}
+              {presenceBelow ? null : heroPresenceRow("mt-2.5")}
               {canRename && renameOpen ? (
                 <DisplayNameForm
                   current={user.display_name ?? null}
@@ -2803,7 +2830,7 @@ export function PlayerProfilePage({
               ) : null}
               </div>
             </div>
-            {heroPresenceRow("basis-full sm:hidden")}
+            {presenceBelow ? heroPresenceRow("basis-full") : null}
           </div>
 
           {/* The keycap easter egg stands on the rail below and leans into this
