@@ -1323,10 +1323,12 @@ export function Nav() {
         style={{ top: scaledPx(60) }}
         aria-hidden={!menuOpen}
       />
-      {/* Drawer panel */}
+      {/* Drawer panel. Closed, it is invisible as well as moved off screen:
+          browsers without the CSS translate property (Chrome < 104) ignore
+          translate-x-full and left it covering the page. */}
       <div
-        className={`fixed top-[60px] right-0 h-[calc(100dvh-60px)] w-64 bg-osu-b5 z-[60] lg:hidden border-l border-osu-b3/30 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] transform-gpu will-change-transform transition-transform duration-250 ease-out ${
-          menuOpen ? "translate-x-0" : "translate-x-full pointer-events-none"
+        className={`fixed top-[60px] right-0 h-[calc(100dvh-60px)] w-64 bg-osu-b5 z-[60] lg:hidden border-l border-osu-b3/30 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] transform-gpu will-change-transform transition-[transform,translate,visibility] duration-250 ease-out ${
+          menuOpen ? "translate-x-0" : "invisible translate-x-full pointer-events-none"
         }`}
         aria-hidden={!menuOpen}
       >

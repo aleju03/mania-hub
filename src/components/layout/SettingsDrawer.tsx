@@ -52,8 +52,8 @@ export function SettingsDrawer({ open, onClose, onBackdropClose }: SettingsDrawe
         aria-hidden={!open}
       />
       <div
-        className={`fixed top-[60px] right-0 bottom-0 z-[60] w-[min(420px,90vw)] border-l border-osu-b3/30 bg-osu-b5 transform-gpu will-change-transform transition-transform duration-250 ease-out ${
-          open ? "translate-x-0" : "translate-x-full pointer-events-none"
+        className={`fixed top-[60px] right-0 bottom-0 z-[60] w-[min(420px,90vw)] border-l border-osu-b3/30 bg-osu-b5 transform-gpu will-change-transform transition-[transform,translate,visibility] duration-250 ease-out ${
+          open ? "translate-x-0" : "invisible translate-x-full pointer-events-none"
         }`}
         // Only the open drawer claims the modal role: it stays mounted off
         // screen, and anything that asks the page whether a dialog is open
