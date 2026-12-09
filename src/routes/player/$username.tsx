@@ -2364,6 +2364,27 @@ export function PlayerProfilePage({
     setAboutEditing(false);
     return null;
   };
+  // Spectate and what the player is doing in osu!. Beside the avatar it fits
+  // on wide screens; on phones the column there is narrow and already runs
+  // past the avatar, so the row takes the full width under it instead.
+  const heroPresenceRow = (className: string): ReactNode => (livePresence || isStreaming ? (
+    <div className={`flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] ${className}`}>
+      {isStreaming ? (
+        <>
+          <Link
+            to="/player/$username/live"
+            params={{ username: String(user.id) }}
+            className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-osu-pink-light hover:brightness-110"
+          >
+            <SpectateIcon />
+            <Trans>Spectate</Trans>
+          </Link>
+          {livePresence ? <span className="h-3 w-px shrink-0 bg-white/15" /> : null}
+        </>
+      ) : null}
+      {livePresence ? <PresenceLine presence={livePresence} inline /> : null}
+    </div>
+  ) : null);
   const heroMeta: ReactNode[] = user.account_status ? [
     <span key="status" className="rounded-full bg-osu-red/20 px-2 py-0.5 font-semibold text-osu-red-light">
       {user.account_status === "restricted" ? <Trans>Restricted on osu!</Trans> : <Trans>Not on osu! anymore</Trans>}
@@ -2758,24 +2779,7 @@ export function PlayerProfilePage({
                   </span>
                 ))}
               </div>
-              {livePresence || isStreaming ? (
-                <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
-                  {isStreaming && user ? (
-                    <>
-                      <Link
-                        to="/player/$username/live"
-                        params={{ username: String(user.id) }}
-                        className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-osu-pink-light hover:brightness-110"
-                      >
-                        <SpectateIcon />
-                        <Trans>Spectate</Trans>
-                      </Link>
-                      {livePresence ? <span className="h-3 w-px shrink-0 bg-white/15" /> : null}
-                    </>
-                  ) : null}
-                  {livePresence ? <PresenceLine presence={livePresence} inline /> : null}
-                </div>
-              ) : null}
+              {heroPresenceRow("mt-2.5 max-sm:hidden")}
               {canRename && renameOpen ? (
                 <DisplayNameForm
                   current={user.display_name ?? null}
@@ -2799,6 +2803,7 @@ export function PlayerProfilePage({
               ) : null}
               </div>
             </div>
+            {heroPresenceRow("basis-full sm:hidden")}
           </div>
 
           {/* The keycap easter egg stands on the rail below and leans into this
