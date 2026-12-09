@@ -2759,7 +2759,7 @@ export function PlayerProfilePage({
                 ))}
               </div>
               {livePresence || isStreaming ? (
-                <div className="mt-2.5 flex min-w-0 items-center gap-x-2.5 text-[13px]">
+                <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
                   {isStreaming && user ? (
                     <>
                       <Link
@@ -2773,7 +2773,7 @@ export function PlayerProfilePage({
                       {livePresence ? <span className="h-3 w-px shrink-0 bg-white/15" /> : null}
                     </>
                   ) : null}
-                  {livePresence ? <PresenceLine presence={livePresence} className="min-w-0 flex-1" /> : null}
+                  {livePresence ? <PresenceLine presence={livePresence} inline /> : null}
                 </div>
               ) : null}
               {canRename && renameOpen ? (

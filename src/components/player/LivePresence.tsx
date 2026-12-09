@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
 
@@ -57,15 +57,18 @@ export function SpectateIcon({ className = "h-[15px] w-[15px]" }: { className?: 
   );
 }
 
-/** The profile line: state, the map (linked when osu! has it) and the mods. */
-export function PresenceLine({ presence, className = "mt-2.5", wrap = false }: { presence: CompanellaPresence; className?: string; wrap?: boolean }) {
+/** The profile line: state, the map (linked when osu! has it) and the mods.
+ * `inline` renders the pieces without a box of their own, so they flow in the
+ * caller's wrapping row (the profile hero puts Spectate in front of them). */
+export function PresenceLine({ presence, className = "mt-2.5", wrap = false, inline = false }: { presence: CompanellaPresence; className?: string; wrap?: boolean; inline?: boolean }) {
   const label = useStateLabel(presence);
   const fit = wrap ? "break-words" : "truncate";
   const beatmap = presence.beatmap;
   // A client can send NM for a play without mods; it is not a mod.
   const mods = presence.mods.filter((mod) => mod !== "NM");
+  const Box = inline ? Fragment : "div";
   return (
-    <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] ${className}`}>
+    <Box {...(inline ? {} : { className: `flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] ${className}` })}>
       <span className="shrink-0 font-semibold text-osu-green-light">{label}</span>
       {beatmap ? (
         beatmap.id ? (
@@ -93,7 +96,7 @@ export function PresenceLine({ presence, className = "mt-2.5", wrap = false }: {
           ))}
         </span>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
