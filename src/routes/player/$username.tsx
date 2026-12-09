@@ -2696,8 +2696,11 @@ export function PlayerProfilePage({
               a wide frame splits the column: the name stays beside the avatar
               unless it can't fit whole, and the links take the next line. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-5">
+            {/* Pinned to the top: when the column beside it runs taller than
+                the avatar (osu! name line, presence, spectate), centring sank
+                it below the name. A shorter column still centres on it. */}
             <div
-              className="relative flex-shrink-0 [--hero-avatar:84px] sm:[--hero-avatar:124px]"
+              className="relative flex-shrink-0 self-start [--hero-avatar:84px] sm:[--hero-avatar:124px]"
               style={heroFrame ? frameOverhangMargins(heroFrame, "var(--hero-avatar)", "28px", HERO_LEFT_GUTTER) : undefined}
             >
               <button
