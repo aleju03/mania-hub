@@ -1,4 +1,5 @@
 import { ShaderMount } from "@paper-design/shaders";
+import { releaseGlCanvas, takeGlCanvas } from "./gl-pool";
 
 /* Name styles draw through ShaderMount (@paper-design/shaders, Apache-2.0).
    Its constructor compiles and links its program and asks the GPU at once
@@ -263,13 +264,16 @@ function adoptProgram<T>(gl: WebGL2RenderingContext, program: WebGLProgram, cons
 export async function mountShaderInBackground(isCancelled: () => boolean, ...args: MountArgs): Promise<ShaderMount | null> {
   const [host, fragment, , attributes] = args;
   const doc = host.ownerDocument;
-  const canvas = doc.createElement("canvas");
+  // from the pool, with its context already made (gl-pool.ts); hand it back
+  // with releaseShaderCanvas once the mount is disposed. One that must keep
+  // its drawing between frames (a still being taken) gets its own.
+  const canvas = attributes?.preserveDrawingBuffer ? doc.createElement("canvas") : takeGlCanvas("scene");
   const gl = canvas.getContext("webgl2", attributes);
   if (!gl) return isCancelled() ? null : new ShaderMount(...args);
   const program = await buildInBackground(gl, fragment, isCancelled);
   if (isCancelled()) {
     if (program) gl.deleteProgram(program);
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    releaseGlCanvas(canvas);
     return null;
   }
   const create = doc.createElement.bind(doc);
@@ -281,4 +285,10 @@ export async function mountShaderInBackground(isCancelled: () => boolean, ...arg
     // only the constructor's own createElement("canvas") may get it
     if (doc.createElement === handOver) delete (doc as unknown as Record<string, unknown>).createElement;
   }
+}
+
+/* Gives a disposed mount's canvas back to the pool (or loses its context,
+   for a canvas ShaderMount made itself). Call it after `mount.dispose()`. */
+export function releaseShaderCanvas(mount: ShaderMount) {
+  releaseGlCanvas(mount.canvasElement);
 }

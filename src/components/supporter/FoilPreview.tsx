@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { cardOverlayFragmentShader } from "../player/maniacard3d/cardShaders";
 import { supporterFoilIndex, type SupporterFoilId } from "../../lib/supporter-foils";
 import { takeGpuSlot } from "../../lib/gpu-queue";
+import { takeGlCanvas } from "../../lib/gl-pool";
 
 /* A live swatch of a supporter foil: the card's own overlay shader on a blank
    card, without the tier's sparkle, its light circling, or following the pointer while it is over the
@@ -73,7 +74,8 @@ function setUp(): Shared | null | undefined {
   if (shared !== undefined) return shared;
   if (!building) {
     if (!takeGpuSlot()) return undefined;
-    const canvas = document.createElement("canvas");
+    // from the pool, with its context already made (gl-pool.ts)
+    const canvas = takeGlCanvas("foil");
     const gl = canvas.getContext("webgl", { premultipliedAlpha: false, alpha: true, antialias: false });
     if (!gl) return (shared = null);
     const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);

@@ -31,7 +31,8 @@ export function mirrorGlCanvas(gl: HTMLCanvasElement): GlMirror {
   return {
     canvas,
     copy() {
-      if (!view) return;
+      // (a GL canvas sized to a box that has collapsed has nothing to copy, and drawImage throws on it)
+      if (!view || !gl.width || !gl.height) return;
       if (canvas.width !== gl.width || canvas.height !== gl.height) {
         canvas.width = gl.width;
         canvas.height = gl.height;

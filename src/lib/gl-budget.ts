@@ -92,7 +92,7 @@ function settle() {
    context while this is true and dispose it (freeing the context) when it
    turns false. `low` marks pieces that give way to bigger ones. The element
    behind `ref` may be swapped (a canvas remade after holding a context). */
-export function useWebGlSlot(ref: RefObject<HTMLElement | null>, { enabled = true, low = false }: { enabled?: boolean; low?: boolean } = {}): boolean {
+export function useWebGlSlot(ref: RefObject<HTMLElement | null>, { enabled = true, low = false, always = false }: { enabled?: boolean; low?: boolean; /** Holds its slot wherever it is on the page, for a piece set up ahead of being scrolled to. Desktop only: a phone has too few slots to park one. */ always?: boolean } = {}): boolean {
   const [live, setLive] = useState(false);
   const watchRef = useRef<{ watch(element: HTMLElement | null): void } | null>(null);
 
@@ -100,12 +100,13 @@ export function useWebGlSlot(ref: RefObject<HTMLElement | null>, { enabled = tru
     if (!enabled) return;
     const holder: Holder = { near: false, lastNear: 0, live: false, waiting: false, low, losses: 0, set: setLive };
     holders.add(holder);
+    const parked = always && limit() === DESKTOP_LIMIT;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let watched: HTMLElement | null = null;
     const watcher = new IntersectionObserver((entries) => {
       const entry = entries[entries.length - 1];
       if (entry.target !== watched) return;
-      holder.near = entry.isIntersecting;
+      holder.near = parked || entry.isIntersecting;
       holder.lastNear = performance.now();
       if (holder.near && !holder.live) holder.waiting = true;
       settle();
@@ -147,7 +148,7 @@ export function useWebGlSlot(ref: RefObject<HTMLElement | null>, { enabled = tru
       setLive(false);
       if (holder.live) settle();
     };
-  }, [ref, enabled, low]);
+  }, [ref, enabled, low, always]);
 
   // follow the element if the component swapped it
   useEffect(() => {

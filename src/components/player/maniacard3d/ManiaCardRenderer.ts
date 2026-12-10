@@ -27,6 +27,8 @@ import { CARD_ASPECT, clamp, resolveQualityProfile, type QualityProfile } from "
 import type { ManiaCardReadyData } from "./types";
 import { supporterFoilIndex, type SupporterFoilId } from "#/lib/supporter-foils";
 import { mirrorGlCanvas, type GlMirror } from "#/lib/gl-mirror";
+import { discardGlCanvas, releaseGlCanvas, takeGlCanvas } from "#/lib/gl-pool";
+import { isScrolling } from "#/lib/gpu-queue";
 import type { SupporterCardSleeveId } from "#/lib/supporter-pack-style";
 import { buildCardSleeve, sleeveFit, sleeveReach, type CardSleeveMeshes } from "./cardSleeve";
 import { CARD_WORLD_HEIGHT } from "./cardGeometry";
@@ -60,6 +62,10 @@ export interface ManiaCardRendererOptions {
   continuousIdle?: boolean;
   // Antialiasing and up to 2x on phones, for a card shown alone.
   sharp?: boolean;
+  // For a card that sits in a page people scroll: its first draw, which
+  // compiles its shaders, waits until the page has stopped scrolling. Not for
+  // a card a gesture reveals (a pack opening), where it must show at once.
+  calmFirstDraw?: boolean;
   // Start with the card back facing the camera; playRevealFlip() spins it
   // front-side-out. Used by the pack opening reveal.
   startFaceDown?: boolean;
@@ -132,6 +138,8 @@ export class ManiaCardRenderer {
   private readonly mirror: GlMirror;
   private readonly gyroEnabled: boolean;
   private readonly onReady?: () => void;
+  private readonly calmFirstDraw: boolean;
+  private drawnOnce = false;
   private readonly onError?: (error: unknown) => void;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(CAMERA_FOV_DEG, 5 / 7, 0.1, 100);
@@ -172,6 +180,7 @@ export class ManiaCardRenderer {
   private halo: CardHaloMesh | null = null;
   private lastDrawAt = 0;
   private compiledOnce = false;
+  private compiling = false;
   /* Cards painted ahead by prepare(), by their data. */
   private readonly prepared = new Map<string, { textures: Promise<CardTextureSet>; now: () => void }>();
   private fitting = false;
@@ -194,6 +203,7 @@ export class ManiaCardRenderer {
     this.host = options.host;
     this.gyroEnabled = options.mobile && options.gyro !== false;
     this.onReady = options.onReady;
+    this.calmFirstDraw = options.calmFirstDraw === true;
     this.onError = options.onError;
     this.quality = resolveQualityProfile({
       mobile: options.mobile,
@@ -203,6 +213,10 @@ export class ManiaCardRenderer {
       sharp: options.sharp,
     });
     this.renderer = new WebGLRenderer({
+      // from the pool, with its context already made (gl-pool.ts), where the
+      // pool's canvases are what this card would ask for. A card in a page
+      // gets the kind that compiles in the background.
+      canvas: this.quality.antialias ? takeGlCanvas(options.calmFirstDraw ? "card" : "scene") : undefined,
       antialias: this.quality.antialias,
       alpha: true,
       // One card's worth of drawing: the integrated GPU is plenty, and asking
@@ -318,11 +332,16 @@ export class ManiaCardRenderer {
     // every "Next card".
     if (!this.compiledOnce && this.renderer.getContext().getExtension("KHR_parallel_shader_compile")) {
       this.compiledOnce = true;
+      // Nothing draws meanwhile: a frame asked for before the compile is done
+      // (a resize, the back arriving, the window coming forward) would wait
+      // on the GPU for the rest of it, which is the stall this avoids.
+      this.compiling = true;
       try {
         await this.renderer.compileAsync(this.scene, this.camera);
       } catch {
         // The first render compiles them the usual way.
       }
+      this.compiling = false;
     }
     if (this.disposed || requestId !== this.dataRequestId) return;
     this.start();
@@ -613,6 +632,7 @@ export class ManiaCardRenderer {
     for (const entry of this.prepared.values()) void entry.textures.then((textures) => textures.dispose(), () => {});
     this.prepared.clear();
     const renderer = this.renderer;
+    const calm = this.calmFirstDraw;
     const canvas = this.mirror.canvas;
     this.textures = null;
     this.backOverrideTexture = null;
@@ -630,12 +650,20 @@ export class ManiaCardRenderer {
         const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
         for (const material of materials) material.dispose();
       });
+      // what three still holds on the GPU, read before its own dispose clears the count
+      // (`info` is three's own count; the typings used here leave it out)
+      const info = (renderer as unknown as { info?: { memory: { textures: number; geometries: number }; programs: unknown[] | null } }).info;
+      const clean = info != null && info.memory.textures === 0 && info.memory.geometries === 0 && (info.programs?.length ?? 0) === 0;
       renderer.dispose();
       // dispose() alone leaves the WebGL context alive until the canvas is
       // garbage collected. Lingering contexts count against the browser's
       // per-page cap (~16), and hitting it force-loses the oldest live
-      // context, which is the long-lived pack scene singleton.
-      renderer.forceContextLoss();
+      // context, which is the long-lived pack scene singleton. A card in a
+      // page that left nothing behind hands its canvas back for the next one
+      // (the page's own card coming back into view); any other is lost, since
+      // pages make and drop cards by the dozen.
+      if (calm && clean) releaseGlCanvas(renderer.domElement);
+      else discardGlCanvas(renderer.domElement);
     }, options.deferGpuRelease === true);
   }
 
@@ -659,11 +687,19 @@ export class ManiaCardRenderer {
     const tick = (time: number) => {
       if (this.disposed) return;
       this.frameId = null;
+      // The first draw compiles the card's shaders, which holds the page for
+      // a moment (close to 200 ms measured on a desktop GPU): it waits for the
+      // page to stop scrolling, where a later frame would be felt.
+      if (this.compiling || (this.calmFirstDraw && !this.drawnOnce && isScrolling())) {
+        this.start();
+        return;
+      }
       if (this.onlyIdling() && time - this.lastDrawAt < IDLE_FRAME_MS) {
         this.start();
         return;
       }
       this.lastDrawAt = time;
+      this.drawnOnce = true;
       if (this.tick(time * 0.001)) this.start();
     };
     this.frameId = requestAnimationFrame(tick);

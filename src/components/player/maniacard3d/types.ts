@@ -26,6 +26,10 @@ export interface ManiaCardPanelProps {
   supporterLookOverride?: SupporterLook | null;
   /** False leaves out the rating and next-tier progress beside the card. */
   showTierProgress?: boolean;
+  /** Sets the card up as soon as its data is in, wherever it is on the page,
+      and holds it still until it is scrolled to: for a page that shows it far
+      down, so its shaders compile while the page loads and not on arrival. */
+  eager?: boolean;
   /** The case the card is kept in (a supporter's sleeve), drawn around it in 3D. */
   sleeve?: SupporterCardSleeveId | null;
 }

@@ -10,7 +10,7 @@ import { mirrorShaderMount } from "./gl-mirror";
 
 import type { ShaderNameStyle } from "./supporter-name-styles";
 import { queueGpuWork } from "./gpu-queue";
-import { mountShaderInBackground } from "./name-shader-warmup";
+import { mountShaderInBackground, releaseShaderCanvas } from "./name-shader-warmup";
 
 /* Live WebGL looks for a name tag, drawn over a supporter's name where it is
    big (the profile hero, the /supporter preview). Chrome and molten gold run
@@ -654,9 +654,8 @@ export function mountNameShader(span: HTMLElement, host: HTMLElement, style: Sha
       void mountShaderInBackground(() => disposed || mount !== null, host, built.shader, uniforms, { premultipliedAlpha: true }, still ? 0 : 1, 3, 2, undefined, built.mipmaps).then((made) => {
         if (!made) return;
         if (disposed || mount) {
-          const gl = made.canvasElement.getContext("webgl2");
           made.dispose();
-          gl?.getExtension("WEBGL_lose_context")?.loseContext();
+          releaseShaderCanvas(made);
           return;
         }
         mount = made;
@@ -691,11 +690,13 @@ export function mountNameShader(span: HTMLElement, host: HTMLElement, style: Sha
     unqueue?.();
     observer.disconnect();
     // dispose() leaves the context to the garbage collector, and a page that
-    // swaps names fast runs into the browser's cap of live contexts first
-    const gl = mount?.canvasElement.getContext("webgl2");
+    // swaps names fast runs into the browser's cap of live contexts first:
+    // the canvas goes back to the pool for the next name (gl-pool.ts)
     unmirror?.();
-    mount?.dispose();
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    if (mount) {
+      mount.dispose();
+      releaseShaderCanvas(mount);
+    }
   };
 }
 

@@ -564,7 +564,7 @@ export function CardShowcase() {
     <div ref={ref} className="grid items-center gap-5 sm:grid-cols-[minmax(0,270px)_minmax(0,1fr)]">
       <div className="mx-auto w-full max-w-[270px]">
         {card ? (
-          <ManiaCard3DPanel user={card.user} scores={card.scores} loading={false} isOwnProfile supporterLookOverride={look} showTierProgress={false} />
+          <ManiaCard3DPanel user={card.user} scores={card.scores} loading={false} isOwnProfile supporterLookOverride={look} showTierProgress={false} eager />
         ) : card === undefined ? (
           <div className="aspect-[5/7] animate-pulse rounded-xl bg-osu-b6" />
         ) : (

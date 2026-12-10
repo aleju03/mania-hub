@@ -6,6 +6,8 @@ import { createMapleLeaves } from "./profile-theme-maple";
 import { PROFILE_THEME_MAIN, PROFILE_THEME_PRELUDE, PROFILE_THEME_SHADERS, PROFILE_THEME_VERTEX } from "./profile-theme-shaders";
 import { HIGHWAY_MAX_LANES, type HighwayChart, type HighwayNotes, type HighwayPlay, type SupporterProfileThemeId } from "./supporter-profile-themes";
 import { takeGpuSlot } from "./gpu-queue";
+import { discardGlCanvas, glPoolOn, takeGlCanvas } from "./gl-pool";
+import { allowParallelCompile } from "./webgl-hygiene";
 import { corsImageUrl } from "./cors-image-url";
 
 /* Runs the profile theme backdrops (profile-theme-shaders.ts). Loaded on
@@ -119,7 +121,7 @@ class ThemeContext {
   /* Custom themes' images by URL once loaded, with their size; null while loading or if it failed. */
   private images = new Map<string, { texture: WebGLTexture; width: number; height: number } | null>();
   /* Called once a custom theme's image has loaded, so a still drawn before it can be drawn again. */
-  onImageLoaded: (() => void) | null = null;
+  readonly imageListeners = new Set<() => void>();
 
   constructor(readonly gl: WebGL2RenderingContext) {
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
@@ -205,7 +207,7 @@ class ThemeContext {
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
           gl.activeTexture(gl.TEXTURE0);
           this.images.set(url, { texture, width: image.naturalWidth, height: image.naturalHeight });
-          this.onImageLoaded?.();
+          for (const listener of this.imageListeners) listener();
         };
         image.src = corsImageUrl(url);
       }
@@ -701,6 +703,52 @@ const PROBE_TARGET_MS = 12;
 /* A context lost this soon after a custom theme went full size counts as its crash, ms. */
 const LOSS_BLAME_MS = 10_000;
 
+/* Where canvases are pooled (gl-pool.ts), one context draws every backdrop on
+   the page: each sizes the canvas to itself, draws and copies its frame off
+   in the same breath, so two on screen take turns within a frame. A theme's
+   program is then compiled once however many backdrops show it, and a second
+   backdrop (the one a theme change reveals, another stage further down) costs
+   no new context. It stays for the next page's backdrop, unless a custom
+   theme left its program and images on it. Phones keep a context each. */
+interface BackdropGl {
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  context: ThemeContext;
+  users: number;
+  custom: boolean;
+}
+let sharedBackdrop: BackdropGl | null = null;
+
+function acquireBackdrop(): BackdropGl | null {
+  if (sharedBackdrop && !sharedBackdrop.gl.isContextLost()) {
+    sharedBackdrop.users++;
+    return sharedBackdrop;
+  }
+  const canvas = takeGlCanvas("backdrop");
+  const gl = webgl2(canvas);
+  if (!gl) return null;
+  // themes are many and heavy to compile: this context keeps the background compile (webgl-hygiene.ts)
+  allowParallelCompile(gl);
+  const made: BackdropGl = { canvas, gl, context: new ThemeContext(gl), users: 1, custom: false };
+  if (glPoolOn()) {
+    sharedBackdrop = made;
+    canvas.addEventListener("webglcontextlost", () => {
+      if (sharedBackdrop === made) sharedBackdrop = null;
+    }, { once: true });
+  }
+  return made;
+}
+
+function releaseBackdrop(backdrop: BackdropGl) {
+  backdrop.users--;
+  if (backdrop.users > 0) return;
+  if (sharedBackdrop === backdrop) {
+    if (!backdrop.custom && !backdrop.gl.isContextLost()) return;
+    sharedBackdrop = null;
+  }
+  discardGlCanvas(backdrop.canvas);
+}
+
 export interface ProfileBackdrop {
   setTheme(theme: BackdropTheme): void;
   setNotes(notes: HighwayNotes | null): void;
@@ -724,15 +772,17 @@ export function mountProfileBackdrop(
   } = {},
 ): ProfileBackdrop | null {
   // drawn off the page; the page shows a 2D copy (gl-mirror.ts), which never paints a lost context's white box
-  const canvas = document.createElement("canvas");
-  const gl = webgl2(canvas);
-  if (!gl) return null;
+  const backdrop = acquireBackdrop();
+  if (!backdrop) return null;
+  const { canvas, gl, context } = backdrop;
   const mirror = mirrorGlCanvas(canvas);
   const shownCanvas = mirror.canvas;
   shownCanvas.setAttribute("aria-hidden", "true");
   shownCanvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s ease";
   host.appendChild(shownCanvas);
-  const context = new ThemeContext(gl);
+  /* A custom theme brings its own program and images, which would pile up on
+     a context that is kept: one that drew any is let go once it is free. */
+  if (typeof initial !== "string") backdrop.custom = true;
   const still = reducedMotion();
   const start = performance.now();
   let theme = initial;
@@ -932,9 +982,10 @@ export function mountProfileBackdrop(
   window.addEventListener("pagehide", onPageHide);
 
   // a still drawn before the theme's images arrived shows blanks in their place
-  context.onImageLoaded = () => {
+  const onImageLoaded = () => {
     if (still && !stillFrame && !disposed) renderStill();
   };
+  context.imageListeners.add(onImageLoaded);
 
   if (still) renderStill();
   else {
@@ -945,6 +996,7 @@ export function mountProfileBackdrop(
   return {
     setTheme(next) {
       if (themeKey(next) === themeKey(theme)) return;
+      if (typeof next !== "string") backdrop.custom = true;
       // a heavy theme times itself again, and the next one starts from full
       // rather than from the heavy one's share
       if (typeof next === "string" && !gaveUp && (heavyTheme(next) || heavyTheme(theme))) {
@@ -990,10 +1042,10 @@ export function mountProfileBackdrop(
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       window.removeEventListener("pagehide", onPageHide);
-      context.onImageLoaded = null;
+      context.imageListeners.delete(onImageLoaded);
       mirror.dispose();
       shownCanvas.remove();
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      releaseBackdrop(backdrop);
     },
   };
 }
@@ -1037,6 +1089,7 @@ function sharedContext() {
     shared = null;
     return shared;
   }
+  allowParallelCompile(gl);
   const entry = { canvas, context: new ThemeContext(gl) };
   canvas.addEventListener("webglcontextlost", () => {
     if (shared === entry) dropSharedContext();

@@ -7,6 +7,8 @@
    compiles inside draw loops take a slot with `takeGpuSlot`, which spaces them
    out the same way. */
 
+import { glPoolBusy } from "./gl-pool";
+
 const SLOT_GAP_MS = 40;
 /* Nothing heavy starts until the page has been still this long. */
 const SCROLL_QUIET_MS = 220;
@@ -61,7 +63,8 @@ export function isScrolling(): boolean {
    frames and the page isn't being scrolled. */
 export function takeGpuSlot(): boolean {
   const now = performance.now();
-  if (now - lastHeavy < SLOT_GAP_MS || isScrolling()) return false;
+  // (nor while a pooled canvas is taking its one-time stall: a step that asks the GPU anything would wait it out)
+  if (now - lastHeavy < SLOT_GAP_MS || isScrolling() || glPoolBusy()) return false;
   lastHeavy = now;
   return true;
 }

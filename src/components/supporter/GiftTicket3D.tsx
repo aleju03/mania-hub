@@ -6,6 +6,7 @@ import { useWebGlSlot } from "../../lib/gl-budget";
 import { mirrorGlCanvas } from "../../lib/gl-mirror";
 import { drawFiltered } from "../../lib/canvas";
 import { queueGpuWork } from "../../lib/gpu-queue";
+import { releaseGlCanvas, takeGlCanvas } from "../../lib/gl-pool";
 
 /* The gift ticket on /support as a real object: a thick ticket in 3D with its
    two notches and a gap where it tears, floating and swaying, tipping toward
@@ -225,7 +226,9 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
   useEffect(() => {
     repaintRef.current?.();
   }, [labels.gift, labels.title, labels.days]);
-  const glSlot = useWebGlSlot(hostRef);
+  // held from the start (on desktop), so it is built and warmed while the
+  // page loads and drops in the moment it is scrolled to
+  const glSlot = useWebGlSlot(hostRef, { always: true });
 
   useEffect(() => {
     const host = hostRef.current;
@@ -241,9 +244,12 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
     const build = (THREE: typeof import("three")) => {
       if (disposed) return;
       let renderer: InstanceType<typeof THREE.WebGLRenderer>;
+      // its canvas comes from the pool, with its context already made (gl-pool.ts)
+      const glCanvas = takeGlCanvas("scene");
       try {
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+        renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true, powerPreference: "low-power" });
       } catch {
+        releaseGlCanvas(glCanvas);
         setFailed(true);
         return;
       }
@@ -377,6 +383,8 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
       resize();
 
       let visible = false;
+      // set once its programs and pictures are on the GPU (the warm steps below)
+      let warmed = false;
       let entered = 0;
       let scramble = 0;
       // Where the ticket is turned to and how fast it turns (radians, radians a second).
@@ -384,13 +392,15 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
       const vel = { x: 0, y: 0 };
       const hover = { x: 0, y: 0, tx: 0, ty: 0 };
       let drag: { id: number; x: number; y: number; at: number; moved: number } | null = null;
+      const enter = () => {
+        if (!visible || !warmed || entered) return;
+        entered = performance.now();
+        scramble = entered + SCRAMBLE_DELAY_MS;
+      };
       const watcher = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
         foilSource.setVisible(visible);
-        if (visible && !entered) {
-          entered = performance.now();
-          scramble = entered + SCRAMBLE_DELAY_MS;
-        }
+        enter();
         if (visible) queue();
       }, { threshold: 0.25 });
       watcher.observe(host);
@@ -464,6 +474,26 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
       host.addEventListener("pointercancel", onUp);
       host.addEventListener("pointerleave", onLeave);
 
+      // Its programs and its three big pictures go to the GPU now, a step per
+      // quiet moment, and it draws nothing until they are there: the frame it
+      // first shows on (often mid-scroll) has nothing left to compile or
+      // upload. Its drop-in starts then, not while it waited.
+      const [bodyMesh, stubMesh] = ticket.children;
+      const warm = [
+        () => renderer.initTexture(faceTexture),
+        () => renderer.initTexture(backTexture),
+        () => renderer.initTexture(foilTexture),
+        () => renderer.compile(bodyMesh, camera, scene),
+        () => renderer.compile(stubMesh, camera, scene),
+        () => {
+          warmed = true;
+          enter();
+          queue();
+        },
+      ].map((step) => queueGpuWork(() => {
+        if (!disposed) step();
+      }));
+
       let frame = 0;
       let last = performance.now();
       const start = last;
@@ -471,15 +501,18 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
         if (!frame && !disposed) frame = requestAnimationFrame(tick);
       };
       let foilDrawn = -1;
+      let rolledAt = 0;
       const tick = (now: number) => {
         frame = 0;
-        if (disposed || !visible) return;
+        if (disposed || !visible || !warmed) return;
         const time = (now - start) / 1000;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
 
         // The code: random characters until each lands in turn, each landing flashing its slot.
-        if (scramble && now >= scramble) {
+        // Each roll repaints the whole face and uploads it again, so it rolls 25 times a second, not 60.
+        if (scramble && now >= scramble && now - rolledAt >= 40) {
+          rolledAt = now;
           const landed = Math.floor((now - scramble) / LAND_MS);
           chars = Array.from(CODE, (ch, i) => (i < landed ? ch : CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)])).join("");
           flashes = Array.from(CODE, (_, i) => (i < landed ? Math.max(0, 1 - (now - scramble - (i + 1) * LAND_MS) / 350) : 0));
@@ -538,6 +571,7 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
 
       cleanup = () => {
         repaintRef.current = null;
+        warm.forEach((cancel) => cancel());
         cancelAnimationFrame(frame);
         watcher.disconnect();
         resizer.disconnect();
@@ -555,11 +589,11 @@ export function GiftTicket3D({ fallback }: { fallback: ReactNode }) {
         faceTexture.dispose();
         backTexture.dispose();
         foilTexture.dispose();
-        // off the page first, so the lost context never paints its white box
         mirror.dispose();
         canvas.remove();
         renderer.dispose();
-        renderer.forceContextLoss();
+        // back to the pool for the next piece, rather than lost
+        releaseGlCanvas(glCanvas);
       };
     };
     return () => {

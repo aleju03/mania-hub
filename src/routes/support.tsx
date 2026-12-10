@@ -32,6 +32,8 @@ import { SUPPORTER_NAME_FONTS } from "../lib/supporter-name-fonts";
 import { SUPPORTER_RANKS } from "../lib/supporter-ranks";
 import { SupporterRankShowcase } from "../components/supporter/SupporterRankBadge";
 import { SUPPORTER_FOILS } from "../lib/supporter-foils";
+import { prewarmGlPool, trimGlPool } from "../lib/gl-pool";
+import { useAuth } from "../lib/auth-context";
 
 /* What supporting is and what it brings, for anyone: every perk with the
    real thing it draws beside it, how paying turns into supporter time, and
@@ -49,6 +51,20 @@ export const Route = createFileRoute("/support")({
   },
   component: SupportPage,
 });
+
+/* Every WebGL canvas the page's pictures will draw on, made in one go before
+   any of them has compiled a shader (gl-pool.ts): the seven live names, the
+   stand and a submitted stand's thumbnails, all on screen together, and the
+   gift ticket, which is built while the page loads (scene), and the one each
+   that draws the backdrops, the rank fire and the foils. A signed-in visitor's own card
+   gets one more. Made one at a time as each picture scrolled into range,
+   every one of them froze the page for a moment mid-scroll. */
+const SUPPORT_CANVASES = { backdrop: 1, scene: 10, fire: 1, foil: 1 } as const;
+function prewarmSupportCanvases(signedIn = false) {
+  if (typeof window !== "undefined") prewarmGlPool(signedIn ? { ...SUPPORT_CANVASES, card: 1 } : SUPPORT_CANVASES);
+}
+// on a full load: as soon as the page's code runs, before anything draws
+prewarmSupportCanvases();
 
 const SECTIONS: { id: string; label: MessageDescriptor }[] = [
   { id: "introduction", label: msg`Introduction` },
@@ -204,6 +220,15 @@ function SupportPage() {
     : planMethods.includes(initialPayMethod) ? initialPayMethod : (planMethods[0] ?? null);
   const reduced = useReducedMotion();
   const heroRef = useRef<HTMLDivElement>(null);
+  // coming here from another page: topped up before the pictures mount (their
+  // effects run before this page's own would), and let go again on leaving
+  const signedIn = useAuth().viewer != null;
+  useState(() => prewarmSupportCanvases(signedIn));
+  // a visitor whose sign-in is only known after the page has drawn
+  useEffect(() => {
+    if (signedIn) prewarmSupportCanvases(true);
+  }, [signedIn]);
+  useEffect(() => () => trimGlPool(), []);
 
   return (
     <div className="flex-1">

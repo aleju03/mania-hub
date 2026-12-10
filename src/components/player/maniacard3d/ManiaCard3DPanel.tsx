@@ -147,6 +147,7 @@ export function ManiaCard3DPanel({
   supporterLookOverride,
   showTierProgress = true,
   sleeve = null,
+  eager = false,
 }: ManiaCardPanelProps) {
   const shown = useShownNames();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -180,7 +181,25 @@ export function ManiaCard3DPanel({
   const rendererTextureSignatureRef = useRef<string | null>(null);
   const rendererReady = readySignature === dataSignature;
   // a context only while it holds a slot (gl-budget.ts); the placeholder shows otherwise
-  const glSlot = useWebGlSlot(hostRef, { enabled: !loading && data.status === "ready" && !renderError });
+  const glSlot = useWebGlSlot(hostRef, { enabled: !loading && data.status === "ready" && !renderError, always: eager });
+  /* An eager card draws until it has shown once (that is what compiles its
+     shaders), then only while it is near the screen. */
+  const nearRef = useRef(!eager);
+  const shownOnceRef = useRef(false);
+  const cardActive = () => isWindowActive() && !ratingModalOpenRef.current && (nearRef.current || !shownOnceRef.current);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!eager || !host || typeof IntersectionObserver !== "function") return;
+    const watcher = new IntersectionObserver(([entry]) => {
+      nearRef.current = entry.isIntersecting;
+      rendererRef.current?.setWindowActive(cardActive());
+    }, { rootMargin: "300px 0px" });
+    watcher.observe(host);
+    return () => {
+      watcher.disconnect();
+      nearRef.current = true;
+    };
+  }, [eager]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (data.status === "ready") {
@@ -243,7 +262,10 @@ export function ManiaCard3DPanel({
           reducedMotion,
           devicePixelRatio: getDevicePixelRatio(),
           lazyBack: true,
+          calmFirstDraw: true,
           onReady: () => {
+            shownOnceRef.current = true;
+            renderer?.setWindowActive(cardActive());
             if (active) setReadySignature(pendingSignatureRef.current);
           },
           onError: (error) => {
@@ -254,7 +276,8 @@ export function ManiaCard3DPanel({
         });
         rendererRef.current = renderer;
         renderer.setSleeve(sleeveRef.current);
-        renderer.setWindowActive(isWindowActive() && !ratingModalOpenRef.current);
+        shownOnceRef.current = false;
+        renderer.setWindowActive(cardActive());
 
         const resize = () => renderer?.resize();
         if (typeof ResizeObserver === "function") {
@@ -286,7 +309,7 @@ export function ManiaCard3DPanel({
     // that blur for every frame the card draws underneath, so the card holds
     // still while the modal is open.
     ratingModalOpenRef.current = ratingModalOpen;
-    const apply = () => rendererRef.current?.setWindowActive(isWindowActive() && !ratingModalOpenRef.current);
+    const apply = () => rendererRef.current?.setWindowActive(cardActive());
     apply();
     return subscribeWindowActivity(apply);
   }, [ratingModalOpen]);

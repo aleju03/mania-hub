@@ -17,6 +17,8 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { applyCompanionToon, companionMotion } from "./companion-toon";
+import { releaseGlCanvas, takeGlCanvas } from "./gl-pool";
+import { queueGpuWork } from "./gpu-queue";
 
 /* A 3D companion (supporter-companions.ts) in its own small canvas. Loaded on
    demand. The model stands on the floor of its box, scaled to fill its
@@ -153,7 +155,8 @@ export interface CompanionScene {
    like the front it otherwise settles to; reduced motion keeps it still. The
    turn runs on the page's clock, so two models with the same spin turn in step. */
 export function mountCompanionScene(host: HTMLElement, url: string, { facing: initialFacing = 0, matte = false, spin = 0, onReady }: { facing?: number; matte?: boolean; spin?: number; onReady?: () => void } = {}): CompanionScene {
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+  // its canvas comes from the pool, with its context already made (gl-pool.ts)
+  const renderer = new WebGLRenderer({ canvas: takeGlCanvas("scene"), alpha: true, antialias: true, powerPreference: "low-power" });
   // Drawn at twice the screen's density (up to 3) and scaled down by the
   // browser, like the list stills: at a companion's size a scan's packed UV
   // islands bleed into each other in the texture's smaller mips, and the
@@ -279,7 +282,9 @@ export function mountCompanionScene(host: HTMLElement, url: string, { facing: in
 
   const show = (next: string, nextFacing: number, nextMatte: boolean, onShow?: () => void) => {
     const ticket = ++loading;
-    void loadModel(next).then((loaded) => {
+    // Its first draw compiles its shaders and uploads its textures, and the
+    // download can land mid-scroll: that draw waits for a quiet moment.
+    void loadModel(next).then((loaded) => queueGpuWork(() => {
       if (disposed || ticket !== loading) {
         dispose(loaded);
         return;
@@ -302,7 +307,7 @@ export function mountCompanionScene(host: HTMLElement, url: string, { facing: in
       canvas.style.opacity = "1";
       onReady?.();
       wake();
-    }).catch(() => {});
+    })).catch(() => {});
   };
   show(url, initialFacing, matte);
 
@@ -323,7 +328,8 @@ export function mountCompanionScene(host: HTMLElement, url: string, { facing: in
       glCanvas.removeEventListener("webglcontextlost", onLost);
       canvas.remove();
       renderer.dispose();
-      renderer.forceContextLoss();
+      // back to the pool for the next piece, rather than lost
+      releaseGlCanvas(glCanvas);
     },
   };
 }
@@ -345,7 +351,8 @@ export function companionThumbnail(url: string, facing = 0, matte = false): Prom
   let pending = thumbs.get(key);
   if (pending) return pending;
   pending = loadModel(url).then((model) => {
-    thumbRenderer ??= new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    // (each still is copied off in the same task it is drawn in, so the pool's canvas does as well as one that keeps its drawing)
+    thumbRenderer ??= new WebGLRenderer({ canvas: takeGlCanvas("scene"), alpha: true, antialias: true, preserveDrawingBuffer: true });
     thumbRenderer.setPixelRatio(1);
     thumbRenderer.setSize(THUMB_SIZE * THUMB_SUPERSAMPLE, THUMB_SIZE * THUMB_SUPERSAMPLE, false);
     thumbRenderer.outputColorSpace = SRGBColorSpace;
