@@ -8525,6 +8525,7 @@ msgid "Could not load this leaderboard."
 msgstr "无法加载该排行榜。"
 
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
 msgid "Could not load this score."
 msgstr "无法加载此成绩。"
@@ -10039,6 +10040,7 @@ msgstr "Discord 服务器"
 #: src/components/me/GoalToasts.tsx
 #: src/components/me/TrackingToasts.tsx
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
 #: src/components/replay/ReplayExportPanel.tsx
 msgid "Dismiss"
@@ -20284,6 +20286,7 @@ msgstr "同一张谱面只有段位贡献最高的一个倍速成绩计入段位
 
 #: src/components/me/dynamic-renders/controls.tsx
 #: src/components/replay/ReplayCustomMediaControls.tsx
+#: src/components/supporter/CustomArtDialog.tsx
 #: src/components/supporter/frames/FrameInspector.tsx
 #: src/components/supporter/frames/FrameLayersPanel.tsx
 #: src/components/supporter/frames/FrameTools.tsx
@@ -24384,8 +24387,8 @@ msgid "Report something else"
 msgstr "再反馈一个问题"
 
 #: src/components/supporter/CustomThemeCredit.tsx
-msgid "Report theme"
-msgstr "举报主题"
+#~ msgid "Report theme"
+#~ msgstr "举报主题"
 
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "Report this card to the admins"
@@ -24566,6 +24569,7 @@ msgstr "复古手写体"
 #: src/components/player/AddScoreModal.tsx
 #: src/components/player/RecentPlayRatingCells.tsx
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
 #: src/routes/communities.tsx
 #: src/routes/packs.tsx
@@ -28342,13 +28346,12 @@ msgstr "夹双押的切。"
 msgid "Streams thickened with three-note hand chords."
 msgstr "夹三押的切。"
 
-#: src/components/supporter/CustomArtDialog.tsx
 #: src/components/supporter/frames/FrameInspector.tsx
 #: src/components/supporter/frames/FrameTools.tsx
 #: src/components/supporter/themes/LayerPanel.tsx
 #: src/components/supporter/themes/ThemeEditor.tsx
 msgid "Strength"
-msgstr "夹双押的切。"
+msgstr "强度"
 
 #: src/components/player/bbcode/BBCodeEditor.tsx
 #: src/routes/bbcode.tsx
@@ -29109,7 +29112,6 @@ msgstr "谢谢！你的支持者时长已生效。"
 msgid "Thanks, noted. Tap the flag to change your answer."
 msgstr "谢谢，已记录。点击旗帜可修改你的回答。"
 
-#: src/components/supporter/CustomThemeCredit.tsx
 #: src/routes/workshop.themes.gallery.tsx
 msgid "Thanks, the report was sent."
 msgstr "谢谢，举报已发送。"
@@ -31545,6 +31547,7 @@ msgid "This score is no longer in the player's rated history."
 msgstr "此成绩已不在该玩家的评级记录中。"
 
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 msgid "This score is no longer on the player's profile."
 msgstr "此成绩已不在该玩家的资料页上。"
 

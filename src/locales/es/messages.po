@@ -8513,6 +8513,7 @@ msgid "Could not load this leaderboard."
 msgstr "No se pudo cargar este ranking."
 
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
 msgid "Could not load this score."
 msgstr "No se pudo cargar esta puntuación."
@@ -10027,6 +10028,7 @@ msgstr "Servidores de Discord"
 #: src/components/me/GoalToasts.tsx
 #: src/components/me/TrackingToasts.tsx
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
 #: src/components/replay/ReplayExportPanel.tsx
 msgid "Dismiss"
@@ -20272,6 +20274,7 @@ msgstr "Solo tu play de rate con más crédito de dan en el mismo chart cuenta p
 
 #: src/components/me/dynamic-renders/controls.tsx
 #: src/components/replay/ReplayCustomMediaControls.tsx
+#: src/components/supporter/CustomArtDialog.tsx
 #: src/components/supporter/frames/FrameInspector.tsx
 #: src/components/supporter/frames/FrameLayersPanel.tsx
 #: src/components/supporter/frames/FrameTools.tsx
@@ -24372,8 +24375,8 @@ msgid "Report something else"
 msgstr "Reportar otra cosa"
 
 #: src/components/supporter/CustomThemeCredit.tsx
-msgid "Report theme"
-msgstr "Reportar tema"
+#~ msgid "Report theme"
+#~ msgstr "Reportar tema"
 
 #: src/components/packs/collections/board/CardBoard.tsx
 msgid "Report this card to the admins"
@@ -24554,6 +24557,7 @@ msgstr "Cursiva retro"
 #: src/components/player/AddScoreModal.tsx
 #: src/components/player/RecentPlayRatingCells.tsx
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 #: src/components/player/SharedSkillPlay.tsx
 #: src/routes/communities.tsx
 #: src/routes/packs.tsx
@@ -28330,7 +28334,6 @@ msgstr "Streams interrumpidos por saltos de dos notas."
 msgid "Streams thickened with three-note hand chords."
 msgstr "Streams engrosados con acordes de tres notas."
 
-#: src/components/supporter/CustomArtDialog.tsx
 #: src/components/supporter/frames/FrameInspector.tsx
 #: src/components/supporter/frames/FrameTools.tsx
 #: src/components/supporter/themes/LayerPanel.tsx
@@ -29097,7 +29100,6 @@ msgstr "¡Gracias! Ya tienes tu tiempo de supporter."
 msgid "Thanks, noted. Tap the flag to change your answer."
 msgstr "Gracias, anotado. Toca la bandera para cambiar tu respuesta."
 
-#: src/components/supporter/CustomThemeCredit.tsx
 #: src/routes/workshop.themes.gallery.tsx
 msgid "Thanks, the report was sent."
 msgstr "Gracias, el reporte fue enviado."
@@ -31533,6 +31535,7 @@ msgid "This score is no longer in the player's rated history."
 msgstr "Esta puntuación ya no está en el historial de jugadas valoradas del jugador."
 
 #: src/components/player/SharedRecentPlay.tsx
+#: src/components/player/SharedScorePlay.tsx
 msgid "This score is no longer on the player's profile."
 msgstr "Esta puntuación ya no está en el perfil del jugador."
 

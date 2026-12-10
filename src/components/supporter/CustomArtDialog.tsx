@@ -97,7 +97,7 @@ export function CustomArtDialog({ draft, uploading, error, foil, card, sleeve, o
               onChange={(scale) => onChange({ ...draft, scale })}
             />
             <NumberField
-              label={t`Strength`}
+              label={t`Opacity`}
               value={draft.opacity}
               min={CUSTOM_MOTIF_OPACITY_RANGE[0]}
               max={CUSTOM_MOTIF_OPACITY_RANGE[1]}
