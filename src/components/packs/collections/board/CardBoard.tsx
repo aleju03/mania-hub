@@ -950,7 +950,7 @@ export function CardBoard({ at }: { at?: string }) {
       ) : null}
       <div className={`flex ${full ? "min-h-0 flex-1" : ""} flex-col lg:flex-row`}>
         <div
-          className={`relative flex-1 bg-black/25 ${full ? "min-h-0" : "h-[66vh] min-h-[380px] max-md:h-[calc(100dvh-10rem)] max-md:min-h-[420px]"}`}
+          className={`relative bg-black/25 ${full ? "min-h-0 flex-1" : "h-[66vh] min-h-[380px] max-md:h-[calc(100dvh-10rem)] max-md:min-h-[420px] lg:flex-1"}`}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
