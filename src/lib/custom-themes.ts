@@ -67,12 +67,15 @@ export function customThemeStyle(theme: CustomTheme): CSSProperties {
 /* --- Themes that crashed on this device --------------------------------- */
 
 /* Revisions that lost the WebGL context here: they show their still on this
-   device from then on, whatever the backend says. */
-const BAD_THEMES_KEY = "mania-hub-bad-custom-themes";
+   device from then on, whatever the backend says. The v1 list also held
+   themes that only ran slow once, so it is dropped. */
+const BAD_THEMES_KEY = "mania-hub-bad-custom-themes-v2";
+const OLD_BAD_THEMES_KEY = "mania-hub-bad-custom-themes";
 const BAD_THEMES_MAX = 50;
 
 function readBadThemes(): string[] {
   try {
+    window.localStorage.removeItem(OLD_BAD_THEMES_KEY);
     const raw = JSON.parse(window.localStorage.getItem(BAD_THEMES_KEY) ?? "[]");
     return Array.isArray(raw) ? raw.filter((key): key is string => typeof key === "string") : [];
   } catch {

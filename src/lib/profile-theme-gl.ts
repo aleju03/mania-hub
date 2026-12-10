@@ -811,12 +811,12 @@ export function mountProfileBackdrop(
   /* The context came back once after a loss: a later loss is the browser's, not the theme's. */
   let restored = false;
 
-  /* `slow`: it froze the tab's frames, so it shows its still on this device
-     from now on (the bad-theme list) and is reported like a crash. */
-  const giveUp = (custom: CustomTheme, slow = false) => {
+  /* Shows the custom theme's still for the rest of this mount. Being too slow
+     is this device's limit, not a fault in the theme: it is neither
+     remembered nor reported, so the next visit tries it again. */
+  const giveUp = (custom: CustomTheme) => {
     if (gaveUp) return;
     gaveUp = true;
-    if (slow) reportCustomThemeCrash(custom);
     cancelAnimationFrame(frame);
     frame = 0;
     shownCanvas.style.opacity = "0";
@@ -853,7 +853,7 @@ export function mountProfileBackdrop(
     if (probe.frames > 1) probe.worst = Math.max(probe.worst, took);
     if (probe.frames <= PROBE_FRAMES) return false;
     if (custom && probe.worst > PROBE_GIVE_UP_MS) {
-      giveUp(custom, true);
+      giveUp(custom);
       return false;
     }
     if (custom && !probe.grown && probe.worst <= PROBE_GROW_MS && PROBE_WIDTH * PROBE_HEIGHT * PROBE_GROW ** 2 < full) {
@@ -924,7 +924,7 @@ export function mountProfileBackdrop(
     if (!visible) return;
     // a stranger's theme that can't hold its frames even at the floor stops
     if (governor.starved && typeof theme !== "string") {
-      giveUp(theme, true);
+      giveUp(theme);
       return;
     }
     // ~60fps at most: a 120Hz or 144Hz screen draws every other frame. While

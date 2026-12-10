@@ -3422,7 +3422,7 @@ export function PlayerProfilePage({
       </div>
       {customTheme && !profileTheme ? (
         <div className={band}>
-          <CustomThemeCredit theme={customTheme} ownerId={profileUserId} />
+          <CustomThemeCredit theme={customTheme} />
         </div>
       ) : null}
     </div>

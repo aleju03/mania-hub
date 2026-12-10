@@ -1,5 +1,4 @@
 import { useLingui } from "@lingui/react/macro";
-import { Flag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -8,53 +7,26 @@ import { takeDownAdminCustomTheme } from "../../lib/admin-custom-themes";
 import { canUseAdminFeatures } from "../../lib/auth-shared";
 import { useAuth } from "../../lib/auth-context";
 import type { CustomTheme } from "../../lib/custom-themes";
-import { CUSTOM_THEME_REPORT_NOTE_MAX, reportCustomTheme, type CustomThemeReportKind } from "../../lib/custom-theme-reports";
+import { CUSTOM_THEME_REPORT_NOTE_MAX, type CustomThemeReportKind } from "../../lib/custom-theme-reports";
 import { useBodyScrollLock } from "../../lib/use-body-scroll-lock";
 
-/* The line under a profile wearing a supporter's own theme: for a private
-   theme a Report for anyone signed in who isn't its wearer or maker (about its
-   content or its rights; gallery themes are reported in the gallery),
-   and for the admin a Take down that pulls it off every profile at once
-   (backend features/custom-themes.ts). Themes go live without review, so
-   this is how a bad one gets seen. */
-export function CustomThemeCredit({ theme, ownerId }: { theme: CustomTheme; ownerId: number }) {
-  const { t } = useLingui();
+/* The line under a profile wearing a supporter's own theme, for the admin
+   only: a Take down that pulls it off every profile at once (backend
+   features/custom-themes.ts). Visitors see nothing here; gallery themes are
+   still reported in the gallery. */
+export function CustomThemeCredit({ theme }: { theme: CustomTheme }) {
   const auth = useAuth();
-  const [reporting, setReporting] = useState(false);
   const [takingDown, setTakingDown] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const admin = canUseAdminFeatures(auth);
-  // A gallery theme is reported from the gallery; a private one can only be reported here.
-  const canReport = !theme.inGallery && !!auth.viewer && auth.viewer.id !== theme.author.id && auth.viewer.id !== ownerId;
 
-  if (!canReport && !admin) return null;
+  if (!canUseAdminFeatures(auth)) return null;
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-4 text-[11.5px] text-osu-f1">
-      {canReport ? (
-        <button type="button" onClick={() => setReporting(true)} className="inline-flex cursor-pointer items-center gap-1 hover:text-white">
-          <Flag size={11} />
-          {t`Report theme`}
-        </button>
-      ) : null}
-      {admin ? (
-        <>
-          {canReport ? <span aria-hidden className="h-3 w-px bg-white/15" /> : null}
-          <button type="button" onClick={() => setTakingDown(true)} className="cursor-pointer text-osu-red-light/80 hover:text-osu-red-light">
-            Take down
-          </button>
-        </>
-      ) : null}
+      <button type="button" onClick={() => setTakingDown(true)} className="cursor-pointer text-osu-red-light/80 hover:text-osu-red-light">
+        Take down
+      </button>
       {status ? <span className="w-full text-center text-osu-l2">{status}</span> : null}
 
-      {reporting ? (
-        <ReportModal
-          onClose={() => setReporting(false)}
-          onSend={async (kind, note) => {
-            await reportCustomTheme({ data: { themeId: theme.themeId, rev: theme.rev, kind, note } });
-            setStatus(t`Thanks, the report was sent.`);
-          }}
-        />
-      ) : null}
       {takingDown ? (
         <ConfirmModal
           title={`Take down ${theme.name}?`}
