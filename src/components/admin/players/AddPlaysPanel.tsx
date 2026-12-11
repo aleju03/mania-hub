@@ -21,6 +21,7 @@ import {
 import { formatAccuracy, formatNumber } from "../../../lib/format";
 import { loadLiveMapSearchEntry, type LiveMapSearchEntry } from "../../../lib/live-backend";
 import { searchPlayers, searchPlayersOnOsu } from "../../../lib/player-search";
+import { parseScoreLine, SCORE_LINE_FIELDS } from "./score-line";
 import { VideoLinkForm } from "./VideoLinkForm";
 
 /* The Add plays tab of /admin/players: plays that cannot be imported (old or
@@ -88,8 +89,14 @@ const EMPTY_FORM = {
 };
 
 /* Also embedded under a row of the Clear videos tab (ClearVideosPanel), with
- * the sent video filled in and `onAdded` told once the play is in. */
-export function AddPlaysPanel({ prefillVideo, onAdded }: { prefillVideo?: string; onAdded?: (username: string) => void } = {}) {
+ * the sent video filled in, the sender's account loaded (or, for a visitor's
+ * send, the account named like the video's channel, when there is one) and
+ * `onAdded` told once the play is in. */
+export function AddPlaysPanel({
+  prefillVideo,
+  prefillUser,
+  onAdded,
+}: { prefillVideo?: string; prefillUser?: string | null; onAdded?: (username: string) => void } = {}) {
   const [account, setAccount] = useState<ManualScoreAccount | null>(null);
   const [entries, setEntries] = useState<ManualScoreEntry[]>([]);
   const emptyForm = prefillVideo ? { ...EMPTY_FORM, video: prefillVideo } : EMPTY_FORM;
@@ -100,13 +107,15 @@ export function AddPlaysPanel({ prefillVideo, onAdded }: { prefillVideo?: string
   const [ask, setAsk] = useState<ManualScoreEntry | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null);
+  const [scoreLine, setScoreLine] = useState("");
+  const [scoreLineNote, setScoreLineNote] = useState<string | null>(null);
 
-  const load = useCallback(async (query: string) => {
+  const load = useCallback(async (query: string, quiet = false) => {
     setError(null);
     try {
       const found = await lookupManualScores({ data: { user: query } });
       if (!found) {
-        setError("The site does not know this player.");
+        if (!quiet) setError("The site does not know this player.");
         return;
       }
       setAccount(found.account);
@@ -122,6 +131,10 @@ export function AddPlaysPanel({ prefillVideo, onAdded }: { prefillVideo?: string
     setEntries([]);
     void load(query);
   };
+
+  useEffect(() => {
+    if (prefillUser) void load(prefillUser, true);
+  }, [prefillUser, load]);
 
   // New entries are rated on the backend's import lane; follow them until they settle.
   const pending = entries.some((entry) => IN_FLIGHT.has(entry.state));
@@ -170,6 +183,25 @@ export function AddPlaysPanel({ prefillVideo, onAdded }: { prefillVideo?: string
     } catch (cause) {
       setReading(cause instanceof Error ? cause.message : String(cause));
     }
+  };
+
+  const fillScoreLine = (text: string) => {
+    const line = parseScoreLine(text);
+    if (typeof line === "string") {
+      setScoreLine(text);
+      setScoreLineNote(line);
+      return;
+    }
+    setForm((current) => ({
+      ...current,
+      ...(line.date ? { date: line.date } : {}),
+      ...(line.accuracy ? { accuracy: line.accuracy } : {}),
+      ...(line.combo ? { combo: line.combo } : {}),
+      ...(line.score ? { score: line.score } : {}),
+      judgements: { ...current.judgements, ...line.judgements },
+    }));
+    setScoreLine("");
+    setScoreLineNote("Filled the score.");
   };
 
   // Anywhere on the page while a player is open, not only inside the form.
@@ -287,6 +319,26 @@ export function AddPlaysPanel({ prefillVideo, onAdded }: { prefillVideo?: string
             <Field label="Beatmap">
               <MapPicker value={form.map} onChange={(map) => set("map", map)} />
               {reading ? <p className="mt-1.5 text-[12px] text-osu-f1">{reading}</p> : null}
+            </Field>
+            <Field label="Score line">
+              <input
+                value={scoreLine}
+                onChange={(event) => setScoreLine(event.target.value)}
+                onPaste={(event) => {
+                  const text = event.clipboardData.getData("text");
+                  if (!text) return;
+                  event.preventDefault();
+                  fillScoreLine(text);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  if (scoreLine.trim()) fillScoreLine(scoreLine);
+                }}
+                placeholder={SCORE_LINE_FIELDS.join(", ")}
+                className={INPUT_CLASS}
+              />
+              {scoreLineNote ? <p className="mt-1.5 text-[12px] text-osu-f1">{scoreLineNote}</p> : null}
             </Field>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[170px_130px_auto]">
               <Field label="Date">

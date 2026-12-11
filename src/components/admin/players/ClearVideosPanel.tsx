@@ -176,8 +176,8 @@ export function ClearVideosPanel({ onOpenCount }: { onOpenCount?: (open: number)
               </div>
               {adding === entry.id ? (
                 <div className="mt-3 border-t border-white/[0.07] pt-3">
-                  <AddPlaysPanel
-                    prefillVideo={entry.videoUrl}
+                  <ClearVideoAddPlay
+                    entry={entry}
                     onAdded={(username) => void mark(entry, "done", `Added the play to ${username} and moved the video to Added.`)}
                   />
                 </div>
@@ -188,6 +188,14 @@ export function ClearVideosPanel({ onOpenCount }: { onOpenCount?: (open: number)
       )}
     </div>
   );
+}
+
+/* The sender's account, or for a visitor's send the video channel's name,
+ * which is often the player's osu! name. */
+function ClearVideoAddPlay({ entry, onAdded }: { entry: ClearSubmission; onAdded: (username: string) => void }) {
+  const preview = useVideoPreview(entry.videoUrl);
+  const player = entry.userId != null ? String(entry.userId) : preview?.author ?? null;
+  return <AddPlaysPanel prefillVideo={entry.videoUrl} prefillUser={player} onAdded={onAdded} />;
 }
 
 function SubmissionVideo({ entry }: { entry: ClearSubmission }) {
