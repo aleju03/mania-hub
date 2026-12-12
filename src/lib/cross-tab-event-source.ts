@@ -1,8 +1,9 @@
 import type { PoolableEventSource } from "./shared-event-source";
 
 /** Leader state as relayed to follower tabs. "connecting" is only ever local
- *  (a follower's initial guess, a fresh leader before its first open). */
-type RelayState = "connecting" | "open" | "error";
+ *  (a follower's initial guess, a fresh leader before its first open);
+ *  "parked" means the leader closed its stream while no tab was looked at. */
+type RelayState = "connecting" | "open" | "error" | "parked";
 
 type ChannelMessage =
   /** A relayed SSE event: type, data payload, and the stream cursor after it. */
@@ -10,7 +11,9 @@ type ChannelMessage =
   /** Leader connection-state change (also the reply to a sync request). */
   | { k: "st"; s: RelayState; id: string }
   /** A new follower asking the leader to re-announce state and cursor. */
-  | { k: "sync" };
+  | { k: "sync" }
+  /** A follower tab the user is looking at: the leader keeps (or reopens) the stream. */
+  | { k: "vis" };
 
 export interface CrossTabChannel {
   postMessage(message: unknown): void;
@@ -26,11 +29,28 @@ export interface CrossTabLocks {
   ): Promise<unknown>;
 }
 
+/** Whether this tab is being looked at, and a way to hear when that changes. */
+export interface CrossTabVisibility {
+  visible(): boolean;
+  /** Calls `listener` on every change; returns the unsubscribe. */
+  subscribe(listener: () => void): () => void;
+}
+
 export interface CrossTabDeps {
   locks: CrossTabLocks;
   createChannel: (name: string) => CrossTabChannel;
   createEventSource: (url: string) => EventSource;
+  visibility: CrossTabVisibility;
 }
+
+const documentVisibility: CrossTabVisibility = {
+  visible: () => typeof document === "undefined" || document.visibilityState === "visible",
+  subscribe: (listener) => {
+    if (typeof document === "undefined") return () => undefined;
+    document.addEventListener("visibilitychange", listener);
+    return () => document.removeEventListener("visibilitychange", listener);
+  },
+};
 
 export function supportsCrossTabEventSource(): boolean {
   return typeof BroadcastChannel !== "undefined"
@@ -44,6 +64,15 @@ export function supportsCrossTabEventSource(): boolean {
  *  tab), not merely quiet. */
 const STARVATION_MS = 45_000;
 const STARVATION_CHECK_MS = 15_000;
+
+/** A browser whose tabs have all sat in the background this long closes its
+ *  stream, so a tab left open all day does not hold one of the backend's
+ *  connections (SSE_MAX_CONNECTIONS_TOTAL). The first tab looked at again
+ *  reopens it from the cursor, and the backend replays what was missed. */
+export const PARK_AFTER_HIDDEN_MS = 5 * 60_000;
+/** How long a visible follower's announcement keeps the leader's stream open.
+ *  Visible followers repeat it every STARVATION_CHECK_MS. */
+const VISIBLE_FOLLOWER_TTL_MS = 40_000;
 
 /** A stream the browser has given up on (EventSource never retries a non-200
  *  answer, such as the proxy's 502 while the backend restarts) is reopened
@@ -89,7 +118,12 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
   private reviveTimer: ReturnType<typeof setTimeout> | null = null;
   private reviveAttempt = 0;
   private lastRelayAt = Date.now();
-  private readonly onVisibility = () => this.checkStarvation();
+  private readonly visibility: CrossTabVisibility;
+  private unsubscribeVisibility: (() => void) | null = null;
+  private parkTimer: ReturnType<typeof setTimeout> | null = null;
+  private parked = false;
+  private leaderParked = false;
+  private visibleFollowerAt = 0;
   private role: "follower" | "leader" = "follower";
   private state: RelayState = "connecting";
   private lastEventId = "";
@@ -103,6 +137,7 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
     super();
     this.locks = deps?.locks ?? navigator.locks;
     this.createEventSource = deps?.createEventSource ?? ((target) => new EventSource(target));
+    this.visibility = deps?.visibility ?? documentVisibility;
     const createChannel = deps?.createChannel ?? ((name: string) => new BroadcastChannel(name));
     const name = `mania-hub-sse:${url}`;
     this.channel = createChannel(name);
@@ -131,6 +166,9 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
     if (this.closedFlag) return;
     this.closedFlag = true;
     this.stopStarvationWatch();
+    this.unsubscribeVisibility?.();
+    this.unsubscribeVisibility = null;
+    this.clearParkTimer();
     this.closeFallback();
     if (this.reviveTimer != null) clearTimeout(this.reviveTimer);
     this.reviveTimer = null;
@@ -152,6 +190,65 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
     this.state = "connecting";
     this.real = this.createEventSource(this.resumeUrl());
     this.attachStream(this.real, true);
+    this.unsubscribeVisibility = this.visibility.subscribe(() => this.onLeaderVisibility());
+    this.armParkTimer();
+  }
+
+  // ── Parking: no stream while nobody looks at any of this browser's tabs ──
+
+  private onLeaderVisibility(): void {
+    if (this.closedFlag || this.role !== "leader") return;
+    if (this.visibility.visible()) {
+      this.clearParkTimer();
+      this.unpark();
+    } else {
+      this.armParkTimer();
+    }
+  }
+
+  private armParkTimer(): void {
+    if (this.closedFlag || this.parked || this.parkTimer != null || this.visibility.visible()) return;
+    this.parkTimer = setTimeout(() => {
+      this.parkTimer = null;
+      if (this.closedFlag || this.role !== "leader" || this.visibility.visible()) return;
+      const followerLeft = VISIBLE_FOLLOWER_TTL_MS - (Date.now() - this.visibleFollowerAt);
+      if (followerLeft > 0) {
+        // A tab is still looked at; check again once its announcement lapses.
+        this.parkTimer = setTimeout(() => {
+          this.parkTimer = null;
+          this.armParkTimer();
+        }, followerLeft);
+        return;
+      }
+      this.park();
+    }, PARK_AFTER_HIDDEN_MS);
+  }
+
+  private clearParkTimer(): void {
+    if (this.parkTimer != null) clearTimeout(this.parkTimer);
+    this.parkTimer = null;
+  }
+
+  private park(): void {
+    if (this.parked) return;
+    this.parked = true;
+    if (this.reviveTimer != null) clearTimeout(this.reviveTimer);
+    this.reviveTimer = null;
+    this.real?.close();
+    this.real = null;
+    this.state = "parked";
+    this.post({ k: "st", s: "parked", id: this.lastEventId });
+  }
+
+  private unpark(): void {
+    if (!this.parked || this.closedFlag || this.role !== "leader") return;
+    this.parked = false;
+    this.reviveAttempt = 0;
+    this.state = "connecting";
+    this.post({ k: "st", s: "connecting", id: this.lastEventId });
+    this.real = this.createEventSource(this.resumeUrl());
+    this.attachStream(this.real, true);
+    this.armParkTimer();
   }
 
   /** The stream URL, resuming from the tracked cursor when there is one so a
@@ -210,15 +307,37 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
   }
 
   private startStarvationWatch(): void {
-    if (typeof document === "undefined") return;
-    this.starvationTimer = setInterval(() => this.checkStarvation(), STARVATION_CHECK_MS);
-    document.addEventListener("visibilitychange", this.onVisibility);
+    if (typeof document === "undefined" && !this.visibilityInjected()) return;
+    this.starvationTimer = setInterval(() => {
+      this.announceVisible();
+      this.checkStarvation();
+    }, STARVATION_CHECK_MS);
+    this.unsubscribeVisibility = this.visibility.subscribe(() => {
+      if (this.visibility.visible() && this.leaderParked) {
+        // The leader reopens on this announcement; the wait for it is not starvation.
+        this.lastRelayAt = Date.now();
+      }
+      this.announceVisible();
+      this.checkStarvation();
+    });
+    this.announceVisible();
+  }
+
+  private visibilityInjected(): boolean {
+    return this.visibility !== documentVisibility;
+  }
+
+  /** Tells the leader a tab of this browser is being looked at. */
+  private announceVisible(): void {
+    if (this.closedFlag || this.role === "leader" || !this.visibility.visible()) return;
+    this.post({ k: "vis" });
   }
 
   private stopStarvationWatch(): void {
     if (this.starvationTimer != null) clearInterval(this.starvationTimer);
     this.starvationTimer = null;
-    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onVisibility);
+    this.unsubscribeVisibility?.();
+    this.unsubscribeVisibility = null;
   }
 
   /** A leader that is alive but frozen (a suspended background tab) keeps the
@@ -227,7 +346,7 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
    *  behavior, one tab's worth — and drops it the moment the relay resumes. */
   private checkStarvation(): void {
     if (this.closedFlag || this.role === "leader" || this.fallback) return;
-    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    if (!this.visibility.visible()) return;
     if (Date.now() - this.lastRelayAt < STARVATION_MS) return;
     this.fallback = this.createEventSource(this.resumeUrl());
     this.attachStream(this.fallback, false);
@@ -246,6 +365,12 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
       if (this.role === "leader") this.post({ k: "st", s: this.state, id: this.lastEventId });
       return;
     }
+    if (msg.k === "vis") {
+      if (this.role !== "leader") return;
+      this.visibleFollowerAt = Date.now();
+      this.unpark();
+      return;
+    }
     // A leader ignores relayed traffic: anything arriving here is a stale
     // broadcast from the previous leader during handoff.
     if (this.role === "leader") return;
@@ -259,6 +384,7 @@ export class CrossTabEventSource extends EventTarget implements PoolableEventSou
       return;
     }
     const wasOpen = this.state === "open";
+    this.leaderParked = msg.s === "parked";
     this.state = msg.s;
     if (msg.s === "open" && !wasOpen) this.dispatchEvent(new Event("open"));
     else if (msg.s === "error") this.dispatchEvent(new Event("error"));

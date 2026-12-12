@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { CrossTabEventSource, reviveDelayMs, type CrossTabChannel, type CrossTabLocks } from "./cross-tab-event-source";
+import { CrossTabEventSource, PARK_AFTER_HIDDEN_MS, reviveDelayMs, type CrossTabChannel, type CrossTabLocks, type CrossTabVisibility } from "./cross-tab-event-source";
 
 const URL = "http://localhost:7227/api/live?country=CR";
 const EVENT_NAMES = ["hello", "heartbeat", "tracker_score"] as const;
@@ -114,12 +114,30 @@ class FakeChannel implements CrossTabChannel {
 let hub: FakeChannelHub;
 let locks: FakeLockManager;
 
-function createTab(url = URL): CrossTabEventSource {
+function createTab(url = URL, visibility?: CrossTabVisibility): CrossTabEventSource {
   return new CrossTabEventSource(url, EVENT_NAMES, {
     locks,
     createChannel: (name) => hub.create(name),
     createEventSource: (target) => new FakeEventSource(target) as unknown as EventSource,
+    ...(visibility ? { visibility } : {}),
   });
+}
+
+/** One tab's own visibility, which jsdom's single document cannot give two tabs. */
+class FakeVisibility implements CrossTabVisibility {
+  private listeners = new Set<() => void>();
+  constructor(private shown: boolean) {}
+  visible(): boolean {
+    return this.shown;
+  }
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  set(shown: boolean): void {
+    this.shown = shown;
+    for (const listener of [...this.listeners]) listener();
+  }
 }
 
 function flush(): Promise<void> {
@@ -378,6 +396,90 @@ describe("CrossTabEventSource", () => {
       expect(FakeEventSource.instances[1].closeCalls).toBe(1);
       expect(FakeEventSource.instances).toHaveLength(3);
       expect(FakeEventSource.instances[2].url).toBe(`${URL}&lastEventId=44`);
+      followerTab.close();
+    });
+  });
+
+  describe("parking while no tab is looked at", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test("a leader hidden for five minutes closes its stream and reopens from the cursor when shown", async () => {
+      const shown = new FakeVisibility(true);
+      const tab = createTab(URL, shown);
+      await vi.advanceTimersByTimeAsync(1);
+      FakeEventSource.instances[0].open();
+      FakeEventSource.instances[0].emit("tracker_score", "{}", "41");
+
+      shown.set(false);
+      await vi.advanceTimersByTimeAsync(PARK_AFTER_HIDDEN_MS - 1);
+      expect(FakeEventSource.instances[0].closeCalls).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(FakeEventSource.instances[0].closeCalls).toBe(1);
+      // Parked, it stays closed and nothing revives it.
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(FakeEventSource.instances).toHaveLength(1);
+
+      shown.set(true);
+      expect(FakeEventSource.instances).toHaveLength(2);
+      expect(FakeEventSource.instances[1].url).toBe(`${URL}&lastEventId=41`);
+      tab.close();
+    });
+
+    test("a leader shown again before five minutes keeps its stream", async () => {
+      const shown = new FakeVisibility(true);
+      const tab = createTab(URL, shown);
+      await vi.advanceTimersByTimeAsync(1);
+      shown.set(false);
+      await vi.advanceTimersByTimeAsync(PARK_AFTER_HIDDEN_MS - 1_000);
+      shown.set(true);
+      shown.set(false);
+      await vi.advanceTimersByTimeAsync(PARK_AFTER_HIDDEN_MS - 1_000);
+      expect(FakeEventSource.instances[0].closeCalls).toBe(0);
+      expect(FakeEventSource.instances).toHaveLength(1);
+      tab.close();
+    });
+
+    test("a visible follower keeps a hidden leader's stream open, and wakes a parked one", async () => {
+      const leaderShown = new FakeVisibility(false);
+      const followerShown = new FakeVisibility(true);
+      const leaderTab = createTab(URL, leaderShown);
+      const followerTab = createTab(URL, followerShown);
+      await vi.advanceTimersByTimeAsync(1);
+      FakeEventSource.instances[0].open();
+      FakeEventSource.instances[0].emit("tracker_score", "{}", "41");
+
+      // The backend heartbeats every 15s, so the follower is never starved.
+      for (let i = 0; i < 60; i += 1) {
+        await vi.advanceTimersByTimeAsync(15_000);
+        FakeEventSource.instances[0].emit("heartbeat", "{}", "41");
+      }
+      expect(FakeEventSource.instances[0].closeCalls).toBe(0);
+      expect(FakeEventSource.instances).toHaveLength(1);
+
+      followerShown.set(false);
+      // Its last announcement lapses, then the leader's five minutes run.
+      await vi.advanceTimersByTimeAsync(PARK_AFTER_HIDDEN_MS + 40_000);
+      expect(FakeEventSource.instances[0].closeCalls).toBe(1);
+      expect(FakeEventSource.instances).toHaveLength(1);
+
+      const seen = vi.fn();
+      followerTab.addEventListener("tracker_score", seen);
+      followerShown.set(true);
+      // The leader reopens for the follower; the follower opens no stream of its own.
+      expect(FakeEventSource.instances).toHaveLength(2);
+      expect(FakeEventSource.instances[1].url).toBe(`${URL}&lastEventId=41`);
+      FakeEventSource.instances[1].open();
+      FakeEventSource.instances[1].emit("tracker_score", "{}", "42");
+      expect(seen).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(FakeEventSource.instances).toHaveLength(2);
+      leaderTab.close();
       followerTab.close();
     });
   });
