@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseScoreLine } from "./score-line";
+import { accuracyFromCounts, parseScoreLine } from "./score-line";
 
 describe("parseScoreLine", () => {
   it("fills every field", () => {
@@ -22,5 +22,18 @@ describe("parseScoreLine", () => {
     expect(parseScoreLine("10/12/2026,96,1,1,1,1,1,1,1,1")).toMatch(/not a date/);
     expect(parseScoreLine("2026-12-10,101,1,1,1,1,1,1,1,1")).toMatch(/not an accuracy/);
     expect(parseScoreLine("2026-12-10,96,1.5,1,1,1,1,1,1,1")).toMatch(/whole number \(MAX\)/);
+  });
+});
+
+describe("accuracyFromCounts", () => {
+  const judgements = { count_geki: "5006", count_300: "1180", count_katu: "444", count_100: "63", count_50: "15", count_miss: "73" };
+
+  it("gives what each client's results screen shows", () => {
+    expect(accuracyFromCounts(judgements, "stable")?.toFixed(2)).toBe("95.94");
+    expect(accuracyFromCounts(judgements, "v2")?.toFixed(2)).toBe("95.57");
+  });
+
+  it("waits for every count", () => {
+    expect(accuracyFromCounts({ ...judgements, count_miss: "" }, "stable")).toBeNull();
   });
 });

@@ -17,18 +17,27 @@ import {
   type ManualScoreAccount,
   type ManualScoreEntry,
   type ManualScoreInput,
+  type ManualScoreJudgements,
 } from "../../../lib/admin-manual-scores";
 import { formatAccuracy, formatNumber } from "../../../lib/format";
 import { loadLiveMapSearchEntry, type LiveMapSearchEntry } from "../../../lib/live-backend";
 import { searchPlayers, searchPlayersOnOsu } from "../../../lib/player-search";
-import { parseScoreLine, SCORE_LINE_FIELDS } from "./score-line";
-import { VideoLinkForm } from "./VideoLinkForm";
+import { accuracyFromCounts, parseScoreLine, SCORE_LINE_FIELDS } from "./score-line";
 
 /* The Add plays tab of /admin/players: plays that cannot be imported (old or
  * offline ones that only survive as a video) entered by hand under the
  * player's account. Date and accuracy are required, the rest is optional, and
  * no mods means NoMod. Each entry is rated and listed like an import (backend
  * integrations/companella/manual-scores.ts).
+ *
+ * Edit loads an entry back into the form. Saving adds the corrected play and
+ * then deletes the old one, since an entry is rated once from what it was
+ * given; a change to the video alone is saved in place.
+ *
+ * The accuracy has to be the one the counts give on the chosen client: the
+ * dan pipeline reads a stable play whose accuracy differs from its counts'
+ * as a lazer play (dan-courses.ts creditPass), so the form says when they
+ * disagree.
  */
 
 const BUTTON_CLASS =
@@ -72,6 +81,56 @@ function chartLabel(beatmap: ManualScoreEntry["beatmap"], beatmapId: number): st
   return `${beatmap.artist ? `${beatmap.artist} - ` : ""}${beatmap.title}${beatmap.version ? ` [${beatmap.version}]` : ""}`;
 }
 
+type Form = typeof EMPTY_FORM;
+
+const JUDGEMENT_FIELDS: Record<JudgementKey, keyof ManualScoreJudgements> = {
+  count_geki: "countGeki",
+  count_300: "count300",
+  count_katu: "countKatu",
+  count_100: "count100",
+  count_50: "count50",
+  count_miss: "countMiss",
+};
+
+/* An entry as the form holds it, map aside (the form looks that up). */
+function entryForm(play: ManualScoreEntry["entry"]): Omit<Form, "map"> {
+  const judgements = play.judgements;
+  return {
+    date: play.playedAt.slice(0, 10),
+    accuracy: String(Math.round(play.accuracy * 10_000) / 100),
+    client: play.client === "lazer" ? "lazer" : "stable",
+    mods: [...play.mods],
+    judgements: judgements
+      ? Object.fromEntries(JUDGEMENTS.map(({ key }) => [key, String(judgements[JUDGEMENT_FIELDS[key]])]))
+      : {},
+    combo: play.maxCombo == null ? "" : String(play.maxCombo),
+    score: play.totalScore == null ? "" : String(play.totalScore),
+    video: play.videoUrl ?? "",
+  };
+}
+
+/* Whether two forms differ in anything but the video. */
+function sameExceptVideo(a: Omit<Form, "map">, b: Omit<Form, "map">): boolean {
+  const strip = ({ video: _video, ...rest }: Omit<Form, "map">) => ({ ...rest, mods: [...rest.mods].sort() });
+  return JSON.stringify(strip(a)) === JSON.stringify(strip(b));
+}
+
+/* "The counts give 95.94% on stable", when the typed accuracy is not what the
+ * chosen client would show for them. Two decimals, as results screens round. */
+function accuracyMismatch(form: Form): string | null {
+  const typed = Number(form.accuracy);
+  if (!form.accuracy.trim() || !Number.isFinite(typed)) return null;
+  const formula = form.client === "lazer" || form.mods.includes("V2") ? "v2" : "stable";
+  const expected = accuracyFromCounts(form.judgements, formula);
+  if (expected == null || Math.abs(expected - typed) < 0.006) return null;
+  const where = formula === "v2" ? (form.client === "lazer" ? "lazer" : "stable with Score V2") : "stable";
+  const other = accuracyFromCounts(form.judgements, formula === "v2" ? "stable" : "v2");
+  const otherMatches = other != null && Math.abs(other - typed) < 0.006;
+  return `The counts give ${expected.toFixed(2)}% on ${where}, not ${typed.toFixed(2)}%.${
+    otherMatches ? ` ${typed.toFixed(2)}% is what they give on ${formula === "v2" ? "stable" : "lazer"}.` : " One of the numbers is off."
+  }`;
+}
+
 function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
@@ -105,7 +164,9 @@ export function AddPlaysPanel({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [ask, setAsk] = useState<ManualScoreEntry | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
+  // The entry the form is correcting; saving replaces it.
+  const [replacing, setReplacing] = useState<ManualScoreEntry | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [scoreLine, setScoreLine] = useState("");
   const [scoreLineNote, setScoreLineNote] = useState<string | null>(null);
@@ -127,6 +188,8 @@ export function AddPlaysPanel({
 
   const lookup = (query: string) => {
     setMessage(null);
+    setReplacing(null);
+    setForm(emptyForm);
     setAccount(null);
     setEntries([]);
     void load(query);
@@ -214,6 +277,25 @@ export function AddPlaysPanel({
     return () => document.removeEventListener("paste", onPaste);
   }, [account]);
 
+  const startEdit = async (entry: ManualScoreEntry) => {
+    setError(null);
+    setMessage(null);
+    setScoreLine("");
+    setScoreLineNote(null);
+    setReplacing(entry);
+    setForm({ ...EMPTY_FORM, ...entryForm(entry.entry) });
+    formRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const map = await loadLiveMapSearchEntry(entry.entry.beatmapId).catch(() => null);
+    if (map) setForm((current) => (current.map ? current : { ...current, map }));
+    else setError("Couldn't load the map; pick it again.");
+  };
+
+  const cancelEdit = () => {
+    setReplacing(null);
+    setForm(emptyForm);
+  };
+
+  const mismatch = accuracyMismatch(form);
   const beatmapId = form.map?.beatmapId ?? null;
   const accuracy = Number(form.accuracy);
   const ready = account != null && beatmapId != null && form.date !== "" && form.accuracy.trim() !== ""
@@ -241,26 +323,26 @@ export function AddPlaysPanel({
     setError(null);
     setMessage(null);
     try {
+      if (replacing) {
+        const { map: _map, ...edited } = form;
+        if (beatmapId === replacing.entry.beatmapId && sameExceptVideo(edited, entryForm(replacing.entry))) {
+          await setManualScoreVideo({ data: { userId: account.userId, submissionId: replacing.submissionId, videoUrl: input.videoUrl } });
+          setMessage("Saved the video.");
+        } else {
+          // Added first, so a refused correction leaves the old play where it was.
+          await addManualScore({ data: input });
+          await deleteManualScore({ data: { userId: account.userId, submissionId: replacing.submissionId } });
+          setMessage("Saved the changes. The play is rated again.");
+        }
+        setReplacing(null);
+        setForm(emptyForm);
+        await load(String(account.userId));
+        return;
+      }
       await addManualScore({ data: input });
       setForm(emptyForm);
       setMessage(`Added to ${account.username}.`);
       onAdded?.(account.username);
-      await load(String(account.userId));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveVideo = async (entry: ManualScoreEntry, videoUrl: string) => {
-    if (!account) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await setManualScoreVideo({ data: { userId: account.userId, submissionId: entry.submissionId, videoUrl } });
-      setEditing(null);
-      setMessage(videoUrl ? "Changed the video." : "Removed the video.");
       await load(String(account.userId));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -276,6 +358,7 @@ export function AddPlaysPanel({
     setError(null);
     try {
       await deleteManualScore({ data: { userId: account.userId, submissionId: entry.submissionId } });
+      if (replacing?.submissionId === entry.submissionId) cancelEdit();
       setMessage("Deleted.");
       await load(String(account.userId));
     } catch (cause) {
@@ -310,12 +393,21 @@ export function AddPlaysPanel({
           </div>
 
           <form
-            className="space-y-4"
+            ref={formRef}
+            className="scroll-mt-20 space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
           >
+            {replacing ? (
+              <div className="flex items-center gap-3 border-t border-white/[0.07] pt-3 text-[13px] text-white">
+                <span className="min-w-0 flex-1 truncate">
+                  Editing {chartLabel(replacing.beatmap, replacing.entry.beatmapId)}, played {formatDay(replacing.entry.playedAt)}
+                </span>
+                <button type="button" onClick={cancelEdit} className={ACTION_CLASS}>Cancel</button>
+              </div>
+            ) : null}
             <Field label="Beatmap">
               <MapPicker value={form.map} onChange={(map) => set("map", map)} />
               {reading ? <p className="mt-1.5 text-[12px] text-osu-f1">{reading}</p> : null}
@@ -380,6 +472,8 @@ export function AddPlaysPanel({
               </Field>
             </div>
 
+            {mismatch ? <p className="-mt-2 text-[12px] text-osu-red-light">{mismatch}</p> : null}
+
             <Field label="Mods">
               <div className="flex flex-wrap gap-1.5">
                 {MOD_GROUPS.flat().filter((mod) => form.client === "stable" || mod !== "V2").map((mod) => {
@@ -435,8 +529,8 @@ export function AddPlaysPanel({
             </div>
 
             <button type="submit" disabled={busy || !ready} className={`${ACTION_CLASS} px-4 py-2 text-[13px]`}>
-              <Plus size={14} />
-              Add play
+              {replacing ? <Pencil size={14} /> : <Plus size={14} />}
+              {replacing ? "Save changes" : "Add play"}
             </button>
           </form>
 
@@ -448,10 +542,8 @@ export function AddPlaysPanel({
                   key={entry.submissionId}
                   entry={entry}
                   busy={busy}
-                  editing={editing === entry.submissionId}
-                  onEdit={() => setEditing(entry.submissionId)}
-                  onSaveVideo={(videoUrl) => void saveVideo(entry, videoUrl)}
-                  onCancelEdit={() => setEditing(null)}
+                  editing={replacing?.submissionId === entry.submissionId}
+                  onEdit={() => void startEdit(entry)}
                   onDelete={() => setAsk(entry)}
                 />
               ))}
@@ -590,23 +682,20 @@ function EntryRow({
   busy,
   editing,
   onEdit,
-  onSaveVideo,
-  onCancelEdit,
   onDelete,
 }: {
   entry: ManualScoreEntry;
   busy: boolean;
+  /* Loaded in the form above. */
   editing: boolean;
   onEdit: () => void;
-  onSaveVideo: (videoUrl: string) => void;
-  onCancelEdit: () => void;
   onDelete: () => void;
 }) {
   const { entry: play } = entry;
   const rating = IN_FLIGHT.has(entry.state);
   const rejected = entry.state === "rejected";
   return (
-    <div className="flex items-center gap-3 py-2 border-t border-white/[0.07]">
+    <div className={`flex items-center gap-3 py-2 border-t border-white/[0.07] ${editing ? "bg-white/[0.04]" : ""}`}>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[14px] text-white">{chartLabel(entry.beatmap, play.beatmapId)}</div>
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-osu-f1">
@@ -618,18 +707,21 @@ function EntryRow({
           {rating ? <span className="text-osu-l2">Rating...</span> : null}
           {rejected ? <span className="text-osu-red-light">{REJECTIONS[entry.errorCode ?? ""] ?? entry.errorCode ?? "Rejected"}</span> : null}
         </div>
-        {editing ? <VideoLinkForm initial={play.videoUrl ?? ""} allowEmpty busy={busy} onSave={onSaveVideo} onCancel={onCancelEdit} /> : null}
       </div>
       {play.videoUrl ? (
         <a href={play.videoUrl} target="_blank" rel="noreferrer" aria-label="Video" className="text-osu-f1 hover:text-white">
           <Video size={16} />
         </a>
       ) : null}
-      {!editing ? (
-        <button onClick={onEdit} aria-label={play.videoUrl ? "Change video" : "Add video"} title={play.videoUrl ? "Change video" : "Add video"} className="cursor-pointer text-osu-f1 hover:text-white">
-          <Pencil size={14} />
-        </button>
-      ) : null}
+      <button
+        disabled={busy || rating || editing}
+        onClick={onEdit}
+        aria-label="Edit"
+        title="Edit"
+        className="cursor-pointer text-osu-f1 hover:text-white disabled:cursor-default disabled:opacity-40"
+      >
+        <Pencil size={14} />
+      </button>
       <span className="text-[16px] font-medium tabular-nums text-white">{formatAccuracy(play.accuracy)}</span>
       <button disabled={busy || rating} onClick={onDelete} className={DANGER_CLASS} aria-label="Delete">
         <Trash2 size={13} />

@@ -45,3 +45,22 @@ export function parseScoreLine(text: string): ScoreLine | string {
   if (counts[7]) line.score = counts[7];
   return line;
 }
+
+/* The accuracy a client's results screen shows for these counts, in percent:
+ * stable weighs MAX like a 300, lazer (and stable with Score V2) weighs it
+ * 305. Null until every count is filled. */
+export function accuracyFromCounts(
+  judgements: Partial<Record<(typeof JUDGEMENT_KEYS)[number], string>>,
+  formula: "stable" | "v2",
+): number | null {
+  const counts = JUDGEMENT_KEYS.map((key) => {
+    const text = (judgements[key] ?? "").replace(/,/g, "").trim();
+    return /^\d+$/.test(text) ? Number(text) : null;
+  });
+  if (counts.some((count) => count == null)) return null;
+  const [max, great, good, ok, meh, miss] = counts as number[];
+  const total = max + great + good + ok + meh + miss;
+  if (total === 0) return null;
+  const top = formula === "v2" ? 305 : 300;
+  return (100 * (max * top + great * 300 + good * 200 + ok * 100 + meh * 50)) / (total * top);
+}
