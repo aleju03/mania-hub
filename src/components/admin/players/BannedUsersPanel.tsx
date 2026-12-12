@@ -14,13 +14,13 @@ import {
   getRestrictedPpPlays,
   listBannedUsers,
   markBannedUsersReviewed,
+  setAccountBanned,
   setRestrictedPpPlaysRemoved,
   type BannedUser,
   type BannedUsersFilter,
   type RestrictedPpAdminPlay,
   type RestrictedPpAdminView,
   type RestrictedPpRemovalScope,
-  setCompanellaAccountBlocked,
 } from "../../../lib/banned-users";
 import { publishBannedUsersAlert } from "../../../lib/banned-users-alert";
 import { formatAccuracy, formatNumber, formatTimeAgo } from "../../../lib/format";
@@ -41,10 +41,14 @@ import {
  * still refuses accounts with login-owned data (goals, packs, skins, Companella
  * imports and the rest), because those are the player's own, not tracking.
  *
+ * Ban is the one action for a cheater: it blocks Companella and puts every
+ * import on the ordinary review hold, so their plays leave every board, rating
+ * and their profile. Unban lifts both and puts back only the imports the ban
+ * held (account-blocks.ts).
+ *
  * While osu! has them gone, their Companella imports on ranked maps price into
- * a simulated pp that ranks like anyone's. The Plays panel is where a play
- * leaves it: removal is the ordinary review hold, so Restore undoes it.
- * Block Companella stops the account sending more (account-blocks.ts).
+ * a simulated pp that ranks like anyone's. The Simulated pp panel takes single
+ * plays out of it with the same hold, so Restore undoes it.
  *
  * Rows open one at a time; opening one loads its removal preview and plays.
  */
@@ -57,6 +61,7 @@ const NAV_CLEARANCE = 72;
 const FILTERS: { value: BannedUsersFilter; label: string }[] = [
   { value: "new", label: "New" },
   { value: "restricted", label: "Restricted" },
+  { value: "banned", label: "Banned" },
   { value: "all", label: "All" },
 ];
 
@@ -99,6 +104,10 @@ function hasPlays(entry: BannedUser): boolean {
   return entry.simulatedPp != null || entry.companellaPlays > 0;
 }
 
+function countingImports(entry: BannedUser): number {
+  return Math.max(0, entry.companellaPlays - entry.companellaHeld);
+}
+
 function When({ iso, prefix }: { iso: string; prefix: string }) {
   return <span title={formatWhen(iso)}>{prefix} {formatTimeAgo(iso)}</span>;
 }
@@ -124,11 +133,11 @@ function BannedUserRow({
   plays,
   onToggle,
   onSeen,
-  onReactivate,
+  onTrackAgain,
   onClearName,
   onWipe,
   onChangePlays,
-  onBlock,
+  onBan,
   onRetry,
 }: {
   entry: BannedUser;
@@ -139,16 +148,19 @@ function BannedUserRow({
   plays: Loadable<RestrictedPpAdminView | null>;
   onToggle: () => void;
   onSeen: () => void;
-  onReactivate: () => void;
+  onTrackAgain: () => void;
   onClearName: () => void;
   onWipe: () => void;
   onChangePlays: (scope: RestrictedPpRemovalScope, restore: boolean, play?: RestrictedPpAdminPlay) => void;
-  onBlock: () => void;
+  /* Ban, unban, or (banned) hold the imports still counting. */
+  onBan: (banned: boolean) => void;
   onRetry: () => void;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const isNew = entry.reviewedAt == null;
   const reason = readableReason(entry.reason);
+  const banned = entry.companellaBlocked;
+  const counting = countingImports(entry);
 
   /* Opening a row closes the one above it, which can pull this one up past
      the top of the screen. Bring its header back into view. */
@@ -194,6 +206,9 @@ function BannedUserRow({
             >
               {entry.status}
             </span>
+            {banned ? (
+              <span className="rounded bg-osu-red px-1.5 py-0.5 text-[11px] font-semibold text-white">banned</span>
+            ) : null}
             {entry.siteLastSeenAt ? (
               <span
                 className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300"
@@ -212,8 +227,7 @@ function BannedUserRow({
                 {formatNumber(Math.round(entry.simulatedPp))}pp simulated
               </span>
             ) : null}
-            {entry.companellaPlays > 0 ? <span className="text-osu-l2">{plural(entry.companellaPlays, "Companella play")}</span> : null}
-            {entry.companellaBlocked ? <span className="text-osu-red-light">blocked from Companella</span> : null}
+            {entry.companellaPlays > 0 ? <ImportCounts entry={entry} /> : null}
             {entry.deactivatedAt ? <When iso={entry.deactivatedAt} prefix="deactivated" /> : null}
             {reason ? <span>{reason}</span> : null}
             {entry.lastLoginAt ? <When iso={entry.lastLoginAt} prefix="signed in" /> : null}
@@ -243,11 +257,19 @@ function BannedUserRow({
       {open ? (
         <div className="space-y-5 px-3 pb-4 sm:pl-[60px]">
           <div className="flex flex-wrap items-center gap-2">
-            <button disabled={busy} onClick={onReactivate} className={ACTION_CLASS}>Reactivate</button>
+            {banned ? (
+              <>
+                {counting > 0 ? (
+                  <button disabled={busy} onClick={() => onBan(true)} className={DANGER_CLASS}>
+                    Hold {formatNumber(counting)} still counting
+                  </button>
+                ) : null}
+                <button disabled={busy} onClick={() => onBan(false)} className={ACTION_CLASS}>Unban</button>
+              </>
+            ) : (
+              <button disabled={busy} onClick={() => onBan(true)} className={DANGER_CLASS}>Ban</button>
+            )}
             {entry.displayName ? <button disabled={busy} onClick={onClearName} className={ACTION_CLASS}>Clear name</button> : null}
-            <button disabled={busy} onClick={onBlock} className={entry.companellaBlocked ? ACTION_CLASS : DANGER_CLASS}>
-              {entry.companellaBlocked ? "Unblock Companella" : "Block Companella"}
-            </button>
             <a href={`https://osu.ppy.sh/users/${entry.userId}`} target="_blank" rel="noreferrer" className={ACTION_CLASS}>
               osu! page
               <ExternalLink size={12} />
@@ -258,10 +280,29 @@ function BannedUserRow({
             <RestrictedPpPanel userId={entry.userId} view={plays} busy={busy} onChange={onChangePlays} onRetry={onRetry} />
           ) : null}
 
-          <RemovalPanel preview={preview} busy={busy} onWipe={onWipe} onRetry={onRetry} />
+          <RemovalPanel preview={preview} busy={busy} onWipe={onWipe} onTrackAgain={onTrackAgain} onRetry={onRetry} />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/* "233 imports, all held" / "233 imports, 24 counting, 209 held". Counting on
+   a banned account is a problem the open row offers to fix, so it reads red. */
+function ImportCounts({ entry }: { entry: BannedUser }) {
+  const counting = countingImports(entry);
+  const held = entry.companellaHeld;
+  return (
+    <span className="text-osu-l2">
+      {plural(entry.companellaPlays, "import")}
+      {held > 0 && counting === 0 ? <span className="text-amber-300">, all held</span> : null}
+      {held > 0 && counting > 0 ? (
+        <>
+          , <span className={entry.companellaBlocked ? "text-osu-red-light" : undefined}>{formatNumber(counting)} counting</span>
+          , <span className="text-amber-300">{formatNumber(held)} held</span>
+        </>
+      ) : null}
+    </span>
   );
 }
 
@@ -494,11 +535,13 @@ function RemovalPanel({
   preview,
   busy,
   onWipe,
+  onTrackAgain,
   onRetry,
 }: {
   preview: Loadable<LiveBackendUserWipePreview>;
   busy: boolean;
   onWipe: () => void;
+  onTrackAgain: () => void;
   onRetry: () => void;
 }) {
   return (
@@ -517,7 +560,16 @@ function RemovalPanel({
             <Stat label="card holdings" value={preview.impact.packHoldings} />
             <Stat label="card owners" value={preview.impact.packOwners} />
           </dl>
-          <div className="sm:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            {/* For an account osu! flagged by mistake; a ban is undone with Unban. */}
+            <button
+              disabled={busy}
+              onClick={onTrackAgain}
+              title="Puts the account back into tracking. If osu! still 404s it, the next refresh deactivates it again."
+              className={ACTION_CLASS}
+            >
+              Track again
+            </button>
             {preview.canWipe ? (
               <button disabled={busy} onClick={onWipe} className={DANGER_CLASS}>Remove content</button>
             ) : (
@@ -553,6 +605,10 @@ export function BannedUsersPanel({
 }) {
   const offset = (pageNumber - 1) * PAGE_SIZE;
   const [entries, setEntries] = useState<BannedUser[] | null>(null);
+  // Which tab and page `entries` came from: a switch shows the skeleton until its own rows arrive.
+  const listKey = `${filter}:${offset}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
   // Each tab's last known count, so a tab switch never shows one list's count on another's tab.
   const [totals, setTotals] = useState<Partial<Record<BannedUsersFilter, number>>>({});
@@ -562,7 +618,7 @@ export function BannedUsersPanel({
   const [previews, setPreviews] = useState<Record<number, Loadable<LiveBackendUserWipePreview>>>({});
   const [playViews, setPlayViews] = useState<Record<number, Loadable<RestrictedPpAdminView | null>>>({});
   const [wipeAsk, setWipeAsk] = useState<LiveBackendUserWipePreview | null>(null);
-  const [blockAsk, setBlockAsk] = useState<BannedUser | null>(null);
+  const [banAsk, setBanAsk] = useState<{ entry: BannedUser; banned: boolean } | null>(null);
   const [playsAsk, setPlaysAsk] = useState<{ entry: BannedUser; scope: "flagged" | "all"; count: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -570,10 +626,12 @@ export function BannedUsersPanel({
 
   const load = useCallback(async () => {
     const request = ++requestRef.current;
+    setLoading(true);
     try {
       const page = await listBannedUsers({ data: { filter, limit: PAGE_SIZE, offset } });
       if (request !== requestRef.current) return;
       setEntries(page.entries);
+      setLoadedKey(`${filter}:${offset}`);
       setTotal(page.total);
       setTotals((current) => ({ ...current, [filter]: page.total }));
       setUnreviewed(page.unreviewed);
@@ -582,7 +640,10 @@ export function BannedUsersPanel({
     } catch {
       if (request !== requestRef.current) return;
       setEntries([]);
+      setLoadedKey(`${filter}:${offset}`);
       setError("Could not load banned users.");
+    } finally {
+      if (request === requestRef.current) setLoading(false);
     }
   }, [filter, offset]);
 
@@ -667,12 +728,17 @@ export function BannedUsersPanel({
       await loadPlays(entry.userId);
     });
 
-  const setBlocked = (entry: BannedUser, blocked: boolean) =>
-    act(
-      entry.userId,
-      () => setCompanellaAccountBlocked({ data: { userId: entry.userId, blocked } }),
-      blocked ? `Blocked ${entry.username} from Companella.` : `${entry.username} can connect Companella again.`,
-    );
+  const setBanned = (entry: BannedUser, banned: boolean) =>
+    act(entry.userId, async () => {
+      const { held, restored } = await setAccountBanned({ data: { userId: entry.userId, banned } });
+      setMessage(banned
+        ? (entry.companellaBlocked
+          ? `Held ${plural(held, "more import")} of ${entry.username}'s.`
+          : held > 0 ? `Banned ${entry.username} and held ${plural(held, "import")}.` : `Banned ${entry.username}.`)
+        : restored > 0 ? `Unbanned ${entry.username} and put back ${plural(restored, "import")}.` : `Unbanned ${entry.username}.`);
+      // The open row's simulated pp and plays move with the holds.
+      if (hasPlays(entry)) await loadPlays(entry.userId);
+    });
 
   const askChangePlays = (entry: BannedUser, scope: RestrictedPpRemovalScope, restore: boolean, play?: RestrictedPpAdminPlay) => {
     if (scope === "plays" || restore) {
@@ -711,7 +777,7 @@ export function BannedUsersPanel({
                 </button>
               ) : null}
               <button onClick={refresh} className={`${ACTION_CLASS} h-8 w-8 px-0 sm:h-auto sm:w-auto sm:px-2.5`} aria-label="Refresh">
-                <RefreshCw size={13} />
+                <RefreshCw size={13} className={loading ? "animate-spin" : undefined} />
                 <span className="hidden sm:inline">Refresh</span>
               </button>
             </div>
@@ -720,7 +786,7 @@ export function BannedUsersPanel({
           {error ? <Notice text={error} tone="error" onDismiss={() => setError(null)} /> : null}
           {message ? <Notice text={message} onDismiss={() => setMessage(null)} /> : null}
 
-          {entries === null ? (
+          {entries === null || loadedKey !== listKey ? (
             <div className="rounded-md border border-osu-b3/20 bg-osu-b5/60 divide-y divide-osu-b3/20">
               {Array.from({ length: 4 }, (_, index) => (
                 <div key={index} className="px-3 py-3 flex items-center gap-3">
@@ -748,7 +814,7 @@ export function BannedUsersPanel({
                     onSeen={() => void act(entry.userId, async () => {
                       publishBannedUsersAlert(await markBannedUsersReviewed({ data: { userIds: [entry.userId] } }));
                     })}
-                    onReactivate={() => void act(
+                    onTrackAgain={() => void act(
                       entry.userId,
                       async () => {
                         await setLiveBackendUserActive({ data: { userId: entry.userId, active: true } });
@@ -766,7 +832,7 @@ export function BannedUsersPanel({
                       if (preview && preview !== "error") setWipeAsk(preview);
                     }}
                     onChangePlays={(scope, restore, play) => askChangePlays(entry, scope, restore, play)}
-                    onBlock={() => entry.companellaBlocked ? void setBlocked(entry, false) : setBlockAsk(entry)}
+                    onBan={(banned) => setBanAsk({ entry, banned })}
                     onRetry={() => loadDetails(entry)}
                   />
                 ))}
@@ -798,16 +864,7 @@ export function BannedUsersPanel({
         />
       ) : null}
 
-      {blockAsk ? (
-        <ConfirmModal
-          title={`Block ${blockAsk.username} from Companella?`}
-          body="Disconnects Companella on every computer they connected, and they can't connect it again or send plays until you unblock them. Plays they already sent stay until you remove them."
-          confirmLabel="Block"
-          danger
-          onConfirm={() => void setBlocked(blockAsk, true)}
-          onClose={() => setBlockAsk(null)}
-        />
-      ) : null}
+      {banAsk ? <BanConfirm ask={banAsk} onConfirm={() => void setBanned(banAsk.entry, banAsk.banned)} onClose={() => setBanAsk(null)} /> : null}
 
       {playsAsk ? (
         <ConfirmModal
@@ -833,5 +890,54 @@ function Notice({ text, tone, onDismiss }: { text: string; tone?: "error"; onDis
         <X size={13} />
       </button>
     </div>
+  );
+}
+
+function BanConfirm({
+  ask: { entry, banned },
+  onConfirm,
+  onClose,
+}: {
+  ask: { entry: BannedUser; banned: boolean };
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const counting = countingImports(entry);
+  if (!banned) {
+    return (
+      <ConfirmModal
+        title={`Unban ${entry.username}?`}
+        body={entry.companellaBanHeld > 0
+          ? `They can connect Companella again, and the ${plural(entry.companellaBanHeld, "import")} the ban held count again.`
+          : "They can connect Companella again."}
+        confirmLabel="Unban"
+        onConfirm={onConfirm}
+        onClose={onClose}
+      />
+    );
+  }
+  if (entry.companellaBlocked) {
+    return (
+      <ConfirmModal
+        title={`Hold ${entry.username}'s ${plural(counting, "import")} still counting?`}
+        body="They leave every board, rating and their profile. Unban puts them back."
+        confirmLabel="Hold"
+        danger
+        onConfirm={onConfirm}
+        onClose={onClose}
+      />
+    );
+  }
+  return (
+    <ConfirmModal
+      title={`Ban ${entry.username}?`}
+      body={`Disconnects Companella on every computer they connected and stops them sending plays.${
+        counting > 0 ? ` Holds their ${plural(counting, "import")}, so they leave every board, rating and their profile.` : ""
+      } Unban undoes both.`}
+      confirmLabel="Ban"
+      danger
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
   );
 }

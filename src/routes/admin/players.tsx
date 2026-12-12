@@ -37,7 +37,7 @@ const TAB_IDS: PlayersTab[] = ["banned", "remove", "add", "video", "clears", "ab
 export const Route = createFileRoute("/admin/players")({
   validateSearch: (search: Record<string, unknown>): PlayersSearch => {
     const tab = TAB_IDS.includes(search.tab as PlayersTab) && search.tab !== "banned" ? search.tab as PlayersSearch["tab"] : undefined;
-    const filter = search.filter === "restricted" || search.filter === "all" ? search.filter : undefined;
+    const filter = search.filter === "restricted" || search.filter === "banned" || search.filter === "all" ? search.filter : undefined;
     const page = Number(search.page);
     return { tab, filter, page: Number.isInteger(page) && page > 1 ? page : undefined };
   },

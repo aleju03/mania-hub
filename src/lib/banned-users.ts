@@ -9,7 +9,7 @@ import { getServerLiveBackendUrl, type RestrictedPpPlay } from "./live-backend";
    through the ordinary wipe preview and confirmation. */
 
 export type BannedUserStatus = "restricted" | "missing";
-export type BannedUsersFilter = "all" | "new" | "restricted";
+export type BannedUsersFilter = "all" | "new" | "restricted" | "banned";
 
 export interface BannedUser {
   userId: number;
@@ -27,7 +27,11 @@ export interface BannedUser {
   reviewedAt: string | null;
   hasProfile: boolean;
   companellaPlays: number;
-  /* Blocked from connecting Companella and sending plays through it. */
+  /* Of those, the ones on a review hold, which count nowhere. */
+  companellaHeld: number;
+  /* Of the held, the ones the ban placed, which Unban puts back. */
+  companellaBanHeld: number;
+  /* Banned: blocked from connecting Companella and sending plays through it. */
   companellaBlocked: boolean;
   displayName: string | null;
   /* The pp their counted Companella imports price to while osu! has them
@@ -78,7 +82,7 @@ function validUserId(value: unknown): number {
 
 export const listBannedUsers = createServerFn({ method: "GET" })
   .validator((data: { filter?: BannedUsersFilter; limit?: number; offset?: number } | undefined) => ({
-    filter: data?.filter === "new" || data?.filter === "restricted" ? data.filter : "all",
+    filter: data?.filter === "new" || data?.filter === "restricted" || data?.filter === "banned" ? data.filter : "all",
     limit: Math.min(200, Math.max(1, Math.floor(Number(data?.limit) || 50))),
     offset: Math.max(0, Math.floor(Number(data?.offset) || 0)),
   }))
@@ -182,4 +186,19 @@ export const setCompanellaAccountBlocked = createServerFn({ method: "POST" })
     });
     if (!response.ok) throw new Error(`Server ${response.status} for /api/admin/companella/block`);
     return Number(((await response.json()) as { revoked?: unknown }).revoked ?? 0);
+  });
+
+/** Bans the account (blocks Companella and holds every import), or unbans it (lifts both). */
+export const setAccountBanned = createServerFn({ method: "POST" })
+  .validator((data: { userId?: unknown; banned?: unknown }) => ({ userId: validUserId(data?.userId), banned: data?.banned === true }))
+  .handler(async ({ data }): Promise<{ held: number; restored: number }> => {
+    const { requireAdminAccess } = await import("./auth");
+    await requireAdminAccess(data.banned ? "Ban account" : "Unban account");
+    const response = await adminFetch(`/api/admin/companella/ban/${data.userId}`, {
+      method: "POST",
+      body: JSON.stringify({ banned: data.banned }),
+    });
+    if (!response.ok) throw new Error(`Server ${response.status} for /api/admin/companella/ban`);
+    const body = (await response.json()) as { held?: unknown; restored?: unknown };
+    return { held: Number(body.held ?? 0), restored: Number(body.restored ?? 0) };
   });
